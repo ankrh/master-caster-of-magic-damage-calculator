@@ -179,14 +179,16 @@ static void UnitCalcPre_CAS(CasterEngineState *g,int64_t U){
   ScriptNum OX=GS(U,CAS_SOLX,1);
   ScriptNum OY=GS(U,CAS_SOLY,1);
   ScriptNum OLT=N(script_GETTERRAIN(g,ARG(OX),ARG(OY),ARG(P)));
-  // `NMAX=NOFUNITSONTILE(P,OX,OY);`, which reads memory only and which nothing before its reads
+  // `NMAX=NOFUNITSONTILE(P,OX,OY);`, which reads memory only (it returns the tile's count,
+  // `Reference docs/Caster binary/F928.evidence.md`, *Findings*) and which nothing before its reads
   // changes, is read where the script reads NMAX (UNIT_TILE_COUNT): a unit a city has just built
   // stands on the city's tile, whose unit list no input states, and the head's read of it decides
   // nothing unless a block that reads NMAX is reached.
 #define NMAX N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)))
   ScriptNum LT=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),script_COMBATP(g)));
-  // Outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0 (F928 T6), and NOFUNITSONTILE
-  // reads `PlayerOn[2, 0, 0]` (F928, *Findings*), which the engine state does not hold. No read
+  // Outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0, and NOFUNITSONTILE reads
+  // `PlayerOn[2, 0, 0]` (`Reference docs/Caster binary/F928.evidence.md`, T6 and *Findings*),
+  // which the engine state does not hold. No read
   // outside combat follows: the count is read only in the combat part, behind
   // `IF (INCOMBAT(U)=0) THEN {GOTO "NOTCOMBAT";}`, so outside combat it is not evaluated.
   ScriptNum NMAXCOMBAT=N(0);
@@ -200,8 +202,9 @@ static void UnitCalcPre_CAS(CasterEngineState *g,int64_t U){
   // The Dummy Armor base flag places Holy Armor on the calculated overland layer.
   if(IF_TRUE(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCDUMMYARMOR,1))))
     Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCHOLYARMOR,0,1,CAUSE_DUMMY_ARMOR);
-  // Spirit Link: the unit is not Fantastic, and its base overland flag is cleared in combat or
-  // outside its owner's turn, and set otherwise.
+  // Spirit Link: the unit is Fantastic on the calculated record, and its base overland flag is
+  // cleared in combat or outside its owner's turn, and set otherwise (up to
+  // `UnitCalcPre.CAS!NOSPIRITLINK!`).
   if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSPIRITLINK,1)),N(0))))
     goto NOSPIRITLINK;
   SETSTAT(u,CAS_AFANTASTIC,0,N(1),CAUSE_SPIRIT_LINK);
@@ -375,7 +378,8 @@ NOOUTLANDER:
   const ScriptNum CT=N(script_unit_square(g,u));
   (void)CBX;(void)CBY;(void)OVERX;(void)OVERY;(void)PLANE;
   // The units of the owner on the combat tile: its heroes, their Elemental Master and
-  // Irresistible Charge, and its units with Lucky Star.
+  // Irresistible Charge, and its units with Lucky Star (up to
+  // `UnitCalcPre.CAS!COMRADENOTSURVIVE!`).
   ScriptNum HEROINCOMBAT=N(0);
   ScriptNum ELEMENTALMASTERBONUS=N(0);
   ScriptNum IRRESISTIBLECHARGE=N(0);
@@ -456,7 +460,8 @@ NOMAGITEKENGINE:
                         script_ne(GS(u,CAS_SMULTILABEL,1),N(14)))))
     goto NOTSAPIENS;
   // Explosive: a unit with a melee attack or Flying gains Thrown 8 less half its figures and Wall
-  // Crusher; a blackpowder unit +2 ranged and twice its Fire Breath.
+  // Crusher; a blackpowder unit +2 ranged and twice its Fire Breath (up to
+  // `UnitCalcPre.CAS!NOEXPLOSIVE!`).
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STEXPLOSIVE)),N(2))))goto NOEXPLOSIVE;
   if(IF_TRUE(script_OR(script_gt(GS(u,CAS_SATTACK,1),N(0)),script_gt(GS(u,CAS_AFLYING,1),N(0))))){
     SETSTAT(u,CAS_STHROWN,0,script_add(GS(u,CAS_STHROWN,0),
@@ -542,7 +547,7 @@ NOTUPHILL:
   if(IF_TRUE(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCLUCKYSTAR,0))))
     SETSTAT(u,CAS_ALUCKY,0,N(1),CAUSE_LUCKY_STAR);
   // Fiery Fury on a unit whose base race is Death: +2 attack, ranged, defense and resistance
-  // under Eternal Night, else +1 under Darkness.
+  // under Eternal Night, else +1 under Darkness (up to `UnitCalcPre.CAS!NOFIERYDARKNESS!`).
   if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFIERYFURY,0)),N(0))))
     goto NOFIERYDARKNESS;
   if(IF_TRUE(script_ne(GS(u,CAS_SRACE,1),N(CAS_RCDEATH))))goto NOFIERYDARKNESS;
@@ -1048,7 +1053,7 @@ NOINNERPOWER:
     SETSTAT(u,CAS_ACOLDIMMUNITY,0,N(1),CAUSE_EYE_OF_STORM);
   }
   // Revenant: Death Touch cleared from the attack and ranged flags and Death Touch 0 on melee;
-  // regeneration +1, or 1 where it has none.
+  // regeneration +1, or 1 where it has none (up to `UnitCalcPre.CAS!NOTREVENANT!`).
   if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCREVENANT,0)),N(0))))goto NOTREVENANT;
   Run_SETSTAT(g,u,CAS_AFDEATHTOUCH,0,100,1,CAUSE_REVENANT);
   Run_SETSTAT(g,u,CAS_AFDEATHTOUCH,0,100,3,CAUSE_REVENANT);
@@ -1109,7 +1114,8 @@ NOTWATERELEMENTALAUTO:
     RAISE(CAS_SDEFENSEBUFF,1,CAUSE_TACTICIAN_STRATEGIC);
   }
   // The strategic defender's units in a city with Moats: +4 defense and Large Shield, or Missile
-  // Immunity where it has one; with Hillfort: +3 defense and Missile Immunity.
+  // Immunity where it has one; with Hillfort: +3 defense and Missile Immunity (up to
+  // `UnitCalcPre.CAS!ENDOFCOMBAT!`).
   if(IF_TRUE(script_lt(C,N(1))))goto ENDOFCOMBAT;
   if(IF_TRUE(script_AND(N(script_ISBUILT(g,ARG(C),CAS_BMOATS)),script_eq(W,D)))){
     RAISE(CAS_SDEFENSE,4,CAUSE_MOATS);
@@ -1136,7 +1142,7 @@ NOTCOMBAT:
   if(IF_TRUE(script_gt(N(script_GETOLENCHANTMENTFLAG(g,u,CAS_ENCSTRATEGICRECALL,1)),N(0))))
     Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCSTRATEGICRECALL,1,0,CAUSE_STRATEGIC_RECALL);
   // Plane Carry: Plane Shifting, and outside the owner's turn its base flag and Plane Shifting
-  // cleared.
+  // cleared (up to `UnitCalcPre.CAS!NOTPLANECARRY!`).
   if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCPLANECARRY,1)),N(0))))
     goto NOTPLANECARRY;
   SETSTAT(u,CAS_APLANESHIFTING,0,N(1),CAUSE_PLANE_CARRY);
@@ -1170,8 +1176,9 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
 #define NMAX N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)))
   const ScriptNum LT=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),
     script_COMBATP(g)));
-  // As in UnitCalcPre_CAS: outside combat the count reads `PlayerOn[2, 0, 0]`, which the engine
-  // state does not hold, and it is read only in the combat part, behind `INCOMBAT(U)`.
+  // As in UnitCalcPre_CAS: outside combat the count reads `PlayerOn[2, 0, 0]`
+  // (`Reference docs/Caster binary/F928.evidence.md`, *Findings*), which the engine state does not
+  // hold, and it is read only in the combat part, behind `INCOMBAT(U)`.
   ScriptNum NMAXCOMBAT=N(0);
   if(Iscombat(g))
     NMAXCOMBAT=N(script_NOFUNITSONTILE(g,script_COMBATP(g),script_COMBATX(g),script_COMBATY(g)));
@@ -1303,7 +1310,8 @@ NOTOURHERO:
   (void)CHOSENOFCHAOSBONUS;(void)CHOSENOFLIFEBONUS;(void)CHOSENOFDEATHBONUS;
   // A unit of base race Goblin: the owner's Goblins on the combat tile, 3 each, and its Warbosses
   // (type 350); a Goblin that is Fantastic loses it on the base record; a Poxbearers unit (type
-  // 358) sets Goblin Pox on its side; with a Warboss, To Hit and To Defend + the count, at most 20.
+  // 358) sets Goblin Pox on its side; with a Warboss, To Hit and To Defend + the count, at most 20
+  // (up to `UnitCalc.CAS!NOTGOBLINCOUNT!`).
   if(IF_TRUE(script_ne(GS(u,CAS_SRACE,1),N(CAS_RCGOBLIN))))goto NOTGOBLINCOUNT;
   {
     ScriptNum n=N(1);
@@ -1403,7 +1411,8 @@ NOTZEAL:
   if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFLAMEBLADE,0)),N(0))))
     RAISE(CAS_SFIREBREATH,1,CAUSE_FLAME_BLADE);
   // Angelic Guardians: a Life or non-Fantastic unit without Exorcise gains it, a Life unit's at
-  // −1; one with Exorcise has it 2 better, a Life unit's 3.
+  // −1; one with Exorcise has it 2 better, a Life unit's 3 (up to
+  // `UnitCalc.CAS!NOANGELICGUARDIAN!`).
   if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GEANGELICGUARDIANS)),N(0))))
     goto NOANGELICGUARDIAN;
   if(IF_TRUE(script_eq(N(script_GETSTAT_AF(g,u,CAS_AFEXORCISE,0,1)),N(100)))){
@@ -1500,7 +1509,7 @@ NOTFRENZY:
   if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCBURIED,0)),N(0))))
     LOWER_BY(CAS_STODEFEND,N(10),CAUSE_BURIED);
   // Aether Surge on the unit's side: +10 mana for a unit in combat, and a spell recharge of at
-  // most 4.
+  // most 4 (up to `UnitCalc.CAS!NOAETHERSURGE!`).
   if(IF_TRUE(script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGAETHERSURGE,1),N(0))))
     goto NOAETHERSURGE;
   if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCINCOMBAT,0)),N(0))))
@@ -1580,8 +1589,9 @@ NOTANGLINGROOT:
   ROCKY=script_OR(script_eq(CT,N(CAS_CTROCK2)),script_eq(CT,N(CAS_CTMOUNTAIN)));
   WET=script_OR(script_eq(CT,N(CAS_CTICE)),script_eq(CT,N(CAS_CTSWAMP)));
   {
-    // Favored terrain: a Forester in trees, a Mountaineer on rock or a water walker on wet ground;
-    // the `%OR`s are grouped to the right.
+    // Favored terrain: a Forester in trees, a Mountaineer on rock or a water walker on wet ground
+    // (`UnitCalc.CAS!TACTICIANEFFECT!-10 "IF ( ( (GETSTAT(U,AForester,0)>0) %AND TREE )"`); the
+    // `%OR`s are grouped to the right (`Reference docs/Caster binary/F854.3b.evidence.md`).
 #define FAVORED script_OR(script_AND(script_gt(GS(u,CAS_AFORESTER,0),N(0)),TREE), \
       script_OR(script_AND(script_gt(GS(u,CAS_AMOUNTAINEER,0),N(0)),ROCKY), \
                 script_AND(script_gt(GS(u,CAS_AWATERWALKING,0),N(0)),WET)))
@@ -1648,7 +1658,7 @@ DROPSHIP:
   if(IF_TRUE(script_eq(W,A)))goto NOTSNEAKATTACK;
   // The test reads both cards' wizards' Tactician retorts, the other card's a fixed setting from
   // its control (CLAUDE.md, *Rulings*: in Warlord a script's read of the other card's wizard).
-  // The `%OR`s are grouped to the right.
+  // The `%OR`s are grouped to the right (`Reference docs/Caster binary/F854.3b.evidence.md`).
   if(IF_TRUE(script_OR(script_eq(N(g->Master.SNEAKATTACK),N(0)),
        script_OR(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
                  script_gt(N(script_RETORT(g,ARG(D),CAS_TACTICIAN)),N(0))))))
@@ -1669,7 +1679,7 @@ NOTSNEAKATTACK:{
   // Y=c TO d; ... NEXT Y; NEXT X;` is the C loop over the same squares.
   const int64_t c=ARG(C);
   // More rocks in the hill: a fifth of the squares Rock2, but the centre (no city) or the city's;
-  // under Ice Age grass ice and forest pine.
+  // under Ice Age grass ice and forest pine (up to `UnitCalc.CAS!NOTHILL!`).
   if(IF_TRUE(script_eq(N(g->Master.ROCKYHILLCOMBAT),N(0))))goto NOTHILL;
   for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
     if(c==0){
@@ -1826,7 +1836,7 @@ NOTFIRSTTURN:
          script_lt(GS(u,CAS_SCOY,1),N(14))))))))
     SETSTAT(u,CAS_AMISSILEIMMUNITY,0,N(1),CAUSE_HILLFORT);
   // Its rock formation, once: a ring of Rock2 (rock at (10, 12)) round the city, mountains on high
-  // ground (`HIGHFORT`). None of its squares is the city's.
+  // ground (`HIGHFORT`), up to `UnitCalc.CAS!NOHILLFORT!`. None of its squares is the city's.
   if(IF_TRUE(script_eq(N(g->Master.HILLFORTCOMBAT),N(0))))goto NOHILLFORT;
   MASTERVARSET(HILLFORTCOMBAT,0,CAUSE_COMBAT_MAP);
   if(IF_TRUE(script_AND(script_gt(LT,N(CAS_LTGRASSLAND)),script_lt(LT,N(CAS_LTDESERT)))))
@@ -1848,8 +1858,8 @@ NOHILLFORT:
     else SETSTAT(u,CAS_ALARGESHIELD,0,N(1),CAUSE_MOATS);
   }
   // Its water, once: a ring of sea (ice under Ice Age the strategic defender does not hold) round
-  // the city, wider with a Hillfort (`FORTIFICATIONWITHHILLFORT`). None of its squares is the
-  // city's.
+  // the city, wider with a Hillfort (`FORTIFICATIONWITHHILLFORT`), up to
+  // `UnitCalc.CAS!NOFORTIFICATION!`. None of its squares is the city's.
   if(IF_TRUE(script_eq(N(g->Master.MOATCOMBAT),N(0))))goto NOFORTIFICATION;
   MASTERVARSET(MOATCOMBAT,0,CAUSE_COMBAT_MAP);
   if(IF_TRUE(script_gt(N(script_ISBUILT(g,ARG(C),CAS_BHILLFORT)),N(0))))
@@ -1867,10 +1877,12 @@ NOFORTIFICATION:
          script_lt(GS(u,CAS_SCOY,1),N(14))))))))
     SETSTAT(u,CAS_AFIREIMMUNITY,0,N(1),CAUSE_BARAY);
   // Its flood, once: every square of the city but the central structure's sea, or ice under Ice
-  // Age the strategic defender does not hold.
+  // Age the strategic defender does not hold (up to `UnitCalc.CAS!NOBARAY!`).
   if(IF_TRUE(script_eq(N(g->Master.BARAYCOMBAT),N(0))))goto NOBARAY;
-  // With Ice Age held, the test reads the strategic defender's, the other card's wizard's in the
-  // attacker's preparation; with none held it holds whatever the holders.
+  // With Ice Age held, the test reads the strategic defender's
+  // (`UnitCalc.CAS!NOBARAY!-12 "IF (ICEAGECOUNT=0) %OR ( HASGLOBAL(D,GEIceAge) > 0 ) THEN {"`), the
+  // other card's wizard's in the attacker's preparation; with none held it holds whatever the
+  // holders.
   if(IF_TRUE(script_ne(ICEAGECOUNT,N(0)))&&IF_TRUE(script_ne(W,D)))
     SUPPORT_GAP("UnitCalc.CAS's Baray flood reads the strategic defender's Ice Age, the other "
       "card's wizard's, which the attacker's preparation does not state.");
@@ -1978,11 +1990,12 @@ NOTICEAGE:
   if(IF_TRUE(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSPIRITLINK,1))))
     SETSTAT(u,CAS_AFANTASTIC,0,N(0),CAUSE_SPIRIT_LINK);
   if(IF_TRUE(script_gt(N(script_INCOMBAT(g,u)),N(0))))goto COMBATOVERRIDE;
-  // The overland override.
+  // The overland override, up to `UnitCalc.CAS!COMBATOVERRIDE!`.
   // Astral Gate on the city of the unit's tile: Plane Shifting. The `%AND` evaluates both of its
-  // operands; with no city, `CITYENCHANT(0, ...)` reads the bytes before `Cities[1]` (no range
-  // check, F854.3c.evidence.md T5), which the engine state does not hold and which cannot change
-  // the `%AND` of a false `C>0`: it is not read.
+  // operands (`Reference docs/Caster binary/F854.3b.evidence.md`); with no city,
+  // `CITYENCHANT(0, ...)` reads the bytes before `Cities[1]` (no range check,
+  // `Reference docs/Caster binary/F854.3c.evidence.md` T5), which the engine state does not hold
+  // and which cannot change the `%AND` of a false `C>0`: it is not read.
   if(IF_TRUE(script_AND(script_gt(C,N(0)),IF_TRUE(script_gt(C,N(0)))
        ?script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEASTRALGATE)),N(-1)):N(0))))
     SETSTAT(u,CAS_APLANESHIFTING,0,N(1),CAUSE_ASTRAL_GATE);
@@ -2022,9 +2035,10 @@ THEIRTURN:
                  script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEWINDMASTERY)),N(0)))))))
     goto NOTSAIL;
   // The loop reads `UNITONTILE(combatP(),combatX(),combatY(),N)`, which outside combat is plane
-  // 0's tile (0, 0) (F928.evidence.md, *Findings*): there it finds no unit of the reading unit's
-  // owner (CLAUDE.md, *Rulings*: outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0), so
-  // it counts none, and its bound `NMAX`, which reads memory only, is not read.
+  // 0's tile (0, 0) (`Reference docs/Caster binary/F928.evidence.md`, *Findings*): there it finds
+  // no unit of the reading unit's owner (CLAUDE.md, *Rulings*: outside combat `COMBATP()`,
+  // `COMBATX()` and `COMBATY()` are 0), so it counts none, and its bound `NMAX`, which reads memory
+  // only, is not read.
   ScriptNum WWCOUNTER=N(0);
   if(Iscombat(g)){
     ScriptNum n=N(1);
@@ -2151,7 +2165,8 @@ IMMUNETOROT:
     SETSTAT(u,CAS_SDOOMGAZE,0,N(0),CAUSE_EYE_OF_HEAVEN);
   }
   // Blaze of Glory: its defense joins its attack, its ranged strength becomes thrown (the ranged
-  // penalty set to it, no ammunition), Wall Crusher and Armor Piercing, and no First Strike.
+  // penalty set to it, no ammunition), Wall Crusher and Armor Piercing, and no First Strike (up
+  // to `UnitCalc.CAS!NOBLAZEOFGLORY!`).
   if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCBLAZEOFGLORY,0)),N(0))))
     goto NOBLAZEOFGLORY;
   {
@@ -2386,7 +2401,8 @@ NOLOGISTIC:
                         script_ne(RACE,N(CAS_RCBARBARIAN)))))
     Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,CAS_ABASE,1,CAUSE_ALCHEMIST_RETORT);
   // The Artificer retort, for a mechanical unit: magic weapons, +1 attack (over the calculated
-  // record's), ranged and defense, +2 resistance and +2 of each movement.
+  // record's), ranged and defense, +2 resistance and +2 of each movement
+  // (`CreateUnit.CAS~"IF RETORT(W,Artificer) %AND"`).
   if(IF_TRUE(script_AND(N(script_RETORT(g,ARG(W),CAS_ARTIFICER)),
                         script_eq(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))){
     Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,1,1,CAUSE_ARTIFICER_RETORT);
@@ -2404,7 +2420,8 @@ NOLOGISTIC:
                         script_gt(CE(CAS_CEMAGICPERIMETER),N(-1)))))
     Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,1,1,CAUSE_MAGIC_PERIMETER);
   // Sorcerer's Stone or an Alchemist's Guild, with no Evil Presence: magic weapons, and the ore
-  // level's Mithril, Adamantium or Orihalcon.
+  // level's Mithril, Adamantium or Orihalcon
+  // (`CreateUnit.CAS~"CESorcererStone)>-1) %OR (ISBUILT(C,BAlchemistGuild))"`).
   if(IF_TRUE(script_AND(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)),
        script_OR(script_gt(CE(CAS_CESORCERERSTONE),N(-1)),IB(CAS_BALCHEMISTGUILD))))){
     ScriptNum ORELEVEL=N(0);
@@ -2605,7 +2622,7 @@ NOTGENERIC:
     RAISE_BASE(CAS_SOLMOVESLEFT,4,CAUSE_CARAVANSERAI);
   }
   // A Military Workshop or Rocketry: the blackpowder upgrade of a missile, boulder, thrown or
-  // fire breath attack.
+  // fire breath attack (up to `CreateUnit.CAS!NOMILITARYWORKSHOP!`).
   if(IF_TRUE(script_AND(script_eq(IB(CAS_BMILITARYWORKSHOP),N(0)),
        script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STROCKETRY)),N(2)))))
     goto NOMILITARYWORKSHOP;
@@ -2655,8 +2672,9 @@ NOBARAY:
     SETSTAT(u,CAS_STHROWN,1,N(0),CAUSE_ALTAR_OF_STORM);
     goto ENDOFUNIQUEBUILDING;
   }
-  // Idol of the Heavenly Bull: a quarter more hit points, at least 1. The literal 0.25 is 1/4
-  // (F854.3b.evidence.md).
+  // Idol of the Heavenly Bull: a quarter more hit points, at least 1
+  // (`CreateUnit.CAS~"IF ISBUILT(C,BIdolOfHeavenlyBull) THEN {"`). The literal 0.25 is 1/4
+  // (`Reference docs/Caster binary/F854.3b.evidence.md`, *Literals*).
   if(IF_TRUE(IB(CAS_BIDOLOFHEAVENLYBULL))){
     ScriptNum HPGAIN=script_pct_I(script_mul(GS(u,CAS_SHP,1),numformat2(25,100)));
     if(IF_TRUE(script_eq(HPGAIN,N(0))))HPGAIN=N(1);
@@ -2876,12 +2894,14 @@ NOTARCHMAGE:
     }
   }
   // Natural Selection: resistance from the ores in range, resistance from Nightshade, ranged and
-  // Forester from Wild Game, attack from Coal and defense from Iron.
+  // Forester from Wild Game, attack from Coal and defense from Iron (up to
+  // `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`).
   if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GENATURALSELECTION)),N(0))))
     goto NOTSURVIVALTHEFITTEST;
   {
     // `%I(((1*(M))/2)+(2*(A))/2)+(3*(O))/2)+(5*(Q))/2)+(10*(X))/2))/10)`: each `k*(Y)/2` groups
-    // to the right as `k*(Y/2)`, and the sum over 10 is truncated.
+    // to the right as `k*(Y/2)`, and the sum over 10 is truncated
+    // (`Reference docs/Caster binary/F854.3b.evidence.md`).
     const ScriptNum OREPOWER=script_pct_I(script_div(script_add(
       script_mul(N(1),script_div(ORE(CAS_OREMITHRIL),N(2))),script_add(
       script_mul(N(2),script_div(ORE(CAS_OREADAMANTIUM),N(2))),script_add(
@@ -2905,7 +2925,8 @@ NOTARCHMAGE:
       SETSTAT(u,CAS_SNATURALRESIST,CAS_ABASE,script_mul(N(1),ORE(CAS_ORENIGHTSHADE)),CAUSE_NATURAL_SELECTION);
     }
     // `OREINRANGE(C,OreWildgame)>0 %AND (RNG>0)` groups to the right: the count is compared with
-    // `0 %AND (RNG>0)`, which is 0, so the ranged test does not decide (F854.3b.evidence.md).
+    // `0 %AND (RNG>0)`, which is 0, so the ranged test does not decide
+    // (`Reference docs/Caster binary/F854.3b.evidence.md`).
     if(IF_TRUE(script_gt(ORE(CAS_OREWILDGAME),script_AND(N(0),script_gt(RNG,N(0)))))){
       SETSTAT(u,CAS_SRANGED,CAS_ABASE,script_add(RNG,N(1)),CAUSE_NATURAL_SELECTION);
       SETSTAT(u,CAS_SHUNTER,CAS_ABASE,N(1),CAUSE_NATURAL_SELECTION);
@@ -2984,7 +3005,8 @@ HASEVILPRESENCE:
   // The city's enchantments of the unit, with no Evil Presence.
   if(IF_TRUE(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)))){
     // Call the Wild with an Animist's Guild: Resist Elements, on the base record under Tattoo
-    // Magic and otherwise on the base overland layer.
+    // Magic and otherwise on the base overland layer
+    // (`CreateUnit.CAS~"IF HASGLOBAL(W,GECallTheWild) %AND ISBUILT(C,BAnimistGuild) THEN {"`).
     if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GECALLTHEWILD)),
                           IB(CAS_BANIMISTGUILD)))){
       if(IF_TRUE(script_eq(TATTOO,N(1))))
@@ -2999,7 +3021,8 @@ HASEVILPRESENCE:
       else Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCBLESS,CAS_ABASE,1,CAUSE_CONSECRATION);
     }
     // Crusade with an Armorer's Guild and a Cathedral or a Temple: the base Dummy Armor under
-    // Tattoo Magic, else the base overland Holy Armor.
+    // Tattoo Magic, else the base overland Holy Armor
+    // (`CreateUnit.CAS~"IF HASGLOBAL(W,GECrusade) %AND ISBUILT(C,BArmorerGuild)"`).
     if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GECRUSADE)),
          script_AND(IB(CAS_BARMORERGUILD),script_OR(IB(CAS_BCATHEDRAL),IB(CAS_BTEMPLE)))))){
       if(IF_TRUE(script_eq(TATTOO,N(1))))
@@ -3011,8 +3034,10 @@ HASEVILPRESENCE:
                          SPELLSTATE_IS(CAS_STMILITARYDRILLING))))
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCDISCIPLINE,CAS_ABASE,1,CAUSE_MILITARY_DISCIPLINE);
     // Chaos' Blessing with Doom Mastery: the three Chaos Channels flags and a Chaos Channel; with
-    // either alone, a Chaos Channel. Neither is reached: no creation city states Chaos' Blessing,
-    // which is not offered, and Doom Mastery is absent (CLAUDE.md).
+    // either alone, a Chaos Channel
+    // (`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"`). Neither is reached:
+    // no creation city states Chaos' Blessing, which is not offered, and Doom Mastery is absent
+    // (CLAUDE.md).
     if(IF_TRUE(script_AND(script_gt(CE(CAS_CECHAOSBLESS),N(-1)),
                           N(script_HASGLOBAL(g,ARG(W),CAS_GEDOOMMASTERY))))){
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCCCBREATH,CAS_ABASE,1,CAUSE_CHAOS_BLESSING);
@@ -3026,7 +3051,8 @@ HASEVILPRESENCE:
     if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))goto NOMECHUPGRADE;
     // Heat Power Engine: Power Engine and +2 of each movement; with Temporal Engineering, Haste
     // and, for a sailing unit, Flying and Illusion Immunity; with Energy Beam Weapons, for a unit
-    // with ammunition, ranged type 40, half again its ranged strength, and ranged Doom.
+    // with ammunition, ranged type 40, half again its ranged strength, and ranged Doom
+    // (`CreateUnit.CAS~": effect of Heat Power Engine, give power engine to mechanical unit :"`).
     if(IF_TRUE(SPELLSTATE_IS(CAS_STHEATPOWERENGINE))){
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCPOWERENGINE,CAS_ABASE,1,CAUSE_HEAT_POWER_ENGINE);
       RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_HEAT_POWER_ENGINE);
@@ -3247,7 +3273,7 @@ SKIPOBSOLESCENCEUPGRADE:
 #define MV(name) N(g->Master.name)
 #define MV_INC(name,cause) MASTERVARSET(name,ARG(script_add(MV(name),N(1))),(cause))
 // `GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+t)`: t 0 the combat tile's land type, 4 whether it is
-// corrupted.
+// corrupted (`Reference docs/Caster binary/F459.7.evidence.md`, GETTERRAIN's `T` table).
 #define COMBAT_TILE(t) N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),script_COMBATP(g)+(t)))
 
 // The value of `EnterCombat.CAS`'s Gods Play Dices hash for unit u,
@@ -3375,7 +3401,8 @@ NOWETMODIFY:
   if(IF_TRUE(N(script_HASGLOBAL(g,ARG(D),CAS_GEICEAGE))))
     Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGFREEZINGRAIN,1,1,CAUSE_ICE_AGE);
   // The defender's city: its enchantments' and buildings' combat enchantments. Pestilence's test
-  // also reads the Plague event, which is not active (CLAUDE.md, *Rulings*; script_EVENTTURN).
+  // also reads the Plague event, which is not active (CLAUDE.md, *Rulings*; script_EVENTTURN). Up
+  // to `EnterCombat.CAS!NOTSIEGE!`.
   if(IF_TRUE(script_lt(C,N(1))))goto NOTSIEGE;
   if(IF_TRUE(script_ne(N(script_CITYOWNER(g,ARG(C))),D)))goto NOTSIEGE;
   if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEMAGICPERIMETER)),N(-1))))
@@ -3472,7 +3499,7 @@ NOTSTRATEGICCOMBAT:
     if(IF_TRUE(script_gt(GS(u,CAS_SCREATEPOWER,1),N(10))))SA=N(0);
     if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCDESTINY,0)),N(0))))SA=N(0);
     // The attacker's Time Stop: Stasis, which is taken as not drawn (CLAUDE.md, *Rulings*):
-    // `IF (RE<STOP)` is false, and STOP and RE store nothing.
+    // `IF (RE<STOP)` is false, and STOP and RE store nothing (up to `EnterCombat.CAS!NOTIMESTOP!`).
     if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(A),CAS_GETIMESTOP)),N(0))))goto NOTIMESTOP;
 NOTIMESTOP:
     // EnterCombat.CAS!NOTIMESTOP!
@@ -3604,7 +3631,7 @@ CANNOTREPAIR:
     // CombatEndTurn.CAS!CANNOTREPAIR!
     if(IF_TRUE(script_ne(W,Activeplayer)))goto MYTURNEND;
     // At the start of the unit's half-turn. Military Drilling's damage control: `COMBATHEAL`,
-    // not executed.
+    // not executed (CLAUDE.md, *Rulings*), up to `CombatEndTurn.CAS!NODAMAGECONTROL!`.
     if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMILITARYDRILLING)),N(2))))
       goto NODAMAGECONTROL;
 NODAMAGECONTROL:
@@ -3784,7 +3811,8 @@ JUMPOVERTHIS:
   }else if(IF_TRUE(CG_NONE(D,CAS_CGGOBLINPOX,1)))
     Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGGOBLINPOX,1,1,CAUSE_GOBLIN_POX);
   // The terrain distortion of an uncorrupted sorcery node: (1, 12) becomes sea; the swamp, grass
-  // and centre squares change on draws, which store nothing, so their reads are not made.
+  // and centre squares change on draws, which store nothing, so their reads are not made (up to
+  // `CombatEndTurn.CAS!NOTSORCERYNODE!`).
   if(IF_TRUE(script_ne(LT,N(CAS_LTSORCERYNODE))))goto NOTSORCERYNODE;
   if(IF_TRUE(script_gt(COMBAT_TILE(4),N(0))))goto NOTSORCERYNODE;
   if(IF_TRUE(script_ne(N(script_GETTERRAIN(g,1,12,0)),N(CAS_CTSEA))))
@@ -3824,8 +3852,8 @@ static void OLSpell_CAS(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause)
   ROUTINE();
   const ScriptNum SP=N(sp),W=N(w);
   const int64_t TU=g->Vars.SpellTargetUnit;
-  // The spell count during Time Stop: `TSSPELLCOUNTING` and `TSTURNCOUNTING`, which no ported
-  // script reads, are not stored.
+  // The spell count during Time Stop (`OLSpell.CAS~": spell casting count during Time Stop :"`):
+  // `TSSPELLCOUNTING` and `TSTURNCOUNTING`, which no ported script reads, are not stored.
   if(!IF_TRUE(N(script_HASGLOBAL(g,ARG(W),CAS_GETIMESTOP))))MASTERVARSET(TIMESTOPCOUNT,0,cause);
   if(IF_TRUE(script_ne(SP,N(CAS_SSPELLOFRETURN))))goto NOTSPELLOFRETURN;
   OL_UNPORTED("Spell of Return");
@@ -3839,7 +3867,7 @@ NOTSPELLOFRETURN:
   }
   // Tattoo Magic makes the overland casts below permanent: the base flag, the overland one
   // cleared; Holy Armor's base flag is `EncDummyArmor`, and Tactical Drill's `EncDiscipline`, its
-  // overland one `EncDisciplineOld`.
+  // overland one `EncDisciplineOld` (up to `OLSpell.CAS!NOPERMENCHANT!`).
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STTATTOOMAGIC)),N(2))))goto NOPERMENCHANT;
   PERMANENT(CAS_SRESISTELEMENTS,CAS_ENCRESISTELEMENTS,CAS_ENCRESISTELEMENTS)
   PERMANENT(CAS_SWATERWALKING,CAS_ENCWATERWALKING,CAS_ENCWATERWALKING)
@@ -4022,7 +4050,8 @@ static int64_t cospell_summon_square(const CasterEngineState *g){
   return g->summon_square_kind;
 }
 
-// `SETTERRAIN(x,y,0,CTSea)` in the Sea Serpent block, on the square the summon targeted: the combat
+// `SETTERRAIN(x,y,0,CTSea)` in the Sea Serpent block, on the square the summon targeted
+// (`COSpell.CAS!NOTFOCUSMAGIC!+3 "SETTERRAIN(SpellTargetX,SpellTargetY,0,CTSea);"`): the combat
 // map's store (Run_SETTERRAIN). The unit's own square stays the kind its card states at every
 // recalculation (CLAUDE.md, *Rulings*: the Warlord terrain Ruling; script_unit_square); a square of
 // the combat city holds sea after the store (city_square_kinds).
