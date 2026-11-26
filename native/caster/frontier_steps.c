@@ -41,13 +41,14 @@ typedef struct {
   BUFFER(int64_t) inc,top;
 } StrikeTransitions;
 // The parts of an `ApplyAttack` call's figure strike that no row changes, built once per step of a
-// run (strike_table_open, strike_table_reach): `DefenseRoll`'s blocks and their dice, the first
-// strike's dam2 distribution (strike_first) over 0..dmax with the Doom arm's `offset`, and, once a
-// row's figure loop reaches a strike, the spill count, the smallest block count of nonzero
-// probability `block_min`, the spill loop (spill_build) and the transitions from each front figure
-// of 0..hp damage, the target's HpPerFigure, one per distinct (damage added, `topfdam` left): those
-// from front figure t at entries start[t] to start[t + 1] - 1, the largest damage any of them adds
-// `inc_max`. `ready` is 0 before the first part, 1 after it, and 2 after the transitions.
+// run (strike_table_open, strike_table_reach): `DefenseRoll`'s ($00595E7C) blocks and their dice,
+// the first strike's dam2 distribution (strike_first) over 0..dmax with the Doom arm's `offset`,
+// and, once a row's figure loop reaches a strike, the spill count, the smallest block count of
+// nonzero probability `block_min`, the spill loop (spill_build) and the transitions from each front
+// figure of 0..hp damage, the target's HpPerFigure, one per distinct (damage added, `topfdam`
+// left): those from front figure t at entries start[t] to start[t + 1] - 1, the largest damage any
+// of them adds `inc_max`. `ready` is 0 before the first part, 1 after it, and 2 after the
+// transitions.
 typedef struct {
   int32_t ready;
   int64_t def_dice,dmax,offset,spills,block_min,inc_max;
@@ -144,9 +145,9 @@ static int call_heals(const ApplyAttackCall *c){
   return !c->exits&&!c->simul&&(c->lifesteal||c->bloodsucker);
 }
 // The attacker's row words after the outcome `o` of a call of `c` on a row whose attacker words are
-// `attacker`, into `out`: where the call heals, the words `Combatheal` writes (Totaldamage,
-// Irrecoverabledamage, Undeaddamage and bonushp) as its heals left them in `o`, and every other the
-// row's, which no call writes; else the row's.
+// `attacker`, into `out`: where the call heals, the words `Combatheal` ($005B1260..$005B15BE)
+// writes (Totaldamage, Irrecoverabledamage, Undeaddamage and bonushp) as its heals left them in
+// `o`, and every other the row's, which no call writes; else the row's.
 static void call_outcome_attacker(const ApplyAttackCall *c,const CallOutcome *o,
                                   const int64_t *attacker,int64_t *out){
   for(int i=0;i<SIDE_WORDS;i++)out[i]=attacker[i];
@@ -395,8 +396,8 @@ static SolveStatus strike_table_open(const ApplyAttackCall *c,StrikeTable *t){
 }
 // The rest of the strike table `t` of the call `c` against a target of HpPerFigure `hp`, made where
 // the table lacks it: the spill count, the spill loop and the transitions from each front figure of
-// 0..hp damage, whose excesses lie in 1..dmax. SOLVE_NATIVE_GAP where the spill loop would not end,
-// a spill taking no HP off.
+// 0..hp damage, whose excesses lie in 1..dmax. SOLVE_NATIVE_GAP where the spill loop
+// ($005B309E..$005B3145) would not end, a spill taking no HP off.
 static SolveStatus strike_table_reach(const ApplyAttackCall *c,int64_t hp,StrikeTable *t){
   if(t->ready==2)return SOLVE_OK;
   // `while dam2 + topfdam > enemyhpperfigure` ends only where each spill takes hp >= 1 off.
@@ -603,7 +604,8 @@ static SolveStatus DamageSpell_outcomes(const DamageSpellCall *c,int ts,const in
 // On the card's run, a touch rider of the figure loop's Result.field_00 chain (f00_chain) over
 // `figures` figures, into the card sink as rider `key` at probability `weight`: the HpPerFigure
 // `hp` each figure's failed roll of chance `p` adds, as the last failed Destruction roll's
-// assignment `field_00 := 150` (chance `pd` per figure, after the figure's own touches) leaves it.
+// assignment `field_00 := 150` ($005B2DC2) (chance `pd` per figure, after the figure's own touches)
+// leaves it.
 static SolveStatus card_touch_rider(int key,double p,double pd,int64_t figures,int64_t hp,
                                     double weight){
   if(figures>INT32_MAX-1)return SOLVE_CAPACITY;

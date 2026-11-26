@@ -346,7 +346,7 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       "the Ruling that card A's side is player 0, the human player, requires.");
   // The players holding Chaos Surge and Eternal Night (dosHolderPlayers,
   // Calculator/dos_translate.js). 1.31 reads player 0's Chaos Surge byte for the units of both
-  // sides (UC:2519-2539) and CP 1.60 every player's (160:0x8F177), so their control states player
+  // sides (131:0x8F11C) and CP 1.60 every player's (160:0x8F177), so their control states player
   // 0's; CoM 1 counts the holders (com1:0x8F0F2..0x8F106). Eternal Night sets the Darkness slot
   // of its holder's combat side, which every unit reads (Calc_Battlefield_Bonuses, 131:0x9A8E1;
   // BU_Apply_Battlefield_Effects), and in CoM 1 also costs each unit of another side 1 resistance

@@ -24,8 +24,9 @@
 // native/caster/spelltargeting.c.
 static int64_t SpellIDToUnitEnchantment(int64_t sp);
 
-// `SpellScaled(sp)`'s bound check (`cmp $190; jbe`, else `@System@@BoundErr`): the spell table
-// is `array[0..400]`.
+// `SpellScaled(sp)`'s bound check (`cmp $190; jbe`, else `@System@@BoundErr` $00406EE0,
+// `Reference docs/Caster binary/F273.1d.reconstruction.md`): the spell table is `array[0..400]`
+// (`SpellTable`, `Combat.ResolutionHelpers.pas`).
 static int64_t spell_index(int64_t sp){
   if(sp<0||sp>400)HALT("SpellTable: the spell is outside its declared [0..400].");
   return sp;
@@ -171,8 +172,9 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause,
       const Rec_BaseUnits *d=base_unit(g,u);
       RecalculateUnits(g,0,d->plane,d->overlandx,d->overlandy); // $005C4E70..$005C4F00
     }
-    // Wraith Form's body (F299.evidence.md, A): it clears the combat layer of Web and Frozen on
-    // the permanent record, which the recalculation's whole-record copy then carries.
+    // Wraith Form's body (`Reference docs/Caster binary/F299.evidence.md`, A): it clears the combat
+    // layer of Web and Frozen on the permanent record, which the recalculation's whole-record copy
+    // then carries.
     if(sp==SP_WRAITH_FORM){                                     // $005C4F05..$005C4F12
       PUT(base_unit(g,u),webleft,0,cause,0x005C4F3A);
       PUT_AT(base_unit(g,u),CombatEnchantmentFlags,ENC_WEB-1,0,cause,0x005C4F6A);

@@ -113,11 +113,11 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 #define COMBAT_Y 10
 
 // `@Map@NofUnitsOn[p, x, y]` and `UnitsOnTile[p, x, y, k]`, the tile unit lists
-// `@Map@RefreshUnitsOnMapStatus` keeps (F928.evidence.md T9, T10): the combat square holds the two
-// cards' units, units 1 and 2 in index order (CLAUDE.md, *Rulings*: a Warlord script's loop over
-// the units on the combat tile visits the two cards' units, which stand on the combat tile), the
-// other card's slot dead (engine_state_new); no other tile's lists are stated. The unit at
-// position k of the list is its unit index.
+// `@Map@RefreshUnitsOnMapStatus` keeps (`Reference docs/Caster binary/F928.evidence.md` T9, T10):
+// the combat square holds the two cards' units, units 1 and 2 in index order (CLAUDE.md, *Rulings*:
+// a Warlord script's loop over the units on the combat tile visits the two cards' units, which
+// stand on the combat tile), the other card's slot dead (engine_state_new); no other tile's lists
+// are stated. The unit at position k of the list is its unit index.
 static int64_t tile_unit_count(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   (void)g;
   if(p<1||p>2)SUPPORT_GAP("NofUnitsOn: a plane outside [1..2] reads the tile array before it, "
@@ -531,7 +531,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
 #if BUILD == WARLORD
   // In Warlord the city's population, its food and whether it is its owner's fortress
   // (Calculator/caster_translate.js, conventions): 1000,
-  // the least of a city that is no outpost, so that `POPUNITS` is 1; `Custom[CDFOOD]` 0 where it
+  // the least of a city that is no outpost, so that `POPUNITS`, `Population div 1000`, is 1
+  // (`Reference docs/Caster binary/F929.evidence.md` T13); `Custom[CDFOOD]` 0 where it
   // starves and 2, twice `POPUNITS`, otherwise; its owner's `FortressCity` where it is the fortress.
   PUT_STATED(c,Population,CREATION_CITY_POPULATION,CAUSE_CONVENTION,
     "convention:the city that built the unit is no outpost");

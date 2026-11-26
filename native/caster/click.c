@@ -714,7 +714,7 @@ int32_t native_click_plan(int32_t ranged,int32_t distance,int32_t traced){
 // CLICK_CONSULTS_STRIKE, its strike rolls against the call's effective defense (a call that
 // reaches its figure loop, with no Doom arm, and with a strength); CLICK_CONSULTS_SPELL, the
 // `DamageSpell` it makes (Wall of Fire's, or the call's Immolation) rolls against the spell's (a
-// call the target's Magic Immunity does not end, with no Doom flag).
+// call the target's Magic Immunity does not end, with no Doom flag; `Combat.ApplyAttack.pas`).
 enum { CLICK_CONSULTS_STRIKE = 1, CLICK_CONSULTS_SPELL = 2 };
 __attribute__((export_name("native_click_step_count")))
 int32_t native_click_step_count(void){return click_plan.step_count;}

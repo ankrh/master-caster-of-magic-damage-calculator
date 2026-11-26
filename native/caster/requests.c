@@ -154,13 +154,14 @@ static int64_t placement_square(CasterEngineState *g,int64_t sp,int64_t w){
 // side's cast of the spell `in->summon`, the human's combat cast, judged for its caster as a
 // request is: `SpellInvalidConditions`, then `ValidCombatSpellTarget` on the square it targets
 // (placement_square); then `InitializeCombatSpellcasting`, which makes the summon
-// (F856.5.evidence.md). Its caster is the card's side's player, or the off-card unit of that
-// player whose type `summon_caster` states: a Demon Lord for the Lesser Demon control, or in
-// Warlord a Mechaniacs unit for Construct Catapult (CLAUDE.md, *Rulings*), whose admission is that
-// unit's cast, its mana test (C1b) taken as passing, as run_combat_request's of a `Disabled` spell
-// is. Where the screens admit no square, the summon cannot be cast (CLAUDE.md, *Rulings*: a summon
-// the combat spellbook refuses on every square of its side is an invalid matchup): the unit is not
-// made, and `summon_site` names the last refusal. Returns whether the summon made the unit.
+// (`Reference docs/Caster binary/F856.5.evidence.md`). Its caster is the card's side's player, or
+// the off-card unit of that player whose type `summon_caster` states: a Demon Lord for the Lesser
+// Demon control, or in Warlord a Mechaniacs unit for Construct Catapult (CLAUDE.md, *Rulings*),
+// whose admission is that unit's cast, its mana test (C1b) taken as passing, as
+// run_combat_request's of a `Disabled` spell is. Where the screens admit no square, the summon
+// cannot be cast (CLAUDE.md, *Rulings*: a summon the combat spellbook refuses on every square of
+// its side is an invalid matchup): the unit is not made, and `summon_site` names the last refusal.
+// Returns whether the summon made the unit.
 static int combat_summon(CasterEngineState *g,const CasterPreparation *in){
   const int64_t sp=in->summon,w=in->card;
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a summon's caster is its side's player");
@@ -194,12 +195,12 @@ static CasterEngineState stages_start,raising_trial;
 // The raising's refusal of unit `u` on its record at the stage of the conversion request `r`,
 // without the card's requests that are not conversions (CLAUDE.md, *Rulings*: the CoM2 Undead
 // marker): the address of `Combatend`'s first test, in its order, that refuses the unit, 0 where
-// the raising takes it (F867.evidence.md T3: calculated not Non-Corporeal, not Death Immune and not
-// Magic Immune, ..., not a hero; the Black Sleep test and the casting-skill test are taken as
-// passed). The record is the one the stages start from, with a Werewolves card's conversion
-// (werewolf_conversion) and each conversion admitted before `r` cast on it again, and
-// recalculated, as every unit is between one stage's casts and the next's; the trial leaves the
-// engine state and its trace as they were.
+// the raising takes it (`Reference docs/Caster binary/F867.evidence.md` T3: calculated not
+// Non-Corporeal, not Death Immune and not Magic Immune, ..., not a hero; the Black Sleep test and
+// the casting-skill test are taken as passed). The record is the one the stages start from, with a
+// Werewolves card's conversion (werewolf_conversion) and each conversion admitted before `r` cast
+// on it again, and recalculated, as every unit is between one stage's casts and the next's; the
+// trial leaves the engine state and its trace as they were.
 static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in);
 static int64_t raising_refusal(CasterEngineState *g,const CasterPreparation *in,int r,int64_t u){
   raising_trial=stages_start;
@@ -368,11 +369,11 @@ static int combat_return(CasterEngineState *g,const CasterPreparation *in,int r,
 }
 
 // One run of request `r` as an overland cast from the stage `stage`: `SpellInvalidConditions` and
-// `ValidUnitSpellTarget` judge it for its caster, and an admitted cast's effect is
-// `SpellEffect`'s (F853.3.evidence.md: the overland unit-spell path screens the target with the
-// caster and applies the effect with it). A request an earlier stage stored is in effect, and a
-// refusal at a later stage, such as its own already-has test, leaves its outcome its last admitting
-// stage's (CLAUDE.md, *Rulings*). Returns whether the cast stored its effect.
+// `ValidUnitSpellTarget` judge it for its caster, and an admitted cast's effect is `SpellEffect`'s
+// (`Reference docs/Caster binary/F853.3.evidence.md`: the overland unit-spell path screens the
+// target with the caster and applies the effect with it). A request an earlier stage stored is in
+// effect, and a refusal at a later stage, such as its own already-has test, leaves its outcome its
+// last admitting stage's (CLAUDE.md, *Rulings*). Returns whether the cast stored its effect.
 static int run_overland_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
   int64_t u=request_target(in,rq);
@@ -565,9 +566,10 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
   const CasterRequest *rq=&in->requests[r];
   int64_t w=request_caster(in,rq);
   // A `Disabled` spell's caster is an off-card unit of the side (CLAUDE.md, *Rulings*), which no
-  // record holds: `@Vars@Caster` is stated as its owner's player, which `MainCaster` returns for
-  // it, and the cast is made as an off-card unit's (combat_effect). `SpellInvalidConditions`' test
-  // of such a caster is C1b, its mana test, taken as passing (the Ruling), as the wizard's C1a is.
+  // record holds: `@Vars@Caster` is stated as its owner's player, which `MainCaster` ($005C328C,
+  // `Reference docs/Caster binary/F856.1.evidence.md` extent 11) returns for it, and the cast is
+  // made as an off-card unit's (combat_effect). `SpellInvalidConditions`' test of such a caster is
+  // C1b, its mana test, taken as passing (the Ruling), as the wizard's C1a is.
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a request's caster is its side's player");
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
   if(UntargetedCombatGlobal(rq->spell)){

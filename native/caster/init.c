@@ -19,7 +19,7 @@ static int64_t ini_integer(int stated,int32_t value,int64_t fallback){
 }
 
 // The loader's checked narrowings (`Signed16`, `Signed8`, `Unsigned16`, `Unsigned8`): a value
-// outside the range reaches `BoundErr`, which halts.
+// outside the range reaches `BoundErr` ($00406EE0), which halts.
 static int64_t checked_range(int64_t v,int64_t lo,int64_t hi,const char *message){
   if(v<lo||v>hi)HALT(message);
   return v;

@@ -121,8 +121,9 @@ static int64_t checked_smallint(int64_t value,const char *range){
   if(value<-32768||value>32767)HALT(range);
   return value;
 }
-// A checked Integer-to-ShortInt assignment (`+$80; cmp $FF; jbe`), or a checked ShortInt
-// addition (`add byte; jno`).
+// A checked Integer-to-ShortInt assignment (`+$80; cmp $FF; jbe`, else `BoundErr` $00406EE0),
+// or a checked ShortInt addition (`add byte; jno`, else `IntOver` $00406EE8;
+// `Reference docs/Caster binary/F273.1e.reconstruction.md`).
 static int64_t checked_shortint(int64_t value,const char *range){
   if(value<-128||value>127)HALT(range);
   return value;
@@ -196,8 +197,8 @@ static int64_t nodeontile(const CasterEngineState *g,int64_t p,int64_t x,int64_t
 static int IsNonlandTile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   return (uint32_t)map_tile(g,p,x,y)->LandType<4;                 // $005DAB2C..$005DAB36
 }
-// `CD.CombatEnchantments[side, k]` (`array[1..2] of array[1..100] of Integer`), each index
-// range-checked.
+// `CD.CombatEnchantments[side, k]` (`array[1..2] of array[1..100] of Integer`,
+// `Reference docs/Caster binary/F899.evidence.md`), each index range-checked.
 static int64_t CombatEnchantment(const CasterEngineState *g,int64_t side,int64_t k){
   if(side<1||side>2)HALT("CD.CombatEnchantments: the side is outside its [1..2].");
   if(k<1||k>100)HALT("CD.CombatEnchantments: the member is outside its [1..100].");
@@ -456,7 +457,8 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
   PUT(&g->CD,DefenderSight,0,CAUSE_SIGHT_RESET,0x0059994D);
   PUT(&g->CD,AttackerSight,0,CAUSE_SIGHT_RESET,0x00599959);
   int64_t count=g->GD.Maxunits;                                 // $00599960..$00599973
-  // `prevmaxmoves: array[1..39999] of Integer`, which the second loop reads; the engine state
+  // `prevmaxmoves: array[1..Maxunitslots] of Integer`, Maxunitslots 39999
+  // (`Units.RecalculateUnits.pas`), which the second loop reads; the engine state
   // holds units 1 and 2.
   int32_t prevmaxmoves[3]={0,0,0};
   for(int64_t i=1;i<=count;i++){
@@ -1337,7 +1339,8 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     // `UnitRecalculateScriptEnabled`.
     if(VAR_UNITRECALCULATESCRIPTENABLED)UnitCalc_CAS(g,i);    // $005A65D7
     // The limits: common To Hit within 10..100, each channel's To Hit with it within the same,
-    // and no negative attack or defense value (R5.1c-a).
+    // and no negative attack or defense value
+    // (`Reference docs/Caster binary/Units.RecalculateUnits.R5.1c-a.evidence.md`).
     if(u->hitchance>100)RC_FLAG(u,hitchance,100,CAUSE_TO_HIT_LIMIT,0x005A6616);  // $005A660D
     if(u->hitchance<10)RC_FLAG(u,hitchance,10,CAUSE_TO_HIT_LIMIT,0x005A6629);    // $005A6620
     // A channel whose sum with the common To Hit passes the limit is set to the limit less it.
@@ -1364,7 +1367,8 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
   }
   BuildAuraTable(g);                                            // $005A6822
   // The second loop: the first loop's filters, each aura of the unit's owner on its square, and
-  // the reconciliation of mana, movement and damage (R5.1c-b).
+  // the reconciliation of mana, movement and damage
+  // (`Reference docs/Caster binary/Units.RecalculateUnits.R5.1c-b.evidence.md`).
   for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005A6827..$005A7A5D
     Rec_BaseUnits *b=base_unit(g,i);
     if(b->dead)continue;                                        // $005A6868

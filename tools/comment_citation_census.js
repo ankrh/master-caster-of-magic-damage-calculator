@@ -1,8 +1,8 @@
 // INSTRUMENT: comment blocks stating engine behaviour with nothing backing them. Read by whoever is adding or auditing provenance.
 'use strict';
 
-// Census of comment blocks that state engine behavior with nothing to check them against — the
-// measurement behind T8. `node tools/provenance_audit.js` sees a claim only through an adjacent
+// Census of comment blocks that state engine behavior with nothing to check them against.
+// `node tools/provenance_audit.js` sees a claim only through an adjacent
 // `PROVENANCE[id]`/`ENGINE-CLAIM[id]` anchor. Prose out of anchor range is
 // unchecked by construction, and prose that names no source at all cannot even be checked by hand.
 //

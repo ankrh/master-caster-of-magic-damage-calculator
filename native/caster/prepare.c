@@ -81,7 +81,8 @@ static int card_a_half_turn_under_way(const CasterEngineState *g){
 }
 
 // The next half-turn: one `CombatEndTurn`, which starts the other side's, and the end-of-turn
-// phases that run before its first input (F459.8.evidence.md, *Which half-turn holds the click*).
+// phases that run before its first input (`Reference docs/Caster binary/F459.8.evidence.md`,
+// *Which half-turn holds the click*).
 static void next_half_turn(CasterEngineState *g){
   CombatEndTurn(g);
   EndOfTurnPhases(g);

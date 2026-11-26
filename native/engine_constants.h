@@ -1,9 +1,10 @@
-// The engine constants only the module's C reads, under the reconstructions' names with
-// their raw values: `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. A constant JavaScript
-// also reads is declared in Calculator/dos_records.js and reaches C through the generated header
+// The engine constants only the module's C reads, under the reconstructions' names with their raw
+// values, each defined under its name in the reconstruction's `dos_globals.h`, `combat.c` or
+// `unitcalc.c` (`Reference docs/DOS reconstructed/`) unless noted. A constant JavaScript also reads
+// is declared in Calculator/dos_records.js and reaches C through the generated header
 // (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_abi.js); tools/build_native.js halts on a
-// name declared in both. A flag word is unsigned, as the generated header writes one.
-// Part of the DOS engine module; included by native/engine.c after the generated header.
+// name declared in both. A flag word is unsigned, as the generated header writes one. Part of the
+// DOS engine module; included by native/engine.c after the generated header.
 
 // --- Flag words ---
 
@@ -34,7 +35,7 @@
 #define UE_RIGHTEOUSNESS                 0x40000000u
 #define UE_INVULNERABILITY               0x80000000u
 
-// `combat.c`:135-136: the Attribs_1 bits that keep Create Undead's damage regular, 1.31's and
+// `combat.c`: the Attribs_1 bits that keep Create Undead's damage regular, 1.31's and
 // CP 1.60's (raw 0x0060, 160:0x9A35D).
 #define USA_CREATE_UNDEAD_BLOCK_131      USA_IMMUNITY_MAGIC
 #define USA_CREATE_UNDEAD_BLOCK_LATER    (USA_IMMUNITY_MAGIC|USA_IMMUNITY_DEATH)
@@ -70,7 +71,7 @@
 #define rt_Life                          0x13
 #define RACE_REALM_BIAS                  0x10
 
-// `combat.c`:66: the key `Battle_Unit_Attack_Magic_Realm` and `Battle_Unit_Defense_Special` take
+// `dos_globals.h`: the key `Battle_Unit_Attack_Magic_Realm` and `Battle_Unit_Defense_Special` take
 // for a melee attack.
 #define RAT_MELEE_CHANNEL                0
 #define RAT_CANNON                       11
@@ -171,7 +172,7 @@
 #define COMBAT_STRUCTURE_CITY            0x0001
 #define BATTLEFIELD_BONUS_SLOTS          7
 
-// `combat.c`:256-259 and 276-281: the city's 4x4 of squares the in-city test
+// `combat.c`: the city's 4x4 of squares the in-city test
 // `Battle_Unit_In_City_Wall_Box` accepts, and its inner four, which
 // `Combat_Grid_Cell_Has_City_Wall` rejects (F413).
 #define CITY_WALL_BOX_CGX_FIRST          5
@@ -207,29 +208,29 @@
 // label is inferred; that evidence does not establish the enchantment's identity.
 #define OE_NATURES_WRATH                 0x08
 #define OE_CHAOS_SURGE                   0x0A
-// `unitcalc.c`:392 — MoM 1.31's unindexed Chaos Surge read is player 0's `Globals[0x0A]`:
+// `unitcalc.c`, 131:0x8F11C — MoM 1.31's unindexed Chaos Surge read is player 0's `Globals[0x0A]`:
 // DS:0xA356 is the player table 0x9ECA + 0x48C (F398, *Player record*).
 #define PLAYER0_CHAOS_SURGE_PLAYER       0
 
 // --- The attack ---
 
-// `combat.c`:30-31: the engine's false word (its true word is Calculator/dos_records.js's).
+// `combat.c`: the engine's false word (its true word is Calculator/dos_records.js's).
 #define ST_FALSE                         0
-// `combat.c`:50-54: `BU_ProcessAttack`'s attack mode.
+// `combat.c`: `BU_ProcessAttack`'s attack mode.
 #define am_Melee                         0
 #define am_ThrownOrBreath                1
 #define am_Ranged                        2
-// `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
+// `combat.c`: the MoM ranged distance divisor and the Long Range penalty.
 #define MOM_RANGED_DISTANCE_DIVISOR      3
 #define LONG_RANGE_DISTANCE_PENALTY      1
-// `combat.c`:150, the mana 1.31's Haste ranged repeat needs more than (131:0x993AB), and CP 1.60's
+// `combat.c`: the mana 1.31's Haste ranged repeat needs more than (131:0x993AB), and CP 1.60's
 // at least (160:0x993AB).
 #define MOM_HASTE_MANA_FLOOR             6
-// `combat.c`:71-72: the magic ranged types CP 1.60's Haste ranged repeat tests, unsigned
+// `dos_globals.h`: the magic ranged types CP 1.60's Haste ranged repeat tests, unsigned
 // (160:0x99384..0x9938A).
 #define RAT_MAGIC_FIRST                  30
 #define RAT_MAGIC_LAST_EXCL              40
-// `combat.c`:236-237: the d10 rolls' faces and target.
+// `combat.c`: the d10 rolls' faces and target.
 #define D10_SIDES                        10
 #define ROLL_TARGET_BASE                 8
 // Every die of the attack is `Random(faces)` (file 0xFFA8..0x10037 in both builds). It shifts nine
@@ -248,7 +249,7 @@
 #define RANDOM_BITS                      9
 #endif
 #define RANDOM_WORDS                     (1<<RANDOM_BITS)
-// `combat.c`:261-274: `Battle_Unit_Defense_Special`'s markers and MoM constants.
+// `combat.c`: `Battle_Unit_Defense_Special`'s markers and MoM constants.
 #define DEF_SPECIAL_NONE                 0
 #define DEF_SPECIAL_WEAPON_IMMUNITY      1
 #define DEF_SPECIAL_FULL                 2
@@ -257,7 +258,7 @@
 #define MOM_BLESS_DEFENSE                3
 #define MOM_ELEMENTAL_ARMOR_DEFENSE      10
 #define MOM_RESIST_ELEMENTS_DEFENSE      3
-// `combat.c`:110-113, 222-229, 287: the spell-damage routine's damage-limit flag, the ranged type
+// `dos_globals.h` and `combat.c`: the spell-damage routine's damage-limit flag, the ranged type
 // it asks `Battle_Unit_Defense_Special` with, the Invulnerability reduction, and the strength
 // overrides Immolation and Wall of Fire pass it (0 keeps the record's own strength).
 #define ATT_DAMAGE_LIMIT                 0x2000u
@@ -265,14 +266,14 @@
 #define INVULNERABILITY_DAMAGE_REDUCTION 2
 #define MOM_IMMOLATION_STRENGTH          4
 #define MOM_WALL_OF_FIRE_STRENGTH        0
-// `combat.c`:40-45: the battle record's damage kinds and `Battle_Unit_Heal`'s temp-hits argument.
+// `combat.c`: the battle record's damage kinds and `Battle_Unit_Heal`'s temp-hits argument.
 #define DMG_REGULAR                      0
 #define DMG_UNDEATH                      1
 #define DMG_IRREVERSIBLE                 2
 #define TEMP_HITS_DISABLED               0
-// `combat.c`:60: the irreversible damage CP 1.60's `Battle_Unit_Heal` leaves at most (160:0x7FEC0).
+// `combat.c`: the irreversible damage CP 1.60's `Battle_Unit_Heal` leaves at most (160:0x7FEC0).
 #define CP160_IRREVERSIBLE_DAMAGE_CAP    0x00C8
-// `unitcalc.c`:87-88: the Attribs_2 bits CP 1.60's `BU_Construct` copies from the type row, and
+// `unitcalc.c`: the Attribs_2 bits CP 1.60's `BU_Construct` copies from the type row, and
 // those it keeps (160:0x8EED8).
 #define USA2_TYPE_IMPORT_MASK            (USA2_IMMOLATION|USA2_CAUSE_FEAR)
 #define USA2_TYPE_IMPORT_KEEP            0x00D7u
@@ -384,7 +385,7 @@
 #define F4573_RANGED_CLASS_MAGIC         3
 #define F4573_STRIP_MANA_FLOOR_131       3
 
-// `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
+// `Apply_Chaos_Channels` (`unitcalc.c`, F6): the options `Random(3) - 1` draws, Wings, Fire
 // Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
 // in each build (`PATCHED_CHAOS_BREATH_RANGED_MAX` in CP 1.60; 131:0xA4E4F, 160:0xA4E4F).
 #define CHAOS_CHANNELS_OPTION_WINGS      0
@@ -491,7 +492,7 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 
 // --- CoM 1 ---
 //
-// The constants CoM 1's constructor family and `Calc_Unit_Level` test (`unitcalc.c`:26-208,
+// The constants CoM 1's constructor family and `Calc_Unit_Level` test (`dos_globals.h`,
 // R6.1a, R6.1b, R6.1f; `Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md`,
 // `F449.5c.com1-level-creation.evidence.md`). A bit CoM 1 reuses for another effect is the
 // reconstruction's alias of 1.31's bit (README, *One source, three builds*).
@@ -569,7 +570,7 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define MV_COM1_TERROR                   0x0400u
 #define MV_UNKNOWN_0800                  0x0800u
 #define MV_UNKNOWN_1000                  0x1000u
-// CoM 1's combat-enchantment slots that reuse 1.31's (unitcalc.c:236-244), Entangle's, and those
+// CoM 1's combat-enchantment slots that reuse 1.31's (`dos_globals.h`), Entangle's, and those
 // FUN_9E8C0's city block stores, with Counter Magic's value 50 (com1:0x9E8FD..0x9E91D).
 #define CE_SUPREME_LIGHT_ATTACKER        CE_TRUE_LIGHT_ATTACKER
 #define CE_SUPREME_LIGHT_DEFENDER        CE_TRUE_LIGHT_DEFENDER
@@ -615,9 +616,9 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 // scans (com1:0x9EE1B).
 #define NF_GUARDIAN                      0x02u
 #define COM1_NODE_ROWS                   0x1E
-// Battle_Unit_Heal's cap of Extra_Hits (combat.c:61; com1:0x7FEC2).
+// Battle_Unit_Heal's cap of Extra_Hits (`combat.c`; com1:0x7FEC2).
 #define COM1_EXTRA_HITS_CAP              0x5A
-// The constants CoM 1's click and attack routines test (`combat.c`:150-318, R6.2a-f, R6.5b;
+// The constants CoM 1's click and attack routines test (`combat.c`, R6.2a-f, R6.5b;
 // `Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md`, *Differences from CP 1.60*;
 // `F449.5h.com1-movement-walls.evidence.md`, finding 8): the ranged distance divisor
 // (com1:0x99BB0); Immolation's and Wall of Fire's strengths (com1:0x99D50, 0x9EE60); the dice of

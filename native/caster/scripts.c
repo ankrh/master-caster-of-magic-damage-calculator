@@ -282,9 +282,9 @@ static int64_t script_OREINRANGE(CasterEngineState *g,int64_t c,int64_t ore){
   return GetOreAtTile(g,city->plane,city->x,city->y,ore);       // $005DBB73
 }
 
-// `GD.Wizards[w]` for a script's wizard query, which checks no index (F929.evidence.md,
-// *Findings*): past `Wizards[0..13]`, as for player 15, the read lies in `GD.Map`, which is not
-// ported.
+// `GD.Wizards[w]` for a script's wizard query, which checks no index
+// (`Reference docs/Caster binary/F929.evidence.md`, *Findings*): past `Wizards[0..13]`, as for
+// player 15, the read lies in `GD.Map`, which is not ported.
 static Rec_Wizards *script_wizard(CasterEngineState *g,int64_t w){
   if(w<0||w>13)NOT_PORTED_VALUE("a script's read of GD.Wizards[%d], past Wizards[0..13]",w);
   return wizard_record(g,w);

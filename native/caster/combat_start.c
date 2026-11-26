@@ -185,7 +185,7 @@ static int InsideWallCoordinates(int64_t x,int64_t y);
 enum { CITY_POSITION_OUTSIDE = 0, CITY_POSITION_WALL = 1, CITY_POSITION_INNER = 2 };
 // Whether the square (x, y) of the 29 by 29 combat map is of the kind `kind`: outside the city's
 // 4x4 (`Insidewalls`), one of its twelve wall squares (`ctws` 1..12), or one of its four inner
-// squares (F459.6.evidence.md, *The city squares*).
+// squares (`Reference docs/Caster binary/F459.6.evidence.md`, *The city squares*).
 static int city_position_square(int kind,int64_t x,int64_t y){
   if(kind==CITY_POSITION_OUTSIDE)return !InsideWallCoordinates(x,y);
   if(kind==CITY_POSITION_WALL)return ctws(x,y)>0;
@@ -216,8 +216,8 @@ static void destroywall(CasterEngineState *g,int64_t cx,int64_t cy,int32_t cause
 }
 
 // `CD.Terrain[x][y]`, `array[1..29] of array[1..29] of Integer` with x the first index
-// (F856.2.evidence.md, *Displacement decoding*): its element (x-1)*29 + (y-1), each index
-// range-checked.
+// (`Reference docs/Caster binary/F856.2.evidence.md`, *Displacement decoding*): its element
+// (x-1)*29 + (y-1), each index range-checked.
 static int32_t terrain_index(int64_t x,int64_t y){
   if(x<1||x>29||y<1||y>29)HALT("CD.Terrain: an index is outside its [1..29] (BoundErr).");
   return (int32_t)((x-1)*29+(y-1));
@@ -757,8 +757,8 @@ static void CETProcess(CasterEngineState *g){
 }
 
 // The end-of-turn phases as `@Ui@ProcessUI` runs them before the moving side's first input: one
-// `CETProcess` call per frame while `CD.CombatEndPhase` is positive (F459.10.evidence.md,
-// *Result*).
+// `CETProcess` call per frame while `CD.CombatEndPhase` is positive
+// (`Reference docs/Caster binary/F459.10.evidence.md`, *Result*).
 static void EndOfTurnPhases(CasterEngineState *g){
   while(g->CD.CombatEndPhase>0)CETProcess(g);
 }

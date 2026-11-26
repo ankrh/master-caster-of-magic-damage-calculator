@@ -33,7 +33,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 10 | **F270.3** | Warlord control descriptions: creation city. Category: other. |
 | 11 | **F270.4** | Warlord control descriptions: allies, terrain, summon, dice and the globals frame. Category: other. |
-| 14 | **T8.5.3** | Unsourced engine claims: `native/caster`. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -179,20 +178,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### T8 — Give the code's unsourced engine claims a citation or an evidence home
-
-*Category: documentation.* Run `node tools/comment_citation_census.js` before each pass;
-its current flags cover the port and combat-resolution sources, including code documentation
-that makes no engine claim. Read each block to distinguish those cases. A source pointer makes
-a claim inspectable; an adjacent provenance anchor is needed for the provenance audit to see it.
-Use `tools/comment_quotation_check.js` on the sources triaged and inspect every missing quote.
-
-**T8.5**: the remaining current sources.
-Tranches (user, 2026-11-26): **T8.5.3** `native/caster`.
-Re-measure the population rather than carrying counts or file lists from the deleted derivation
-system. Missing binary evidence is filed through the project's reconstruction procedure,
-not supplied by an inferred formula.
 
 ### F270 — The tooltip system is overhauled
 

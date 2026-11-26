@@ -435,7 +435,7 @@ static void RemoveAllEnchantments(CasterEngineState *g,int64_t u,int32_t cause){
 // --- The start of a combat cast ---
 
 // The checked `SmallInt` a store of `value` narrows to (`add $8000; cmp $FFFF; jbe`, else
-// `BoundErr`).
+// `BoundErr` $00406EE0, `Reference docs/Caster binary/F273.1e.reconstruction.md`).
 static int64_t smallint_checked(int64_t value,const char *bound){
   if(value<-32768||value>32767)HALT(bound);
   return value;
