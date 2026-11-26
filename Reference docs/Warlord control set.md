@@ -143,7 +143,7 @@ permanently Fantastic target (F293).
 | Control | Kind; state | Source |
 |---|---|---|
 | Caster, Transport, Wall Crusher, No Healing, Wind Walking (ability) | unitsIni, as CoM2 | CoM2 F850; Explosive and Blaze of Glory also write Wall Crusher |
-| Water Walking (spell), Wind Walking (spell), Ally has Wind Walking | request [8], [63]; ally | F365: `$0059E6A1` (`Units.RecalculateUnits.pas`:1466–1468) as CoM2; Warlord also reads Water Walking for favored terrain (D2) |
+| Water Walking (spell), Wind Walking (spell), Ally has Wind Walking | request [8], [63]; ally | F365: `$0059E6A1` (`Units.RecalculateUnits.pas`:1466–1468) as CoM2; Warlord also reads Water Walking for favored terrain (D2). The ally reaches no click through `UnitCalc.CAS`'s Lifted Ship count (`UnitCalc.CAS!THEIRTURN!` onward): a unit in combat skips it (`UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"`; `InitIncombatStatus` sets `incombat` before the recalculation, `Caster binary/F897.evidence.md`), and outside combat its loop finds no unit. Only a card unit left out of the combat, whose matchup is invalid, counts the ally |
 | Heroism, Exaltation, Terror, Flight, Mass Invisibility, Web | request [130], [148], [181], [56], [74], [5] | CoM2 F850 parity; same ids. Web [5] is group 14; `ImmolationWebBurn` 10 in Warlord |
 | Lesser Demon, Animated earlier | summon; request | CoM2 parity. Warlord's `EndofCombat.CAS` writes no `EncUndead`/`EncAnimated` (census §1) |
 | Wind Mastery | wizardGlobal 27 | compiled as CoM2; also `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block (Sacred Ancient, type 270) |

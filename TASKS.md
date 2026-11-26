@@ -42,7 +42,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 13 | **T8.5.2** | Unsourced engine claims: native DOS. Category: documentation. |
 | 14 | **T8.5.3** | Unsourced engine claims: `native/caster`. Category: documentation. |
 | 15 | **T8.5.4** | Unsourced engine claims: `scripts_warlord.c`. Category: documentation. |
-| 16 | **F958** | Record that Warlord's Lifted Ship / Wind Walking block runs only outside combat. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -113,15 +112,6 @@ Warlord shares, stops in `tools/caster_oracle.py`: Ice Bolt's `DamageSpell` draw
 the oracle the CoM2 Frozen Ruling's convention, that the call's `DamageSpell`, `AmplifiedDamage`
 and `Dealdamage` are taken as not executed. Whether the stop predates commit 9c5fb054 is not
 confirmed.
-
-### F958 — Lifted Ship runs only outside combat
-
-Category: **documentation**. Approved 2026-11-26. Low priority. Record, in
-`Reference docs/Engine verification evidence.md` or `Reference docs/Warlord control set.md`, that
-`UnitCalc.CAS`'s Lifted Ship / Wind Walking block (`!NOTOVERLANDSUBMARINE!` to `!NOTSAIL!`) runs
-only for units not in combat: `UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"` sends every unit in
-combat past it, so a Warlord Sailing card never shows Lifted Ship's Flying at the click and no
-fixture can reach the count F945 ported.
 
 ### F922 — Warlord fixtures from the oracles
 
