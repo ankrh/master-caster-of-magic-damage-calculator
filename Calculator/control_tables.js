@@ -2883,6 +2883,262 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + '(see ability tooltips).\n'
     + 'Death Touch at 0, for its melee attacks only, replaces any Death Touch\n'
     + 'it has (see Death Touch tooltip).' },
+
+  // The owning wizard: its global enchantments, retorts and research, read where the owner's
+  // `HASGLOBAL`, `RETORT` or `SPELLSTATE(W, …)=2` is tested: by the compiled recalculation
+  // (native/caster/recalculate.c, as CoM2's), by `UnitCalcPre.CAS` and `UnitCalc.CAS` at every
+  // recalculation, by `CreateUnit.CAS` for a unit Built in a city, and by the Obsolescence
+  // Rearmament pass (native/caster/scripts_warlord.c). A script's normal-unit test reads the
+  // persistent Fantastic (`BASEFANTASTIC`, $0058762F), which Apotheosis sets ($0059A3E3) and Spirit
+  // Link clears; a unit's level is the calculated one, 1 at Recruit and 4 at Elite.
+  // Zombie Mastery [3]: `UnitCalcPre.CAS!NOTNATURELINK!` block, by the calculated `EncUndead` or
+  // type 174.
+  zombieMastery: { tooltip: 'Undead units and Zombies: +1 melee and ranged strength and +1 '
+    + 'resistance;\nthe melee bonus applies even at melee strength 0.' },
+  // The compiled Crusade ($0059A21F) on a unit not persistently Fantastic, and the Holy Armor of
+  // `CreateUnit.CAS!HASEVILPRESENCE!` onward, on the base overland layer, or under Tattoo Magic as
+  // `EncDummyArmor`, which `UnitCalcPre.CAS`'s head copies to the calculated overland Holy Armor.
+  crusade: { tooltip: '+1 level for normal units, including those made undead or Fantastic\n'
+    + '(except by Apotheosis).\n'
+    + "Built in a city with an Armorer's Guild and a Cathedral or Temple: grants\n"
+    + 'Holy Armor (see Holy Armor tooltip).' },
+  // The compiled Survival Instinct ($005A1711), and `CreateUnit.CAS!NOTARCHMAGE!`'s To Defend of
+  // 7/2, 5/2 and 3/2 per `OREINRANGE` count, which counts each unshared square 2.
+  survivalInstinct: { tooltip: 'Fantastic units: +10% To hit, +1 defense and +2 resistance.\n'
+    + 'Built in a city: +7% To block per unshared Gems square in its range, +5%\n'
+    + 'per unshared Gold square and +3% per unshared Silver square.' },
+  // The compiled Inner Power ($005A19DB), and the Mountaineer of the block before
+  // `UnitCalcPre.CAS!NOINNERPOWER!`, which the favored-terrain block reads.
+  innerPower: { tooltipBefore: COM2_DESCRIPTIONS.innerPower.tooltip, grants: ['mountaineer'] },
+  // The compiled Wind Mastery ($005A21A6), and `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block, whose
+  // calculated Sailing the Sailing-and-city deviation reads (click_plan, native/caster/click.c).
+  windMastery: { grants: ['flying'],
+    tooltipAfter: 'Sacred Ancients do not gain Sailing (see Sailing tooltip).' },
+  // Blood and Iron [46]: `UnitCalcPre.CAS!NOSOULFLAY!` block, by the calculated race and the Chaos
+  // Channels flags. Its last store raises the ranged penalty where the resistance penalty is meant;
+  // the resistance itself is lowered.
+  bloodAndIron: { tooltip: 'Normal units, including those made undead or Fantastic (except by\n'
+    + "Apotheosis), of the wizard's home race (see Home race tooltip) or with a\n"
+    + 'Chaos Channels outcome: +10% To hit, +10% To block and +1 resistance.\n'
+    + 'Other such units: −1 melee and ranged strength, −1 defense and −1\n'
+    + 'resistance.' },
+  // Angelic Guardians [45]: the block before `UnitCalc.CAS!NOANGELICGUARDIAN!`, on the attack
+  // flags, where Exorcise 100 is none.
+  angelicGuardians: { tooltip: 'Life units and normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) without Exorcise: Exorcise at 0, or at −1 for Life\n'
+    + 'units (see Exorcise tooltip).\n'
+    + 'Units with Exorcise: Exorcise 2 lower, or 3 lower for Life units.' },
+  // The compiled Eternal Night ($005A22C8, $005A41C2), `UnitCalcPre.CAS!NOBLOODANDIRON!` block's
+  // Poor Vision, by the calculated race and `EncUndead`, and `UnitCalc.CAS!NOANGELICGUARDIAN!`
+  // block's Night Goblin (type 356).
+  eternalNight: { tooltip: `${COM2_DARKNESS_TWICE_LINES}\n`
+    + 'Non-Death units of the other army: −1 resistance.\n'
+    + 'Units of the other army other than Death, undead and Night Goblin units:\n'
+    + '−2 ranged strength, unless their wizard also holds Eternal Night.\n'
+    + 'Night Goblins of both armies: +10% To hit and +10% To block.' },
+  // The compiled Ruler of Underworld ($0059EB17, $00598E6A); `UnitCalcPre.CAS!NOTMARINER!` block's
+  // Midget Submarine (type 361); and the Pillar of Faith term for an Oracle,
+  // `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!` to `CreateUnit.CAS!NOPILLAROFFAITH!`.
+  rulerOfUnderworld: { grants: ['wraithForm'],
+    tooltipAfter: `${COM2_DESCRIPTIONS.rulerOfUnderworld.tooltipAfter}\n`
+      + "This army's Midget Submarines: Fire Immunity, Lightning Resist, Weapon\n"
+      + 'Immunity, Missile Immunity and Invisibility (see ability tooltips).\n'
+      + 'Built in a city with Pillar of Faith and an Oracle: +1 resistance (see\n'
+      + 'Pillar of Faith tooltip).' },
+  // State of Rot [47], the other card's holder read as `OPPONENT` (CLAUDE.md, *Rulings*):
+  // `UnitCalc.CAS!NOTUNSTOPPABLE!` block, by the calculated `EncUndead` and `EncDestiny`; its
+  // Regeneration and Supreme Light regeneration change no click.
+  stateOfRot: { tooltip: 'Units of the other army, unless undead, under Apotheosis or of a '
+    + 'wizard\nthat also holds State of Rot: grants No Healing (see ability tooltip).' },
+  // The compiled Guardian ($005A49B2), as CoM2's.
+  guardian: { tooltip: `${COM2_DESCRIPTIONS.guardian.tooltip}\n`
+    + 'Needed for Lord Protector (see Lord Protector tooltip).' },
+  // Lord Protector [332]: `UnitCalcPre.CAS!NOTSPECIALIST!` block, outside the owner's turn, so for
+  // the strategic defender's units (CLAUDE.md, *Rulings*: `OVERLANDACTIVEPLAYER`), by the base
+  // race and the city on the unit's tile.
+  lordProtector: { tooltip: "With the Guardian retort, units of the overland defender's army: +10%\n"
+    + 'To hit, +10% To block and +1 resistance, when no city is stated, or in a\n'
+    + "city of another race for units of the wizard's home race (see Home race\n"
+    + 'tooltip).' },
+  // `HOMERACE(W)`, read by Blood and Iron and Lord Protector; Lord Liberator is not offered.
+  homeRace: { tooltip: "The wizard's home race (see Blood and Iron and Lord Protector tooltips)." },
+  // The compiled Tactician ($005A61B0, a non-hero's package), and `UnitCalc.CAS!TACTICIANEFFECT!`
+  // on the unit's stated square. Its sneak attack and strategic-combat block store only the
+  // calculated record, which the click's recalculation rebuilds (`UnitCalc.CAS!SKIPFIRSTTURN!`,
+  // `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`).
+  tactician: { tooltip: '+1 defense.\n'
+    + 'On its favored terrain (Forester on Forest or Pine, Mountaineer on Rock 2\n'
+    + 'or Mountain, Water Walking on Ice or Swamp): First Strike and Negate\n'
+    + 'First Strike, and +10% To hit and +2 defense instead of +5% To hit and +1\n'
+    + 'defense.\n'
+    + 'Teleporting units get First Strike; Non-Corporeal units get Negate First\n'
+    + 'Strike.' },
+  // The Specialist retort and the five Masteries: `UnitCalcPre.CAS!NOGOBLINPOX!` block, by the
+  // calculated race and flags, one package whatever the number of realms.
+  specialist: { tooltip: 'Needed for the Mastery bonuses (see the Mastery tooltips).' },
+  gaiaMastery: { tooltip: 'With the Specialist retort, Nature units: +10% To hit, +10% To block '
+    + 'and\n+2 resistance.\nDoes not stack with another Mastery.' },
+  aetherMastery: { tooltip: 'With the Specialist retort, Sorcery units: +10% To hit, +10% To '
+    + 'block and\n+2 resistance.\nDoes not stack with another Mastery.' },
+  chaosMastery: { tooltip: 'With the Specialist retort, Chaos units, units with a Chaos '
+    + 'Channels\noutcome and Fantastic units with Fiery Fury: +10% To hit, +10% To block\n'
+    + 'and +2 resistance.\nDoes not stack with another Mastery.' },
+  lifeMastery: { tooltip: 'With the Specialist retort, Life units: +10% To hit, +10% To block '
+    + 'and +2\nresistance.\nDoes not stack with another Mastery.' },
+  deathMastery: { tooltip: 'With the Specialist retort, Death units and undead units: +10% To '
+    + 'hit,\n+10% To block and +2 resistance.\nDoes not stack with another Mastery.' },
+
+  // The Outlander wizard (`WDMuggleWizard`) gates the combat reforms from
+  // `UnitCalcPre.CAS!NOOUTLANDER!` to `UnitCalcPre.CAS!NOTCOMBATOUTLANDER!` and from
+  // `UnitCalc.CAS!COMBATOVERRIDE!` to `UnitCalc.CAS!NOTCOMBATOUTLANDER!`, not `CreateUnit.CAS` or
+  // the Obsolescence Rearmament pass.
+  outlanderWizard: { tooltip: 'Needed for the combat bonuses of the Outlander reforms (see the '
+    + 'research\ntooltips).' },
+  // The block before `UnitCalcPre.CAS!NOXENOVET!`, by the calculated Fantastic: `%I` of a quarter
+  // of the HP.
+  xenoveterinary: { tooltip: 'Outlander wizards, Fantastic units: +25% HP, rounded down, at least '
+    + '+1 HP;\n+10% To hit.' },
+  // The block before `UnitCalcPre.CAS!NOMAGITEKENGINE!` (`STMagitekPowerEngine`), by the
+  // calculated Power Engine.
+  magitekEngineering: { tooltip: 'Outlander wizards, units with a Power Engine (see Heat Power '
+    + 'Engine\ntooltip): +20% To block; grants Large Shield (see ability tooltip).' },
+  // The reforms from `UnitCalcPre.CAS!NOMAGITEKENGINE!` to `UnitCalcPre.CAS!NOTSAPIENS!`, for a
+  // unit not persistently Fantastic or of `SMultiLabel` 14, Sapiens. Explosive, before
+  // `UnitCalcPre.CAS!NOEXPLOSIVE!`: for a unit with base melee or Flying, thrown
+  // `%I(8-(figures/2))`; for the blackpowder upgrade, +2 ranged and twice the Fire Breath.
+  explosive: { tooltip: 'Outlander wizards, normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens:\n'
+    + 'Units with a melee attack or innate Flying: +8 thrown strength, less half\n'
+    + 'its figures, rounded down; a unit without a thrown attack gets one.\n'
+    + 'Grants Wall Crusher (see ability tooltip).\n'
+    + 'Units with the blackpowder upgrade (see Rocketry tooltip): +2 ranged\n'
+    + 'strength and doubled Fire Breath strength.' },
+  // Ballistics Training, before `UnitCalcPre.CAS!NOBALLISTICS!`.
+  ballisticsTraining: { tooltip: 'Outlander wizards, normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +10% To hit for\n'
+    + 'ranged attacks, and +20% To hit for thrown and breath attacks.' },
+  // Xenopsychology and Radio, after `UnitCalcPre.CAS!NOBALLISTICS!`.
+  xenopsychology: { tooltip: 'Outlander wizards, normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +1 resistance.' },
+  radio: { tooltip: 'Outlander wizards, normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +10% To hit, +10%\n'
+    + 'To block and +1 resistance.' },
+  // `UnitCalcPre.CAS!NOTSAPIENS!` block, for a unit neither Mechanical nor base Armorclad; and
+  // `CreateUnit.CAS`'s Armorclad for a Mechanical unit, before `CreateUnit.CAS!NOMECHUPGRADE!`.
+  armorcladReform: { tooltip: 'Outlander wizards, normal units (including those made undead or '
+    + 'Fantastic,\nexcept by Apotheosis) other than Mechanical ones: +3 defense.\n'
+    + 'Built in a city, Mechanical units become Armorclad: +6 defense.' },
+  // `UnitCalc.CAS!COMBATOVERRIDE!` block's Doom on the melee flags, for a calculated Armorclad unit
+  // or one neither Mechanical nor base Fantastic; `UnitCalc.CAS!NOTOUTLANDERSOLDIER!` block's
+  // Destruction on the ranged flags, for a base Power Engine and base ranged type 40, of a
+  // fifteenth of the generic and ranged To Hit, at most 100, which exclude the 30 the attack roll
+  // adds; and `CreateUnit.CAS`'s ranged type 40 (`RangedType.INI`'s `IsMagic`), half again the
+  // strength and Doom on the ranged flags, before `CreateUnit.CAS!NOMECHUPGRADE!`.
+  energyBeamWeapons: { tooltip: 'Outlander wizards, Armorclad units and normal units (including '
+    + 'those made\nundead or Fantastic, except by Apotheosis) other than Mechanical ones:\n'
+    + 'grants Doom Damage for melee attacks (see Doom Damage tooltip).\n'
+    + 'Built in a city with Heat Power Engine researched, Mechanical units with\n'
+    + 'ammunition: their ranged attack becomes a magical ranged attack with +50%\n'
+    + 'strength, rounded down, and Doom Damage.\n'
+    + 'Outlander wizards, units with that attack and a Power Engine: Destruction\n'
+    + 'at −N for ranged attacks, or N lower than their Destruction, where N is\n'
+    + 'its ranged To hit less 30%, at most 100, divided by 15 and rounded down\n'
+    + '(see Destruction tooltip).' },
+  // `UnitCalc.CAS!COMBATOVERRIDE!` block's `%I(r*l/2)`, of the calculated resistance and level.
+  psychoConverter: { tooltip: 'Outlander wizards, Armorclad units and normal units (including '
+    + 'those made\nundead or Fantastic, except by Apotheosis) other than Mechanical ones: +N%\n'
+    + 'To hit and +N% To block, where N is its resistance times half its level,\n'
+    + 'rounded down; its level is 1 at Recruit to 4 at Elite, at least 4 with\n'
+    + 'Heroism, and 1 more each for Crusade and the Warlord retort.' },
+  // `UnitCalc.CAS!COMBATOVERRIDE!` block's Life Steal on the attack flags, where 100 is none
+  // (F925.4); and the Necropolis block after `CreateUnit.CAS!NOMECHUPGRADE!`, whose Frenzy is
+  // Warlord's Blood Lust.
+  pneumaReactor: { tooltip: 'Outlander wizards, Armorclad units and normal units (including '
+    + 'those made\nundead or Fantastic, except by Apotheosis) other than Mechanical ones:\n'
+    + 'Life Steal at −N, where N is half its resistance, rounded down; a unit\n'
+    + 'with Life Steal at 0 or below has it N lower instead (see Life Steal\n'
+    + 'tooltip).\n'
+    + 'Built in a city with Necropolis: grants Blood Lust (see Blood Lust\n'
+    + 'tooltip).' },
+
+  // The research and retorts `CreateUnit.CAS` reads, for a unit Built in a city.
+  // Alchemist: `CreateUnit.CAS!NOLOGISTIC!` block's base magic weapons, read by
+  // `ApplyMagicWeapons` (`MagicWeaponBonusHit` 10).
+  alchemist: { tooltip: 'Built in a city that is not Barbarian: gives Magic weapons, which are\n'
+    + 'magical weapons: +10% To hit for melee, thrown, missile and boulder\nattacks.' },
+  // Artificer: `CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`,
+  // whose base attack is the calculated attack, which `NewUnit`'s `RecalculateUnits` computed
+  // ($00596D4A), plus 1.
+  artificer: { tooltip: 'Built in a city, Mechanical units: gives Magic weapons, which are '
+    + 'magical\nweapons: +10% To hit for melee, thrown, missile and boulder attacks.\n'
+    + '+1 ranged strength, +1 defense and +2 resistance.\n'
+    + 'Its melee strength becomes its calculated melee strength when built, plus\n'
+    + "1: bonuses and penalties it had then (such as Crusade's level) are kept\n"
+    + 'and apply again; a unit without a melee attack can gain one.' },
+  // Archmage and Archmage's Tutition: `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block, in the
+  // fortress. A Warlord roster unit with a magical ranged attack has ammunition, and a custom
+  // card's is stated, so neither store changes a number.
+  archmage: { tooltip: "Built in the fortress, with Archmage's Tutition researched: +15 mana "
+    + 'for\nunits with mana and +2 ammunition for magical ranged attacks.' },
+  archmagesTutition: { tooltip: 'With the Archmage retort, units built in the fortress: +15 mana '
+    + 'for units\nwith mana and +2 ammunition for magical ranged attacks.' },
+  // Enlightenment and Military Drilling: the base Discipline (`EncDiscipline`, 87) of
+  // `CreateUnit.CAS!HASEVILPRESENCE!` onward, which `UnitCalcPre.CAS` copies as the Discipline
+  // [271] request's.
+  enlightenment: { tooltip: 'Built in a city: grants Discipline (see Discipline tooltip).\n'
+    + 'Does not stack with Military Drilling.' },
+  militaryDrilling: { tooltip: 'Built in a city: grants Discipline (see Discipline tooltip).\n'
+    + 'Does not stack with Enlightenment.' },
+  // Natural Selection: the block before `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`, each `OREINRANGE`
+  // count 2 per unshared square. Nightshade's store adds to the resistance read before the block.
+  naturalSelection: { tooltip: 'Built in a city, by the unshared ore squares in its range:\n'
+    + '+1 resistance per 10 points, rounded down, counting Mithril 1, Adamantium\n'
+    + '2, Orihalcon 3, Quork 5 and Crysx 10 per square.\n'
+    + 'With Nightshade, +2 resistance per Nightshade square instead.\n'
+    + 'With Wild Game, +1 ranged strength; grants Forester (see ability tooltip).\n'
+    + 'With Coal, +1 melee strength, even at 0. With Iron, +1 defense.' },
+  // Rocketry: the block before `CreateUnit.CAS!NOMILITARYWORKSHOP!`, as the Military Workshop's:
+  // the blackpowder upgrade, Poison on the attack flags, a missile type (`RangedType.INI` 20..29,
+  // `IsMissile`) made type 13, a boulder type, and Armor Piercing on the attack flags.
+  rocketry: { tooltip: 'Built in a city, units with a missile, boulder, thrown or Fire Breath\n'
+    + 'attack get the blackpowder upgrade:\n'
+    + 'Poison Touch 1, or +1 Poison Touch (see Poison Touch tooltip).\n'
+    + 'Missile attacks become boulder attacks.\n'
+    + 'Units with a missile, boulder or thrown attack: grants Armor Piercing\n'
+    + '(see ability tooltip); a unit with Armor Piercing or Doom Damage gets +2\n'
+    + 'ranged and +4 thrown strength instead.\n'
+    + '+4 Fire Breath strength.' },
+  // Heat Power Engine: the base Power Engine of the block before `CreateUnit.CAS!NOMECHUPGRADE!`.
+  heatPowerEngine: { tooltip: 'Built in a city, Mechanical units get a Power Engine (see Magitek\n'
+    + 'Engineering, Temporal Engineering and Energy Beam Weapons tooltips).' },
+  // Temporal Engineering (`STMagitekAntiGravityDrive`): the Heat Power Engine block's Haste, and a
+  // sailing unit's base Flying and Illusion Immunity. Its overland Stealth changes no click.
+  temporalEngineering: { tooltip: 'Built in a city with Heat Power Engine researched, Mechanical '
+    + 'units:\ngrants Haste (see Haste tooltip); a unit with Sailing also gets Flying\n'
+    + 'and Illusion Immunity (see ability tooltips).' },
+  // Magitek Science (`STMagitekMaterialScience`): the Armorclad block's base Resist Magic.
+  magitekScience: { tooltip: 'Built in a city with Armorclad researched, Mechanical units: grants '
+    + 'Resist\nMagic (see Resist Magic tooltip).' },
+  // Tattoo Magic: from `OLSpell.CAS!NOTSPELLOFRETURN!` to `OLSpell.CAS!NOPERMENCHANT!`, which
+  // stores these overland casts on the base layer; no read on the click's path is established to
+  // tell the layers apart.
+  tattooMagic: { tooltip: 'The overland casts of Resist Elements, Water Walking, Resist Magic,\n'
+    + 'Guardian Wind, Fiery Fury, Bless, Holy Weapon, Holy Armor, Heroism, Cloak\n'
+    + 'of Fear, Wraith Form and Tactical Drill on the unit are permanent.' },
+  // Obsolescence Rearmament [384]: the pass to `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`
+  // (OverlandEndTurn_CAS_obsolescence), a stage after the overland stages (CLAUDE.md, *Rulings*),
+  // by the base flags.
+  obsolescenceRearmament: { tooltip: "At an end of its owner's turn, the unit got the wizard's "
+    + 'research\nupgrades (see the research tooltips), whether or not it was built in a\n'
+    + 'city:\n'
+    + 'Mechanical units: Heat Power Engine and Armorclad.\n'
+    + 'Armorclad units: Magitek Science.\n'
+    + 'Normal units: Military Drilling and Rocketry.\n'
+    + 'Units with a Power Engine: Temporal Engineering, and Energy Beam Weapons\n'
+    + 'for a unit with ammunition.\n'
+    + 'With Xenoveterinary and Armorclad, Fantastic units also become Armorclad.\n'
+    + 'With Pneuma Reactor, undead units get Blood Lust (see Blood Lust\n'
+    + 'tooltip).' },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
 // otherwise.
