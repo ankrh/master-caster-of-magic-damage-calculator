@@ -74,20 +74,21 @@ const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
   ['creationPillarOfFaith', 'Creation city: Pillar of Faith', 31, 'drawn'],
   ['creationChaosRift', 'Creation city: Chaos Rift', 2, 'drawn'],
 ].map(Object.freeze));
-// Its ores in range (`Ore…`, `OREINRANGE`).
+// The squares of its range holding each ore that no other city works, each of which
+// `OREINRANGE` counts 2 (`GetOreAtCity`, native/caster/scripts.c).
 const WARLORD_CREATION_ORES = Object.freeze([
-  ['creationMithril', 'Creation city: Mithril in range', 4],
-  ['creationAdamantium', 'Creation city: Adamantium in range', 3],
-  ['creationOrihalcon', 'Creation city: Orihalcon in range', 5],
-  ['creationCrysx', 'Creation city: Crysx in range', 11],
-  ['creationQuork', 'Creation city: Quork in range', 12],
-  ['creationGems', 'Creation city: Gems in range', 10],
-  ['creationGold', 'Creation city: Gold in range', 9],
-  ['creationSilver', 'Creation city: Silver in range', 8],
-  ['creationNightshade', 'Creation city: Nightshade in range', 2],
-  ['creationWildGame', 'Creation city: Wild Game in range', 1],
-  ['creationCoal', 'Creation city: Coal in range', 7],
-  ['creationIron', 'Creation city: Iron in range', 6],
+  ['creationMithrilSquares', 'Creation city: unshared Mithril squares', 4],
+  ['creationAdamantiumSquares', 'Creation city: unshared Adamantium squares', 3],
+  ['creationOrihalconSquares', 'Creation city: unshared Orihalcon squares', 5],
+  ['creationCrysxSquares', 'Creation city: unshared Crysx squares', 11],
+  ['creationQuorkSquares', 'Creation city: unshared Quork squares', 12],
+  ['creationGemsSquares', 'Creation city: unshared Gems squares', 10],
+  ['creationGoldSquares', 'Creation city: unshared Gold squares', 9],
+  ['creationSilverSquares', 'Creation city: unshared Silver squares', 8],
+  ['creationNightshadeSquares', 'Creation city: unshared Nightshade squares', 2],
+  ['creationWildGameSquares', 'Creation city: unshared Wild Game squares', 1],
+  ['creationCoalSquares', 'Creation city: unshared Coal squares', 7],
+  ['creationIronSquares', 'Creation city: unshared Iron squares', 6],
 ].map(Object.freeze));
 
 // The outcomes of the two draws of a Warlord unit's creation (CLAUDE.md, *Rulings*), as select
@@ -98,9 +99,9 @@ const WARLORD_PILLAR_OF_FAITH = Object.freeze([['none', 'None'], ['held', 'Held,
 const WARLORD_CHAOS_RIFT = Object.freeze([['none', 'None'], ['noWarp', 'Held, no warp'],
   ['attack', 'Held, Warp: Attack'], ['defense', 'Held, Warp: Defense'],
   ['resistance', 'Held, Warp: Resist']].map(Object.freeze));
-// The most `OREINRANGE` counts of a city: 2 for each of the 21 tiles of its range, its own included
+// The most squares a city's range holds: the 21 `incityrange` admits, its own included
 // (`GetOreAtCity`, native/caster/scripts.c).
-const WARLORD_CREATION_ORE_MAX = 42;
+const WARLORD_CREATION_ORE_MAX = 21;
 
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.

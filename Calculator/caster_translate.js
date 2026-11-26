@@ -1037,10 +1037,9 @@ function casterBuildingClosure(version, b) {
 // one of its prerequisites, is forbidden to that race, no city could have built the unit with it:
 // a required building's refuses Built in a city, and a marked building's that building's control.
 // Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another
-// wizard casts on it, held by the other card's side. Each ore's count `n` lies on `n` div 2 tiles
-// of its range that no other city counts, and for an odd count on one that two cities count
-// (`GetOreAtCity` counts 2 and 1 for them); an ore whose tiles the range, 21 tiles, no longer
-// holds is refused.
+// wizard casts on it, held by the other card's side. Each ore lies on as many squares of its range
+// as its control states, each worked by no other city (`GetOreAtCity` counts 2 for each); an ore
+// whose squares the range, 21 squares, no longer holds is refused.
 function casterCreationCity(state, version, template, werewolf, summon, side, refuse) {
   const none = casterCityBuild(state, version, null, false, 0, null, side, () => {});
   // A custom card is not ported in Warlord (its support table's `customCards`).
@@ -1139,7 +1138,7 @@ function casterCreationCity(state, version, template, werewolf, summon, side, re
         throw new Error(`Preparation: the ${version} creation row '${row.key}' states no draw.`);
       }
     } else if (row.role === 'ore') {
-      const needed = Math.ceil(v / 2);
+      const needed = v;
       if (tiles.length + needed > CASTER_CITY_RANGE.length) {
         refuse({ key: row.key, reason: `the city's range holds ${CASTER_CITY_RANGE.length} tiles, `
           + 'which the ores before it fill' });
@@ -1148,7 +1147,7 @@ function casterCreationCity(state, version, template, werewolf, summon, side, re
       for (let k = 0; k < needed; k++) {
         const square = CASTER_CITY_RANGE[tiles.length];
         tiles.push({ plane: CASTER_CITY_SQUARE.plane, x: square.x, y: square.y, ore: row.index,
-          corrupted: false, city_count: v % 2 && k === needed - 1 ? 2 : 0 });
+          corrupted: false, city_count: 0 });
       }
     } else {
       throw new Error(`Preparation: the ${version} creation row '${row.key}' states no role.`);
