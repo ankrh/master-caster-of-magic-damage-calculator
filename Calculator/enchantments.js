@@ -298,11 +298,6 @@ const ENCHANTMENT_DEFS = [
   { key: 'chaosMastery', type: 'bool', group: 'Enchantments', realm: 'chaos' },
   { key: 'lifeMastery', type: 'bool', group: 'Enchantments', realm: 'life' },
   { key: 'deathMastery', type: 'bool', group: 'Enchantments', realm: 'death' },
-  // Warlord: the neutral player's game options (CLAUDE.md, *Rulings*).
-  { key: 'khanTheConqueror', type: 'bool', group: 'Enchantments' },
-  { key: 'unstoppableStampede', type: 'bool', group: 'Enchantments' },
-  { key: 'nodeborneSouls', type: 'bool', group: 'Enchantments' },
-  { key: 'cosmicChessboard', type: 'bool', group: 'Enchantments' },
   { key: 'flameBladeWarlord', calcKey: 'flameBlade', type: 'bool', match: 'FlameBlade', group: 'Enchantments', realm: 'arcane' },
   { key: 'rebuild', type: 'bool', match: 'Rebuild', group: 'Enchantments', realm: 'arcane' },
   { key: 'spiritLink', type: 'bool', match: 'SpiritLink', group: 'Enchantments', realm: 'arcane' },

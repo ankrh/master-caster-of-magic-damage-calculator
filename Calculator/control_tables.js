@@ -2514,10 +2514,6 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     // The unit's square on the tactical map, and a summoned Earth Elemental's.
     ['combatSquare', 'Combat square'], ['earthElementalSquare', 'Earth Elemental summon square'],
     ['godsPlayDicesFlag', 'Gods Play Dices: dice'],
-    // The neutral player's game options: marking one makes the card's side neutral (CLAUDE.md,
-    // *Rulings*).
-    ['khanTheConqueror', 'Khan the Conqueror'], ['unstoppableStampede', 'Unstoppable Stampede'],
-    ['nodeborneSouls', 'Nodeborne Souls'], ['cosmicChessboard', 'Cosmic Chessboard'],
   ],
   specialFlags: [],
   globals: [

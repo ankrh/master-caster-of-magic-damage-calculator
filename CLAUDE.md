@@ -101,6 +101,12 @@ Freezing Rain and Ice Age are not offered:
 their damage before the click is the card's Damage Taken and their freeze the card's Frozen
 control (user, 2026-11-21). The Guiding Beacon, Prayermaster, Divine Barrier, Soul Linker and
 Leadership auras, hero abilities, are not offered until heroes are supported.
+The game options Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard
+are not offered: they act only on the neutral player's units and combats, and no card's side is
+the neutral player. Their effects at the click are stated by other controls: Khan the Conqueror's
+by the Tactician and Warlord retorts, and the combat and unit enchantments Nodeborne Souls and
+Cosmic Chessboard pick by those enchantments' controls; Unstoppable Stampede changes only
+regeneration (user, 2026-11-26).
 
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
@@ -383,24 +389,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   false. Its outcome, the combat global `CGPLAGUE`, is the one the city's Pestilence enchantment
   stores in the same test, which the globals state (user, 2026-11-23).
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
-- In Warlord each card's side is a wizard or the neutral player, player 15, and two neutral sides
-  are an invalid matchup (user, 2026-11-21). A side is neutral exactly when its card marks a
-  control that states what only the neutral player has: one of the game options that act only on
-  the neutral player's units and the combats it fights (Khan the Conqueror, Unstoppable Stampede,
-  Nodeborne Souls, Cosmic Chessboard), whose mark also states the option is on, or an outcome of
-  one of them. Otherwise the side is a wizard's, card A's player 0 and card B's player 1, as in
-  CoM2. On a neutral side, a control that states what its wizard holds, a retort or a wizard's
-  global enchantment, is refused: the neutral player holds none (`RETORT` and `HASGLOBAL` return 0
-  for player 15, `Reference docs/Caster binary/F854.3c.evidence.md`). Any other game option
-  (`SCORINGOPTION`) is on only where the globals state it (Uphill Battle, Gods Play Dices);
-  Strategic Combat is off.
+- In Warlord each card's side is a wizard's, card A's player 0 and card B's player 1, as in CoM2;
+  neither is the neutral player, player 15 (user, 2026-11-26). A game option (`SCORINGOPTION`) is
+  on only where the globals state it (Uphill Battle, Gods Play Dices); Strategic Combat is off.
 - A script statement whose error ends the game (`ShowErrorText`, which calls `Halt0`,
   `Reference docs/Caster binary/F459.7.evidence.md` G12) refuses the matchup, and the reason names
-  the statement. In Warlord one is reachable: the lair Great Unbinding block's `GOTO` into an ended
-  `FOR N` loop, which stops at `NEXT N` with "Next Without For"
-  (`EnterCombat.CAS!NOGREATUNBINDINGLAIR!-11 "IF (FANTASTIC(U)=0) THEN { GOTO"`,
-  `Reference docs/Caster binary/F924.evidence.md`), with a neutral defender, an attacker holding
-  Great Unbinding and a non-Fantastic unit.
+  the statement.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
   each missing `)` is supplied at the end of the condition, immediately before `THEN`, and a
   surplus `)` at the end of the condition is ignored. The rest of the line is evaluated as written.

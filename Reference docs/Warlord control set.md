@@ -169,7 +169,7 @@ permanently Fantastic target (F293).
 | Earth Elemental combat summon | globals: the combat tile's mineral (none, Adamantium, Mithril, Orihalcon, Iron, Coal, Nightshade, Crysx, Quork); per card: the square kind it was summoned on (F920, user 2026-11-21) | `COSpell.CAS!NOTBUDDING!` block |
 | Tattoo Magic researched | research 347 | layer of overland casts (D3) |
 | Aether Surge | per card: own side holds it, `CGAetherSurge` slot 1 (F920, user 2026-11-21) | `UnitCalc.CAS~"all friendly units gain +10 Max MP :"`: +10 maximum MP to every in-combat unit of the side, which Supreme Light's mana test then reads (`$005A714B`) |
-| Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard (and their outcomes) | not offered: no card's side is the neutral player, and other controls state their effects at the click (user, 2026-11-26; pending in `PROPOSALS.md`) | `UnitCalcPre.CAS!NOKHAN!` block, `UnitCalc.CAS!NOTUNSTOPPABLE!` block, `EnterCombat.CAS!NOTSIEGE!` onward and `EnterCombat.CAS!ENDOFUNIT!` onward |
+| Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard (and their outcomes) | not offered: no card's side is the neutral player, and other controls state their effects at the click (user, 2026-11-26) | `UnitCalcPre.CAS!NOKHAN!` block, `UnitCalc.CAS!NOTUNSTOPPABLE!` block, `EnterCombat.CAS!NOTSIEGE!` onward and `EnterCombat.CAS!ENDOFUNIT!` onward |
 
 ## 3. Decisions for the user
 

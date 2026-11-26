@@ -3271,9 +3271,10 @@ static int64_t enter_combat_dice(const CasterEngineState *g,int64_t u){
 // combat tile and the unit's index are the Rulings': the storm's tests, Great Unbinding's
 // Confusion and Time Stop's Stasis are taken as false, and Gods Play Dices' `DICE` is the value its
 // card states (enter_combat_dice), so the storm's, `TILESUM`'s and `NODESUM`'s assignments, whose
-// values nothing else reads and which store nothing, are not evaluated; a hash no control states
-// (Nodeborne Souls, Cosmic Chessboard) halts NOT_PORTED where it is reached, and so does the
-// neutral defender's lair re-buff; the Witches' Convent's and Altar of the Moon's curses, whose
+// values nothing else reads and which store nothing, are not evaluated; Nodeborne Souls' hash, an
+// option no control turns on (CLAUDE.md, *Purpose and scope*), halts NOT_PORTED where it is
+// reached, and the neutral defender's lair re-buff is not reached: no card's side is the neutral
+// player (CLAUDE.md, *Rulings*); the Witches' Convent's and Altar of the Moon's curses, whose
 // buildings no combat city states (user, 2026-11-24), are not reached. The combat tile's unit list holds both cards' units, the other card's a
 // dead slot (tile_unit_count, native/caster/translate.c), which the loop visits as the script does:
 // its stores fall on a record no read of the preparation reaches.

@@ -258,7 +258,6 @@ function syntheticFixtures(context, selectedVersions = null) {
           cityRace: other(vocabularies.cityRace, variant + 3),
           cityUnrest: (variant % 3) - 1,
           combatCorrupted: variant % 3 === 2,
-          seaMap: variant % 4 === 1,
           gospelOfEvangelism: variant % 3 === 0,
           pestilence: variant % 4 === 2,
           a: side(0),
