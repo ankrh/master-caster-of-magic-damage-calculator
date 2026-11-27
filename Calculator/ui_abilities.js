@@ -910,13 +910,6 @@ function updateTypeVisibility(state) {
   // only the modern record has a To Block. The card shows the record the version has.
   document.querySelectorAll('.dos-chance').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-chance').forEach(el => el.classList.toggle('version-hidden', !modern));
-  // A modern field the version does not offer has its control's row hidden (`cardPanelHtml`).
-  for (const field of CARD_FIELDS.filter(row => row.offered)) {
-    for (const prefix of ['a', 'b']) {
-      document.getElementById(prefix + field.control).closest('.card-row')
-        .classList.toggle('version-hidden', !(modern && cardFieldOffered(field, version)));
-    }
-  }
   document.querySelectorAll('.modern-special').forEach(el => el.classList.toggle('version-hidden', !modern));
   updateModernSpecialDuplicates(modern);
 
@@ -1222,9 +1215,8 @@ function rangedSpecialTooltip(control, version) {
 // `CMB_DefenseRoll` lowers the block threshold by To Block for the first 15 dice alone
 // (`COM1_TOBLOCK_DIE_LIMIT`, com1:0x9A8CA..0x9A8CF; F449.5d), and its heroes are not ported.
 // CoM2's card has no To hit rows of the DOS kind (`com2` null): its chances are each attack's
-// (`HitMelee` to `HitBreath`), from the To hit bonus (`HitChance`); the channel modifiers' own
-// controls are Warlord's (`HitChannelBonus`). Its `DefenseRoll` rolls the dice past `ToDefendCap` (15) at
-// `ToDefendCappedValue` (30) where To Defend exceeds it (`defense_pmf`,
+// (`HitMelee` to `HitBreath`), from the To hit bonus (`HitChance`). Its `DefenseRoll` rolls the
+// dice past `ToDefendCap` (15) at `ToDefendCappedValue` (30) where To Defend exceeds it (`defense_pmf`,
 // native/caster/frontier_steps.c, $00595E9E..$00595EBD), and its heroes are not ported
 // (`CASTER_SUPPORT_TABLES`, caster_translate.js).
 // CoM2's attack rows are `ApplyAttack`'s ($005B1A22..$005B1F9F, native/caster/apply_attack.c):
@@ -1285,7 +1277,6 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
   HitChance: { mom131: null, cp160: null, com1: null,
     com2: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.' },
-  HitChannelBonus: { mom131: null, cp160: null, com1: null, com2: null },
   HitMelee: { mom131: null, cp160: null, com1: null,
     com2: 'The chance per die to score a hit with melee attacks.' },
   HitRanged: { mom131: null, cp160: null, com1: null,

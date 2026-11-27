@@ -173,7 +173,7 @@ definePresets({
   elementalPairDefenseWarlord: {
     desc: 'Both protections: 20 magical ranged hits; independent +12 and +4 defense; modern 16th block die at 30%. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
     version: 'com2_warlord_1.5.12.9',
-    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitRanged:70, hp:30 },
+    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitChance:70, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck:true, rangedDist:1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
@@ -945,20 +945,20 @@ definePresets({
   hurricanePenaltySizeRanged: {
     desc: 'Hurricane’s ranged penalty is 20 points, not 30: missile 2 at 100% to hit drops to 80% → 1.6 dmg. Paired with hurricanePenaltySizeBreath, which starts from the same 100% and lands on 70%. The 30%-base presets above cannot tell the two penalties apart because both floor at 10%. Without Hurricane this is 2.0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.566 },
   },
   hurricanePenaltySizeBreath: {
-    desc: 'Hurricane’s breath penalty is 30 points: fire breath 2 at 100% to hit drops to 70% → 1.4, plus 1 melee at an untouched 30% → 1.7 dmg. Paired with hurricanePenaltySizeRanged: same base, 10 points further down because Fire and Lightning Breath read the separate breath modifier. Without Hurricane this is 2.3.',
+    desc: 'Hurricane’s breath penalty is 30 points: fire breath 2 at 100% to hit drops to 70% → 1.4, plus 1 melee at an untouched 100% → 2.4 dmg. Paired with hurricanePenaltySizeRanged: same base, 10 points further down because Fire and Lightning Breath read the separate breath modifier. Without Hurricane this is 3.0.',
     version: V_WARLORD,
-    a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitChance:70, hp:10 },
     b: { hp:10 },
     rangedCheck: false,
     hurricaneHolders: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
   },
   // The Hurricane block skips a unit whose calculated `SLordOfStorm` is positive,
   // UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO", and
@@ -982,13 +982,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   hurricaneLordOfStormCustomWarlord: {
-    desc: 'Hurricane skips a custom card stating Lord of Storm: the same unit as hurricanePenaltySizeBreath, whose fire breath 2 falls from 100% to 70% To Hit there, keeps its 100% here → 2.0, plus 1 melee at 30% → 2.3 dmg.',
+    desc: 'Hurricane skips a custom card stating Lord of Storm: the same unit as hurricanePenaltySizeBreath, whose fire breath 2 falls from 100% to 70% To Hit there, keeps its 100% here → 2.0, plus 1 melee at 100% → 3.0 dmg.',
     version: V_WARLORD,
-    a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { lordOfStorm: true } },
+    a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitChance:70, hp:10, abilities: { lordOfStorm: true } },
     b: { hp:10 },
     rangedCheck: false,
     hurricaneHolders: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 
   ccFireBreathClearedByDestinyCoM2: {
@@ -1394,7 +1394,7 @@ definePresets({
   blessMagicRangedNoDefWarlord: {
     desc: 'Warlord Bless gives NO def bonus vs a magical ranged unit attack: the same positive-spell-ID gate excludes every ApplyAttack unit channel. 7 hits − 0 = 7 dmg (a +7 here would leave 0)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },

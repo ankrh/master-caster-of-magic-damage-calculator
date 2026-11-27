@@ -195,12 +195,8 @@ function syntheticFixtures(context, selectedVersions = null) {
           // What the gate reads is the port's *input*, so the size of the numbers is free —
           // only that each field carries its own sequence of them is not.
           const small = seed => 1 + ((variant * 5 + seed * 3 + index * 7) % 5);
-          // A field the version does not offer (cardFieldOffered) is left unstated.
-          const offered = (key, value) => (cardFieldOffered(cardField(key), version)
-            ? { [key]: value } : {});
           const record = modern ? {
-            hitChance: 20 + num(1), ...offered('hitMelee', num(2)), ...offered('hitRanged', num(3)),
-            ...offered('hitThrown', num(4)), ...offered('hitBreath', num(5)), toBlkMod: num(17),
+            hitChance: 20 + num(1), toBlkMod: num(17),
             modernAttacks: {
               ranged: { strength: small(6), type: other(vocabularies.modernRangedType, v) },
               thrown: { strength: small(7) },

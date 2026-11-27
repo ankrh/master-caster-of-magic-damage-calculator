@@ -1527,7 +1527,7 @@ definePresets({
   hierophanyStripsCastMagicImmunityWarlord: {
     desc: 'The order of the two record writes: the cast half sets Magic Immunity in the compiled magic calculation ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)`, which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the late-hook clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true, hierophany: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1879,7 +1879,7 @@ definePresets({
   disciplineCastReachesHeroWarlord: {
     desc: 'Discipline (Warlord): a hero does receive it. Neither Warlord Discipline row carries NonHero — [221] Tactical Drill and [271] Discipline both omit it, and Warlord’s four NonHero rows are Possession, Lycanthropy, Apotheosis and Blaze of Glory — so the hero arm never fires and the +1 defense lands, blocking one of the two hits. This is the half on which the two builds differ: the same card in base CoM2 is disciplineCastRefusedOnHeroCoM2, at 2.000.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:true, baseRace:'High Men', baseFantastic:false },
       abilities: { tacticalDrill: true } },
     rangedCheck: true, rangedDist: 1,
@@ -1888,7 +1888,7 @@ definePresets({
   disciplineCastRefusedOnPermanentFantasticWarlord: {
     desc: 'Discipline (Warlord): the Fantastic half survives the rename. Both Warlord rows keep SpellTypeGroup=15, so the group-15 arm refuses a permanently fantastic target exactly as in base CoM2 and the +1 defense is never applied.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
       abilities: { tacticalDrill: true } },
     rangedCheck: true, rangedDist: 1,
@@ -2707,7 +2707,7 @@ definePresets({
   fortificationRangedWarlord: {
     desc: 'Fortification Ranged (Warlord): missile 4 (100% hit) vs def 1+3=4 (100% block) → 0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:4, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
+    a: { modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp: 10 },
     b: { def: 1, toBlkMod: 70, hp: 10 },
     rangedCheck: true, rangedDist: 1,
     fortification: true,
@@ -2725,7 +2725,7 @@ definePresets({
   fortificationLargeShieldUpgradeWarlord: {
     desc: 'Fortification on a unit that already has Large Shield grants Missile Immunity instead: missile 12 (100% hit) vs def raised to 100 → 0 (would be 12−5=7 with only Large Shield)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
+    a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { def: 2, toBlkMod: 70, hp: 20, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
     fortification: true,
@@ -2734,7 +2734,7 @@ definePresets({
   fortificationRestoresRustedLargeShieldWarlord: {
     desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
+    a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { def: 2, toBlkMod: 70, hp: 20,
       abilities: { largeShield: true, rust: true } },
     rangedCheck: true, rangedDist: 1,

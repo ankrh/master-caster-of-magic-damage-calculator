@@ -282,10 +282,6 @@ function casterRaceName(version, id) {
   return name;
 }
 
-// The card's four channel To hit modifiers (`CARD_FIELDS`, `fields.js`), whose record fields the
-// `UNITS.INI` loader writes 0 whatever a section states.
-const CASTER_CHANNEL_HIT_FIELDS = Object.freeze(['hitMelee', 'hitRanged', 'hitThrown',
-  'hitBreath']);
 // The ammunition a custom card that states a ranged type carries (CLAUDE.md, *Rulings*).
 const CASTER_CUSTOM_AMMO = 4;
 // The `Moves` a custom card's section states (CLAUDE.md, *Rulings*).
@@ -384,15 +380,6 @@ function casterCustomSection(state, version) {
     keys.Ammo = CASTER_CUSTOM_AMMO;
   }
   if (state.identity.baseFantastic) keys.Fantastic = true;
-  // A card field the version does not offer, in CoM2 the four channel To hit modifiers, has no
-  // key: the gating states it off (`applyVersionGating`, `card_state.js`). Warlord offers them,
-  // and casterTranslateCard finds a custom card stating one unsupported (CASTER_CHANNEL_HIT_FIELDS).
-  for (const field of CARD_FIELDS) {
-    if (!cardFieldOffered(field, version) && Number(state[field.key]) !== 0) {
-      throw new Error(`Preparation: ${field.control} ${state[field.key]} is a control `
-        + `${version} does not offer.`);
-    }
-  }
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (def.source !== 'ability' || !abilityValueIsActive(def, state.abilities[uiKey], version)) {
@@ -552,16 +539,6 @@ function casterTranslateCard(state, version, side) {
     else {
       section = casterCustomSection(state, version);
       type = section.row;
-      // A channel To hit modifier Warlord's card offers has no `UNITS.INI` key: the loader writes
-      // the record's four modifiers 0 (`@Init@LoadUnitsINI`, $00629011..$00629029,
-      // native/caster/init.c), so no custom card's section states one other than 0.
-      for (const key of CASTER_CHANNEL_HIT_FIELDS) {
-        const field = cardField(key);
-        if (cardFieldOffered(field, version) && Number(state[key]) !== 0) {
-          unsupported(`${field.control} ${state[key]}: a custom unit's UNITS.INI section has no `
-            + 'key for it, since the loader writes it 0');
-        }
-      }
     }
   } else {
     const template = casterVersionData(version).unitTypes[identity.templateId];

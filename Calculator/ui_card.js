@@ -129,15 +129,11 @@ function cardPanelHtml(p) {
     '', null, true);
   const modernStrength = (key, text) => row('modern-attack version-hidden',
     rowLabel(key, text, cardField(key).control), control(key), id(key) + 'Mod');
-  // A channel modifier's control, in a row of its own shown only where the version offers it
-  // (`cardFieldOffered`, `updateTypeVisibility`).
-  const channelBonus = (key, text) => row('modern-chance version-hidden',
-    rowLabel(key, text, 'HitChannelBonus'), control(key));
   // An attack's chance per die to hit, read-only: its fixed base and its calculated value
-  // (`toHit`, CASTER_STAT_CHAINS).
-  const modernChance = (key, text) => row('modern-chance version-hidden',
-    `<label data-card-row-tooltip="${cardField(key).control}">${text}</label>`,
-    baseVal(id(key) + 'Base'), id(key) + 'Disp');
+  // (`toHit`, CASTER_STAT_CHAINS), under the row name `name` (`CARD_ROW_TOOLTIPS`).
+  const modernChance = (name, text) => row('modern-chance version-hidden',
+    `<label data-card-row-tooltip="${name}">${text}</label>`,
+    baseVal(p + name + 'Base'), p + name + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
   // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
   const baseVal = (valId, cls) => `<span class="base-val${cls ? ' ' + cls : ''}" id="${valId}"></span>`;
@@ -185,14 +181,10 @@ function cardPanelHtml(p) {
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', rowLabel('hitChance', 'To hit bonus %', 'HitChance'),
   control('hitChance'))}${
-  channelBonus('hitMelee', 'To hit melee bonus %')}${
-  channelBonus('hitRanged', 'To hit ranged bonus %')}${
-  channelBonus('hitThrown', 'To hit thrown bonus %')}${
-  channelBonus('hitBreath', 'To hit breath bonus %')}${
-  modernChance('hitMelee', 'To hit, melee')}${
-  modernChance('hitRanged', 'To hit, ranged')}${
-  modernChance('hitThrown', 'To hit, thrown')}${
-  modernChance('hitBreath', 'To hit, breath')}${
+  modernChance('HitMelee', 'To hit, melee')}${
+  modernChance('HitRanged', 'To hit, ranged')}${
+  modernChance('HitThrown', 'To hit, thrown')}${
+  modernChance('HitBreath', 'To hit, breath')}${
   row('modern-chance version-hidden', rowLabel('toBlkMod', 'To block bonus %', 'ToBlkBonus'),
   control('toBlkMod'))}${
   row('', '<label data-card-row-tooltip="ToBlkMod">To block</label>',

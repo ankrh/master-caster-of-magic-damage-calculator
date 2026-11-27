@@ -389,15 +389,6 @@ function applyVersionGating(state, version) {
   // A DOS unit type has no To block (UC:2015, UC:2316 zero the record's `toblock`), so the
   // modern record's control is hidden there and states 0.
   if (isDOSVersion(version) && 'toBlkMod' in state) gated.toBlkMod = '0';
-  // A modern field the version does not offer (`cardFieldOffered`, `fields.js`), CoM2's four
-  // channel To hit modifiers, states its off value. A DOS card reads none of the modern fields.
-  if (isModernVersion(version)) {
-    for (const field of CARD_FIELDS) {
-      if (!cardFieldOffered(field, version) && field.key in state) {
-        gated[field.key] = fieldControlValue(field, fieldOffValue(field));
-      }
-    }
-  }
   return gated;
 }
 
@@ -847,8 +838,7 @@ function rosterTextStatement(unit, version) {
 // (`refreshUnitLockDom`, `ui_units.js`; `updateTypeVisibility`, `ui_abilities.js`).
 const ROSTER_RECORD_PARTS = Object.freeze([
   'abilities', 'dosSpecial', 'identity', 'atk', 'def', 'res', 'hp', 'figs', 'rtb', 'rtbType',
-  'modernAttacks', 'toHitMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath',
-  'toBlkMod',
+  'modernAttacks', 'toHitMod', 'hitChance', 'toBlkMod',
 ]);
 
 // Whether ability row `def` states the unit's own record in `version`: an innate ability's row
@@ -912,13 +902,8 @@ function rosterRecordStatement(unit, version) {
     rtb: record.rtb,
     rtbType: record.rtbType,
     modernAttacks: record.modernAttacks,
-    // The four modern channel modifiers have no roster source and are 0.
     toHitMod: record.toHitMod,
     hitChance: record.toHitMod,
-    hitMelee: '0',
-    hitRanged: '0',
-    hitThrown: '0',
-    hitBreath: '0',
     toBlkMod: record.toBlkMod,
   }, version, rosterRecordLabel(unit));
 }
@@ -1017,7 +1002,7 @@ function migrateRetiredLevel(level, version) {
 // **A fixture states its version's own unit record and only that one.** The two engine families
 // keep different attack and To Hit records — the DOS shared `rtb`/`rtbType` slot and its
 // melee/shared To Hit pair against the modern record's four named channels and its common
-// `hitchance` with four channel modifiers — and naming the other family's field wrote a hidden
+// `hitchance` — and naming the other family's field wrote a hidden
 // control nothing reads. That would be a silent no-op, so it halts the run instead (CLAUDE.md,
 // *Architecture*: fail loud on out-of-range values).
 //
@@ -1027,20 +1012,12 @@ function migrateRetiredLevel(level, version) {
 // `toHitRtbMod` is a fixture input no DOS card states; it stays in the DOS list, so a modern
 // fixture naming it halts here.
 const DOS_ONLY_FIXTURE_FIELDS = ['toHitMod', 'toHitRtbMod', 'rtb', 'rtbType'];
-const MODERN_ONLY_FIXTURE_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
-  'hitBreath', 'modernAttacks'];
+const MODERN_ONLY_FIXTURE_FIELDS = ['hitChance', 'modernAttacks'];
 
 function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
   const modern = isModernVersion(version);
   const foreign = (modern ? DOS_ONLY_FIXTURE_FIELDS : MODERN_ONLY_FIXTURE_FIELDS)
     .filter(field => Object.prototype.hasOwnProperty.call(side, field));
-  // A modern field the version does not offer (`cardFieldOffered`, `fields.js`) has no control.
-  const withheld = modern ? CARD_FIELDS.filter(field => !cardFieldOffered(field, version)
-    && Object.prototype.hasOwnProperty.call(side, field.key)).map(field => field.key) : [];
-  if (withheld.length) {
-    throw new Error(`Preset '${name}' side ${prefix}: ${version} offers no control for `
-      + `${withheld.join(', ')}, so nothing would read the value.`);
-  }
   if (foreign.length === 0) return;
   throw new Error(
     `Preset '${name}' side ${prefix}: ${version} carries the ${modern ? 'modern' : 'DOS'} unit `

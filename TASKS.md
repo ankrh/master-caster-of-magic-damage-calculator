@@ -85,15 +85,11 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 false`, so `tools/preset_checks.js` lists every Warlord fixture as pending; a run checks them with
 that gate bypassed. Remaining: take from the oracles each fixture still pending, once its input is
 executed or decided. Ask before a run longer than a few minutes.
-- The fixtures stating a custom card's channel To-hit (`hitMelee`, `hitRanged`, `hitThrown`,
-  `hitBreath`) wait on the user's decision on those controls.
 - `fortificationBreathWarlord` and its siblings wait on F956.
 - The others wait on an unported input: heroes, the Warlord retort, Great Unbinding, Weapon Magic
   and Adamantium, Received holy bonus, Heavenly Light, Hurricane, Chaos Surge and Chaos Embrace
   holders, Dishearten Prophecy and Bad Moon. `levelThrownGateHeroCalculatedWarlord` states
   Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
-- `rustPreservesGolemItemProtectionWarlord` also contradicts the Rust deviation (CLAUDE.md,
-  *Deliberate deviations*).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
   names), mostly in `vacuity` notes of Warlord fixtures.
 

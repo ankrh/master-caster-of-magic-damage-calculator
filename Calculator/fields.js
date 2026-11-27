@@ -261,14 +261,10 @@ const CARD_FIELDS = Object.freeze([
   // The DOS unit type's one To hit (its To_Hit byte, UC:2308), which serves every attack. The
   // byte counts 10% steps (`CMB_AttackRoll`, combat.c 131:0x98F84).
   { key: 'toHitMod', control: 'ToHitMod', type: 'num', min: -20, max: 70, step: 10 },
-  // The modern record's common To hit and its four channel modifiers. CoM2's `UNITS.INI` loader
-  // writes the four modifiers 0 (`@Init@LoadUnitsINI`, $00629011..$00629029,
-  // native/caster/init.c), so only Warlord offers them (`offered`).
+  // The modern record's common To hit (`Hit`). Its four channel modifiers have no control: the
+  // `UNITS.INI` loader writes them 0 whatever a section states (`@Init@LoadUnitsINI`,
+  // $00629011..$00629029, native/caster/init.c).
   { key: 'hitChance', control: 'HitChance', type: 'num', min: -20, max: 70 },
-  { key: 'hitMelee', control: 'HitMelee', type: 'num', min: -70, max: 70, offered: isWarlordVersion },
-  { key: 'hitRanged', control: 'HitRanged', type: 'num', min: -70, max: 70, offered: isWarlordVersion },
-  { key: 'hitThrown', control: 'HitThrown', type: 'num', min: -70, max: 70, offered: isWarlordVersion },
-  { key: 'hitBreath', control: 'HitBreath', type: 'num', min: -70, max: 70, offered: isWarlordVersion },
   // The modern record's To Block. A DOS unit type has none, and the gating pass states it 0
   // there (`applyVersionGating`).
   { key: 'toBlkMod', control: 'ToBlkMod', type: 'num', min: -20, max: 70 },
@@ -284,12 +280,6 @@ function registryRow(rows, key, what) {
 }
 function globalField(key) { return registryRow(GLOBAL_FIELDS, key, 'globalField'); }
 function cardField(key) { return registryRow(CARD_FIELDS, key, 'cardField'); }
-
-// Whether `version` offers the card field `field`: a field stating `offered` only where that holds.
-// A field it does not offer states its off value (`applyVersionGating`, `card_state.js`).
-function cardFieldOffered(field, version) {
-  return !field.offered || field.offered(version);
-}
 
 // A number field's range, `{ min, max, step }`, under `version` where one is given: its control
 // offers the integers from `min` to the version's highest value (`maxIn`), else to `max`.

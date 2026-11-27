@@ -362,7 +362,7 @@ definePresets({
   lightningResistCancelsAPLightningBoltRangedWarlord: {
     desc: 'Lightning Resist vs id-30 ranged (Warlord): magical-lightning ranged 4 (100% hit) + AP vs def 4 (100% block) — AP cancelled, def stays 4, 4−4=0',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -370,7 +370,7 @@ definePresets({
   lightningResistKeepsAPMagicRangedWarlord: {
     desc: 'Lightning Resist boundary (Warlord): a plain magical ranged 4 is not id 30, so AP still halves def 4→2 — 4−2=2. The exclusion is the rule under test: `islightning` keys on the projectile id, not on magical-ness',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -653,7 +653,7 @@ definePresets({
     desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion (Elite with the Warlord retort and Crusade) 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0.',
     version: V_WARLORD,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
-      level:'elite', hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+      level:'elite', hitChance:70, hp:10,
       abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
@@ -703,7 +703,7 @@ definePresets({
   stoningTouchRangedMissileWarlord: {
     desc: 'Global Stoning Touch on ranged missile (Warlord): rtb 1 fully blocked, Stoning -3 vs Res 5 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
@@ -719,7 +719,7 @@ definePresets({
   stoningTouchRangedMagicWarlord: {
     desc: 'Global Stoning Touch on magical ranged (Warlord): magic rtb 1 fully blocked, Stoning -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
@@ -735,7 +735,7 @@ definePresets({
   deathTouchRangedMissileWarlord: {
     desc: 'Global Death Touch on ranged missile (Warlord): rtb 1 fully blocked, Death Touch -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
@@ -751,7 +751,7 @@ definePresets({
   deathTouchRangedMagicWarlord: {
     desc: 'Global Death Touch on magical ranged (Warlord): magic rtb 1 fully blocked, Death Touch -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
@@ -759,7 +759,7 @@ definePresets({
   focusMagicMovesStoningOffRangedWarlord: {
     desc: 'Focus Magic moves global Stoning Touch -3 to melee/Thrown: magic 1 becomes 4 but is fully blocked by def 4; ranged touch no longer fires → 0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, stoningTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { focusMagic: true, stoningTouch: -3 } },
     b: { def:4, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
@@ -770,7 +770,7 @@ definePresets({
         + '- one Death -3 attempt vs Res 5, pFail 0.8 x 10 hp = 8.0. A Breath that carried it too would make two '
         + 'attempts, 1 - 0.2^2 = 0.96 x 10 = 9.6, so the Breath exclusion is what the number measures.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, deathTouch: -3 } },
+    a: { atk:0, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hitChance:70, hp:10, abilities: { focusMagic: true, deathTouch: -3 } },
     b: { def:4, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
@@ -780,7 +780,7 @@ definePresets({
         + 'Res 5 average 3 x 0.8 = 2.4 kills x 10 hp = 24.0. Without the two breath channels the melee call '
         + 'alone gives 8.0.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { lightningBreath: { strength:1, type:'lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { ccFireBreath: true, stoningTouch: -3 } },
+    a: { atk:0, modernAttacks: { lightningBreath: { strength:1, type:'lightning' } }, hitChance:70, hp:10, abilities: { ccFireBreath: true, stoningTouch: -3 } },
     b: { figs:4, def:20, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 6.928, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 24.000, sdIrrDmgToB: 6.928 },
   },
@@ -2481,7 +2481,7 @@ definePresets({
   eternalNightEnemyPoorSightWarlord: {
     desc: 'Eternal Night (Warlord): enemy non-Death unit gets -2 ranged attack strength ("poor vision"). Missile rtb 4 - 2 = 2 at 100% hit vs def 0 = 2 dmg',
     version: V_WARLORD,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10 },
+    a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -2489,7 +2489,7 @@ definePresets({
   eternalNightMagicRangedWarlord: {
     desc: 'Eternal Night (Warlord): -2 ranged penalty also applies to magic ranged. Magic ranged rtb 4 - 2 = 2 at 100% hit vs def 0 = 2 dmg',
     version: V_WARLORD,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'magic' } }, hp:10 },
+    a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'magic' } }, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -2497,7 +2497,7 @@ definePresets({
   eternalNightDeathUnitNoPoorSightWarlord: {
     desc: 'Eternal Night (Warlord): Death-realm unit is NOT affected by the -2 ranged penalty. Missile rtb 4 + doubled Darkness +2 = 6 × 100% hit vs def 0 = 6 dmg',
     version: V_WARLORD,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
+    a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
@@ -2505,7 +2505,7 @@ definePresets({
   eternalNightPoorVisionReadsRealmAtItsOwnBlockWarlord: {
     desc: 'Eternal Night (Warlord): the Poor Vision exemption reads the realm at its own region-b block, before Chaos Channels converts it. A non-Fantastic base-Death unit given CC:+Defense is still Death at UnitCalcPre.CAS!NOBLOODANDIRON!+8 "%AND (GetEnchantmentFlag(U,EncUndead,0)=0)", so it keeps its missile rtb 4 at 100% hit vs def 0 = 4. Reading the post-conversion realm would see Chaos and charge the -2. Darkness stays at its own later region-c position, where the unit is Chaos, so it adds nothing here (without Chaos Channels it adds 2, for 6). The unit is non-Fantastic because spell 93 refuses a permanently Fantastic target (F346 $0053DD65).',
     version: V_WARLORD,
-    a: { figs:1, hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseRace: 'Death' }, abilities: { ccDefense: true } },
+    a: { figs:1, hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseRace: 'Death' }, abilities: { ccDefense: true } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },

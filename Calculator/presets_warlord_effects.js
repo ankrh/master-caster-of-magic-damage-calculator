@@ -76,7 +76,7 @@ definePresets({
   transmuteEquipmentHeroRangedWarlord: {
     desc: 'Transmute Equipment (Warlord): the same block\'s `SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+2))` carries no strength and no type test, so a hero missile 3 becomes 5 at 100% → 5 dmg. Gating that write on a slot flag would make it vanish for every hero the cast reached.',
     version: V_WARLORD,
-    a: { identity: { isHero: true }, atk:0, modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { transmuteEquipment: true } },
+    a: { identity: { isHero: true }, atk:0, modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10, abilities: { transmuteEquipment: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -402,7 +402,7 @@ definePresets({
   bloodLustMagicalRangedUndoubledWarlord: {
     desc: 'Warlord Blood Lust leaves magical ranged undoubled: a magical shot of 3 stays 3.0 where the doubling would make it 6.0. The attack type token is the modern `magic` — the spelled-out magic_sorcery this preset used before is in no type list, so the unit had no attack at all and the preset could never fail.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { bloodLust: true } },
+    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10, abilities: { bloodLust: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -537,7 +537,7 @@ definePresets({
   bloodsuckerRangedWarlord: {
     desc: 'Bloodsucker fires on ranged: 1 fig missile 1 (100% hit, def 0) → 1+2 = 3.0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { bloodSucker: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { bloodSucker: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -620,14 +620,14 @@ definePresets({
         + 'vs Res 5, so 1 - 0.5^2 = 0.75 x 10 hp = 7.5. Without the Thrown record sharing only melee would roll, '
         + 'for 5.0.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { revenant: true } },
+    a: { atk:0, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, abilities: { revenant: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.500, sdDmgToB: 4.330 },
   },
   revenantDeathTouchNotRangedWarlord: {
     desc: 'Revenant clears the general/ranged Death Touch records: magic 1 fully blocked by def 1 and the melee-only Death Touch does not join the ranged attack → 0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { revenant: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { revenant: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
@@ -652,7 +652,7 @@ definePresets({
   revenantClearsIntrinsicRangedDeathTouchWarlord: {
     desc: 'Revenant clears an intrinsic general Death Touch for the ranged channel too: the region-b block writes the general and ranged Death Touch to the absent 100 and only melee to 0, so magic 1 fully blocked by def 1 deals 0. deathTouchRangedMagicWarlord is the same card without Revenant, where the general -3 joins the ranged attack for 8.0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { revenant: true, deathTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { revenant: true, deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
@@ -760,7 +760,7 @@ definePresets({
   destructionRangedMagicWarlord: {
     desc: 'Destruction still fires on magical ranged in Warlord — unlike Stoning/Death Touch, it has no ranged exclusion (Energy Cannon triggers it from its beam projectile, and the Magician only attacks at range) → 0.5 x the flat 150 clipped at the 40 HP pool = 20.0.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { destruction: 0 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { destruction: 0 } },
     b: { figs:4, def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 20.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 75.000, sdIrrDmgToB: 75.000 },
@@ -989,7 +989,7 @@ definePresets({
   soulFlayRangedRecruitWarlord: {
     desc: 'Soul Flay (Warlord) on a Recruit missile attacker: SRanged 5 − 1 = 4, 100% hit vs def 0 → 4.0. Without the ranged write it would be 5.0; without Soul Flay entirely, also 5.0.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:5, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { soulFlay: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:5, type:'missile' } }, hitChance:70, hp:10, abilities: { soulFlay: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -1045,7 +1045,7 @@ definePresets({
     desc: 'Pox Host (Warlord) on a non-Goblin defender: armor 3 − 3 = 0, so thrown 3 (100% hit/block) passes a defenseless target → 3.0 (without Pox Host, def 3 blocks all → 0.0). Pox Host is a global, so both sides take it; the attack uses Thrown, the one channel the script leaves alone, which keeps the attack strength at 3 and isolates the armor rule. A conventional missile would be reduced to 0 and print 0.0.',
     version: V_WARLORD,
     poxHost: true,
-    a: { atk:0, modernAttacks: { thrown: { strength:3, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { atk:0, modernAttacks: { thrown: { strength:3, type:'thrown' } }, hitChance:70, hp:10 },
     b: { def:3, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1057,7 +1057,7 @@ definePresets({
     desc: 'Pox Host (Warlord) on a non-Goblin missile attacker: SRanged 8 − 3 = 5, 100% hit vs def 0 → 5.0 (no To Hit penalty, unlike Plague). Without the ranged write it would be 8.0.',
     version: V_WARLORD,
     poxHost: true,
-    a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -1090,7 +1090,7 @@ definePresets({
     desc: 'Pox Host (Warlord) on a GOBLIN missile attacker: only −1 ranged (not −3). SRanged 8 − 1 = 7, 100% hit vs def 0 → 7.0 (without Pox Host, 8.0; if it wrongly used the non-Goblin −3 it would be 5.0)',
     version: V_WARLORD,
     poxHost: true,
-    a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, identity: { baseRace: 'Goblin' } },
+    a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:10, identity: { baseRace: 'Goblin' } },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
@@ -1258,7 +1258,7 @@ definePresets({
   hierophanyStripsMagicImmunityWarlord: {
     desc: 'Hierophany (Warlord) strips Magic Immunity: sorcery magic ranged is no longer blocked. rtb 3 (100% hit/block) vs def 0 → 3.0 (with Magic Immunity intact, def is raised to 100 → 0.0)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, hierophany: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },

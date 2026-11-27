@@ -44,9 +44,10 @@ supported. `Regeneration` and `HealingAura`: their healing comes before the clic
 Damage Taken Ruling states, and the Regeneration spell is not offered. CoM2's stat scripts do not
 run (`UnitCalc.CAS` begins with `HALT`), so no `Custom` key is read.
 
-## Controls with no key
+## Fields with no key
 
-The four per-attack To hit modifiers (`hitMelee`, `hitRanged`, `hitThrown`, `hitBreath`): the
-loader writes their fields 0 (`init.c`:70–73) and only modelled effects change them. CoM2 shows
-their calculated values and offers no control for them.
+The four per-attack To hit modifiers (`hitchancethrown`, `hitchancebreath`, `hitchancemelee`,
+`hitchanceranged`): the loader writes them 0 (`init.c`:70–73), so no section states them, and
+only modelled effects change them. The card shows their calculated values and offers no control
+for them, in CoM2 and Warlord alike.
 

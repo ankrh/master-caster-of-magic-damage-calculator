@@ -443,8 +443,8 @@ function customSection(card) {
     ToDefend: 30 + n('toBlkMod', card.toBlkMod), Ranged: n('ranged', m.ranged),
     Thrown: n('thrown', m.thrown), Firebreath: n('fireBreath', m.fireBreath),
     LightningBreath: n('lightningBreath', m.lightningBreath), Moves: CUSTOM_MOVES };
-  for (const field of ['toHitMod', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath']) {
-    if (Number(card[field])) return { skip: `custom card ${field} ${card[field]} (no UNITS.INI key)` };
+  if (Number(card.toHitMod)) {
+    return { skip: `custom card toHitMod ${card.toHitMod} (no UNITS.INI key)` };
   }
   const races = R.INI['races.ini'];
   const race = card.identity.baseRace in RACE_ALIASES ? RACE_ALIASES[card.identity.baseRace]

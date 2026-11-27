@@ -74,7 +74,7 @@ function stateWithEveryControlActive(ctx, prefix) {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
     toHitMod: 0,
-    hitChance: 30, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
+    hitChance: 30,
     identity: {
       templateId: null, heroTypeId: null,
       isHero: false, baseRace: 'High Men', baseFantastic: false, specialUnit: 'none',

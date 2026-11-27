@@ -3,10 +3,10 @@
 definePresets({
   // --- Hillfort ---
   hillfortMissileWarlord: {
-    desc: 'Hillfort Missile Immunity (Warlord): missile 3 (100% hit) vs def 2 raised to 50 → 0',
+    desc: 'Hillfort Missile Immunity (Warlord): the block grants it to a unit of the strategic defender standing in the city (UnitCalc.CAS!NOTFIRSTTURN!+9 "IF (W=D) %AND (GETSTAT(U,SCoX,1)>5)"), here on a wall square. Missile 3 (100% hit) vs def 2 raised to 50 → 0; outside the city, 3 − 2 = 1',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
-    b: { def: 2, toBlkMod: 70, hp: 10 },
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp: 10 },
+    b: { def: 2, toBlkMod: 70, hp: 10, cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 1,
     hillfort: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -27,10 +27,10 @@ definePresets({
   },
 
   hillfortStrippedByHierophanyWarlord: {
-    desc: 'Hillfort then Hierophany (Warlord): UnitCalc grants Hillfort Missile Immunity at its siege block, and the later Hierophany block strips every immunity and halves Defense. Missile 3 (100% hit) vs def 2 halved to 1 → 2 (Hillfort after the strip would give 0)',
+    desc: 'Hillfort then Hierophany (Warlord): UnitCalc grants Hillfort Missile Immunity at its siege block to the defender on its wall square, and the later Hierophany block strips every immunity and halves Defense. Missile 3 (100% hit) vs def 2 halved to 1 → 2 (Hillfort after the strip would give 0)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
-    b: { def: 2, toBlkMod: 70, hp: 10, abilities: { hierophany: true } },
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp: 10 },
+    b: { def: 2, toBlkMod: 70, hp: 10, cityPosition: 'wall', abilities: { hierophany: true } },
     rangedCheck: true, rangedDist: 1,
     hillfort: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
@@ -154,7 +154,7 @@ definePresets({
   rageRangedPreCombatLossWarlord: {
     desc: 'Rage (Warlord) ranged, pre-combat losses: 6-fig unit at 3 dmg (hp 1) → 3 figs alive, 3 lost → +3 ranged. rtb 1+3=4, 3 figs × 4 at 100% hit vs def 0 → 12 dmg',
     version: V_WARLORD,
-    a: { figs:6, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:1, dmg:3, abilities: { rage: true } },
+    a: { figs:6, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:1, dmg:3, abilities: { rage: true } },
     b: { atk:0, def:0, hp:30 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000, regDmgToA: 3.000, sdRegDmgToA: 0.000 },
@@ -264,9 +264,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalRangedWarlord: {
-    desc: 'Artificer (Warlord): mechanical unit gets +1 ranged. missile 1 → 2, 100% hit → 2 dmg',
+    desc: 'Artificer (Warlord): a mechanical unit built in a city of the Artificer\'s gets +1 ranged (the creation-city Ruling: the grant needs Built in a city). missile 1 → 2, 100% hit → 2 dmg',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -315,14 +315,14 @@ definePresets({
     },
   },
   artificerSkipsThrownAndBreathWarlord: {
-    desc: 'Exclusion the engine makes: the Artificer retort names four stats and the four movement fields, and `SRanged` is the only attack among them (CreateUnit.CAS!NOLOGISTIC!+8..+17 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {" "SETSTAT(U,SCombatMovesLeft,1,(GetStat(U,SCombatMovesLeft,1)+2));"). Thrown 3 and Fire Breath 5 both stay put — 3 + 5 = 8.000 at 100% hit vs def 0. The +0.4 on top is the melee the retort does create: `SAttack` at CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" is ungated, so permanent melee 0 becomes 1, at 30+10 = 40% with the Magic Weapons grant. A grant reaching every channel would give 4 + 6 + 0.4 = 10.400.',
+    desc: 'Exclusion the engine makes: the Artificer retort names four stats and the four movement fields, and `SRanged` is the only attack among them (CreateUnit.CAS!NOLOGISTIC!+8..+17 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {" "SETSTAT(U,SCombatMovesLeft,1,(GetStat(U,SCombatMovesLeft,1)+2));"). Thrown 3 and Fire Breath 5 both stay put — 3 + 5 = 8.000 at 100% hit vs def 0. The +1 on top is the melee the retort does create: `SAttack` at CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" is ungated, so permanent melee 0 becomes 1, also at 100%. The unit is built in a city, which the grant needs (the creation-city Ruling). A grant reaching every channel would give 4 + 6 + 1 = 11.000.',
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 5, type: 'fire' } },
-    hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
-    abilities: { customAttribute: 'mechanical', artificer: true } },
+    hitChance:70, hp:10,
+    abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { def:0, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
   },
   artificerDoomGazeUnchangedWarlord: {
     desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Artificer block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the melee the retort does create (CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" ungated, 40% with Magic Weapons). A write to it would give 6.000 + 0.4.',
@@ -410,7 +410,7 @@ definePresets({
   rebuildArmorPiercingWarlord: {
     desc: 'Rebuild (Warlord): grants Armor Piercing. Missile rtb 2 100% hit vs def 3 100% block → AP halves def to 1 → 1 dmg (Rebuild +2 melee does not affect ranged attack)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { rebuild: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { rebuild: true } },
     b: { def:3, toBlkMod:70, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -425,7 +425,7 @@ definePresets({
   colossalStrengthPhysicalRangedWarlord: {
     desc: 'Colossal Strength (Warlord): physical ranged gains +1 + 40% of base. Base missile 10 → 15. 100% hit, def 2 blocks 2 → E[dmg] = 13 (without Colossal Strength, 10 − 2 = 8)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { colossalStrength: true } },
+    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { colossalStrength: true } },
     b: { def:2, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13, sdDmgToB: 0.000 },
@@ -433,14 +433,14 @@ definePresets({
   colossalStrengthThrownWarlord: {
     desc: 'Colossal Strength (Warlord): thrown gains +1 + 40% of base. Base thrown 10 → 15. 100% hit, def 2 blocks 2 → E[dmg] = 13 (without Colossal Strength, 10 − 2 = 8)',
     version: V_WARLORD,
-    a: { atk:1, modernAttacks: { thrown: { strength:10, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { colossalStrength: true } },
+    a: { atk:1, modernAttacks: { thrown: { strength:10, type:'thrown' } }, hitChance:70, hp:10, abilities: { colossalStrength: true } },
     b: { def:2, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13, sdDmgToB: 0.000 },
   },
   colossalStrengthMagicRangedNoBonusWarlord: {
     desc: 'Colossal Strength (Warlord): magic ranged is not physical ranged, so it gets no bonus. Base magic 10, 100% hit, def 2 blocks 2 → E[dmg] = 8 (unchanged by Colossal Strength)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:10, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { colossalStrength: true } },
+    a: { modernAttacks: { ranged: { strength:10, type:'magic' } }, hitChance:70, hp:10, abilities: { colossalStrength: true } },
     b: { def:2, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
@@ -468,7 +468,7 @@ definePresets({
   colossalStrengthScalesBuffedRangedWarlord: {
     desc: 'Colossal Strength (Warlord) scales current physical ranged, not base. Base missile 10 + Lionheart +3 (non-magic ranged) = 13 → +1+floor(0.4×13)=+6 → 19. 100% hit, def 2 blocks 2 → E[dmg] = 17 (if it scaled base instead: 10+3+5 = 18 → 16)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { colossalStrength: true, lionheart: true } },
+    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { colossalStrength: true, lionheart: true } },
     b: { def:2, toBlkMod:70, hp:30 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17, sdDmgToB: 0.000 },
@@ -483,7 +483,7 @@ definePresets({
   rustPhysicalRangedPenaltyWarlord: {
     desc: 'Rust (Warlord): −3 to physical ranged (missile). Missile 10 → 7, 100% hit, def 0 → E[dmg] = 7 (without Rust, 10)',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:10, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { rust: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { rust: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
@@ -491,7 +491,7 @@ definePresets({
   rustBoulderRangedPenaltyWarlord: {
     desc: 'Rust (Warlord): −3 to physical ranged (boulder). Boulder 10 → 7, 100% hit, def 0 → E[dmg] = 7 (without Rust, 10)',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:10, type:'boulder' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { rust: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:10, type:'boulder' } }, hitChance:70, hp:10, abilities: { rust: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
@@ -499,14 +499,14 @@ definePresets({
   rustEliminatesThrownWarlord: {
     desc: 'Rust (Warlord): thrown attack eliminated. Thrown 10 (no melee), 100% hit, def 0 → with Rust no thrown phase → E[dmg] = 0 (without Rust, thrown lands → 10)',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { thrown: { strength:10, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { rust: true } },
+    a: { atk:0, modernAttacks: { thrown: { strength:10, type:'thrown' } }, hitChance:70, hp:10, abilities: { rust: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   rustEliminatesLargeShieldWarlord: {
     desc: 'Rust (Warlord): Large Shield eliminated on the cursed defender. Missile 10 vs def 0; Large Shield would add +3 vs ranged → with Rust shield gone, def 0 → E[dmg] = 10 (without Rust, def 3 → 7)',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:20, abilities: { rust: true, largeShield: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
@@ -636,19 +636,19 @@ definePresets({
   luckyStarAuraRangedWarlord: {
     desc: 'Lucky Star aura (Warlord): the block\'s one attack-channel write is `SETSTAT(U,SRanged,0,…+1)` (UnitCalcPre.CAS!NOTGUARDIAN!+7 "SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+1));"), the conventional-ranged field. missile 2 → 3 at 100% hit vs def 0 → 3.000; without the enchantment, 2.000.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { luckyStar: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { luckyStar: true } },
     b: { def:0, hp:30 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   luckyStarAuraSkipsThrownAndBreathWarlord: {
-    desc: 'Exclusion the engine makes: the Lucky Star aura writes `SAttack`, `SRanged`, `SDefense`, `SResist` and their four bonus mirrors and nothing else (UnitCalcPre.CAS!NOTGUARDIAN!+5..+12 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));" "SETSTAT(U,SResistBuff,0,(GetStat(U,SResistBuff,0)+1));"), so Thrown 3 and Fire Breath 5 both stay put — 3 + 5 = 8.000 at 100% hit vs def 0. The +0.3 on top is the `SAttack` write itself, which is ungated: melee 0 becomes 1 at the base 30%. A grant reaching every channel would give 4 + 6 + 0.3 = 10.300.',
+    desc: 'Exclusion the engine makes: the Lucky Star aura writes `SAttack`, `SRanged`, `SDefense`, `SResist` and their four bonus mirrors and nothing else (UnitCalcPre.CAS!NOTGUARDIAN!+5..+12 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));" "SETSTAT(U,SResistBuff,0,(GetStat(U,SResistBuff,0)+1));"), so Thrown 3 and Fire Breath 5 both stay put — 3 + 5 = 8.000 at 100% hit vs def 0. The +1 on top is the `SAttack` write itself, which is ungated: melee 0 becomes 1, also at 100%. A grant reaching every channel would give 4 + 6 + 1 = 11.000.',
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 5, type: 'fire' } },
-    hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { luckyStar: true } },
+    hitChance:70, hp:10, abilities: { luckyStar: true } },
     b: { def:0, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
   },
   luckyStarDoomGazeUnchangedWarlord: {
     desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Lucky Star block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the block\'s ungated `SAttack` write, melee 0 becoming 1, at 40% with Lucky Star\'s Lucky. A write to it would give 6.000 + 0.4. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',

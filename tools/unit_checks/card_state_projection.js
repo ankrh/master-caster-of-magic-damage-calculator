@@ -26,7 +26,7 @@ function handBuiltCardState(prefix) {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
     toHitMod: 0,
-    hitChance: 30, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
+    hitChance: 30,
     identity: {
       templateId: null, heroTypeId: null,
       isHero: false, baseRace: 'High Men', baseFantastic: false, specialUnit: 'none',
@@ -395,12 +395,10 @@ function runCasterWarlordChecks(read) {
   assertEqual(JSON.stringify(page.a.unsupported), `["${version} is not ported yet"]`,
     'the page serves Warlord as a version that executes nothing');
   // A Warlord custom card: its controls on `CustomN` keys and the terrain flags in its section,
-  // which the loader reads into the row (`custom[]`, `forester`, `mountaineer`), and a channel To
-  // hit modifier, which no section states, unsupported.
+  // which the loader reads into the row (`custom[]`, `forester`, `mountaineer`).
   const customStates = (a = {}) => read('presetToCardState')('casterWarlordCustom', { version,
     a: { figs: 2, atk: 3, hp: 5, identity: { baseRace: 'Goblin' }, ...a },
     b: { abilities: { tactician: true } } });
-  const custom = a => customStates(a).a;
   const keyed = customStates({ abilities: { rage: true, sapiens: true, lordOfStorm: true,
     mariner: 'echoOfAbyss', customAttribute: 'clergy', forester: true, mountaineer: true } });
   const card = read('casterTranslateCard')(keyed.a, version, 'a');
@@ -414,10 +412,6 @@ function runCasterWarlordChecks(read) {
   assertEqual(JSON.stringify([row.unittype, row.race, row.custom.slice(0, 2), row.custom[16],
     row.forester, row.mountaineer]), JSON.stringify([read('WARLORD_UNIT_TYPES.length'), 25,
     [2, 1], 1, 1, 1]), "Warlord's LoadUnitsINI builds the custom row from those keys");
-  assertEqual(JSON.stringify(read('casterTranslateCard')(custom({ hitRanged: 10 }), version, 'a')
-    .unsupported), JSON.stringify(["Attacker: HitRanged 10: a custom unit's UNITS.INI section has "
-    + 'no key for it, since the loader writes it 0']),
-  "a Warlord custom card's channel To hit modifier, which the loader writes 0, is unsupported");
 }
 
 function runCasterCombatSummonChecks(read, version) {
@@ -626,10 +620,6 @@ function runCasterCustomCardChecks(read, version) {
   'overlandx overlandy cox owner incombat AIstayBehindWalls', 'NewUnit copies the stated row, '
     + 'then stores the owner and square, and the combat start the unit\'s part in it and its '
     + "attacker's square, the row's own moves, ammunition and mana restored");
-  let channelHalt = '';
-  try { custom({ hitMelee: 10 }); } catch (error) { channelHalt = error.message; }
-  assert(/offers no control for hitMelee/.test(channelHalt),
-    'CoM2 offers no channel To hit modifier, whose field the loader writes 0');
   const keyed = translate(custom({ abilities: { caster: true, transport: true, sailing: true,
     bloodSucker: true, noHealing: true } }).a, 'a').source.units_ini;
   assertEqual(JSON.stringify([keyed.Caster, keyed.Transport, keyed.Sailing, keyed.Bloodsucker,
