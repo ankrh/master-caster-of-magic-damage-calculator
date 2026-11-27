@@ -30,6 +30,9 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 3 | **F956** | Moats with City walls None: the user's decision, then lift the support gap. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 11 | **F270.5** | Warlord's custom-card ability controls ported in `WARLORD_CONTROLS`, with their descriptions (F270). Category: other. |
+| 12 | **F959** | Stale line-number citations in the page sources. Category: documentation. |
+| 13 | **F960** | Unsourced engine claims in `Calculator/versions.js` and `control_tables.js`. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -176,9 +179,10 @@ Nothing depends on this rewrite.
 
 Write and source-verify Warlord's control descriptions in its control table
 (`Calculator/control_tables.js`) against its sources, as CoM2's were. Every ported row has its
-description. Remaining: the custom card's ability controls, which F954 executes
+description. Remaining (F270.5): the custom card's ability controls, which F954 executes
 (`CASTER_CUSTOM_ABILITY_KEYS`, `caster_translate.js`) but which `WARLORD_CONTROLS` still lists as
-unported, so they would read the not-yet-supported line. Drafts
+unported, so they would read the not-yet-supported line. A draft found Invisibility's
+figure with Blur to be 40%; re-derive it. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
 Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
 checked against it. The Rust tooltip's "Not modeled: loss of permanent enchantments" is false
@@ -190,6 +194,21 @@ Use `TOOLTIPS.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
+
+### F959 — stale line-number citations
+
+Approved 2026-11-27 by the user in conversation. Category: **documentation**. Comments cite line
+numbers that no longer hold: `Calculator/abilities.js`:27, `card_state.js`:93–94 and :389,
+`control_tables.js`:107–112, :217–218, :355 and :376, `fields.js`:261 and
+`presets_ranged_and_haste.js`:1747. Re-derive each target and cite it by a stable anchor where
+`Reference docs/CAS citation grammar.md` gives one. Comments only.
+
+### F960 — unsourced engine claims in the page sources
+
+Approved 2026-11-27 by the user in conversation. Category: **documentation**. Low priority.
+Engine claims in `Calculator/versions.js` and `Calculator/control_tables.js` carry no source;
+`tools/comment_citation_census.js` lists them. Cite or correct each, as T8.5 did for the other
+sources. Comments only.
 
 ## Heroes
 
