@@ -3,7 +3,7 @@
 
 It is a separate module, not an edit of `caster_oracle.py`, so that the attack oracle's result
 cache, keyed by the sources of the modules it loads (`caster_attack_oracle.fingerprint`), is not
-invalidated by it. Each step is the game's own routine unless marked CONVENTION. Addresses are
+invalidated by it, but for the attack specs that run on it (a summoned card's). Each step is the game's own routine unless marked CONVENTION. Addresses are
 `Caster.exe`'s; CLAUDE.md is the project contract, whose Rulings the conventions state.
 
 Spec additions to `caster_oracle.py`'s:
@@ -45,6 +45,8 @@ Spec additions to `caster_oracle.py`'s:
       `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt it
       ($5B3E4F).
       A spec's "summoned_damage" is the summoned unit's.
+  "summoned_click_record" (step 12): the summoned unit's "click_record", written with the spec's
+      units' before the recalculation that follows them.
 "received" and "island" are `caster_oracle.py`'s.
 
 Requests (steps 6 and 11). Every cast's admission is CLAUDE.md's Ruling on the target screen: "In
@@ -665,7 +667,14 @@ class PreparationOracle(co.Oracle):
 
     # Step 12b ----------------------------------------------------------------------------------
     def click_records(self, units, slots):
-        super().click_records(units, slots)
+        stated = self.spec.get('summoned_click_record')
+        if stated and self.summoned is None:
+            raise SystemExit('"summoned_click_record" states a unit no summon made')
+        if stated:
+            super().click_records(list(units) + [{'click_record': stated}],
+                                  list(slots) + [self.summoned])
+        else:
+            super().click_records(units, slots)
         targets = [(slot, u['damage']) for u, slot in zip(units, slots) if 'damage' in u]
         if self.summoned is not None and 'summoned_damage' in self.spec:
             targets.append((self.summoned, self.spec['summoned_damage']))

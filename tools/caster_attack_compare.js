@@ -79,7 +79,17 @@
 //     set is the one the port executes (caster_records_compare.js's WARLORD_PORTED_SCRIPTS); the
 //     globals' off-card Poxbearers is a live unit of type 358 of player 0 on the combat tile, as
 //     caster_records_compare.js states it; and a case stating Gods Play Dices, a corrupted
-//     tile, a summoned card or an off-card ally unit is skipped;
+//     tile or an off-card ally unit is skipped;
+//   - a card whose unit the port's preparation states made by a combat summon (its `summon`,
+//     casterCardSummon) states it as caster_records_compare.js does (CLAUDE.md, Rulings: in CoM2
+//     and Warlord a Combat Summoned card's unit is created by the summon during the combat): in
+//     its place a unit of its player stated `dead`; the summon, caster_preparation_oracle.py's
+//     "summon", cast by its side's player in its side's half-turn, by a Demon Lord for a Lesser
+//     Demon, and in Warlord in a stated city stood on a square of its City position; its unit's
+//     record the click record alone, at step 12 ("summoned_click_record"); and in Warlord every
+//     square of the map but the other card's and the fixed ones its card's kind. Two summoned
+//     cards, a received aura on a summoned card and an Earth Elemental summon square other than
+//     its Combat square are skipped, as caster_records_compare.js skips them;
 //
 // Totals. The card's total is each side's net HP loss, its `TotalHpLeft` at the click less its
 // `TotalHpLeft` on the record the closing `RecalculateUnits` leaves, each floored at zero. The
@@ -221,6 +231,43 @@ const STARTING_SQUARES = [[9, 12], [15, 12]];
 // The Warlord card controls whose off-card units this instrument does not state.
 const ALLY_CONTROLS = ['luckyStarAlly', 'allyGoblins', 'allyWarboss', 'mechanicalExpert'];
 
+// Warlord's Earth Elemental summon (`MASTER.CAS~"SEarthElemental = 30;"`).
+const EARTH_ELEMENTAL_SUMMON = 30;
+
+// The combat summon that made each card's unit, as the port's preparation states it (`summon` and
+// `summon_caster`, casterCardSummon, Calculator/caster_translate.js): [card A's, card B's], each
+// null where no summon made it, else { spell, lesserDemon }, a Lesser Demon one whose caster is
+// the Demon Lord (`CASTER_DEMON_LORD_TYPE`).
+function summonsOf(context, prepared) {
+  const { CASTER_DEMON_LORD_TYPE } = bindings(context, ['CASTER_DEMON_LORD_TYPE']);
+  return [prepared.a, prepared.b].map(({ source }) => (source.summon ? { spell: source.summon,
+    lesserDemon: source.summon_caster === CASTER_DEMON_LORD_TYPE } : null));
+}
+
+// Why the click of fixture state `state`, whose cards' preparations are `prepared` and whose
+// summons are `summons` (summonsOf), is skipped for its summons, or null: the oracle makes one
+// summon, and a received aura entry names a unit made before the summon (caster_oracle.py,
+// "received"), as caster_records_compare.js skips it; in Warlord an Earth Elemental summon square
+// other than the card's Combat square, which the unit would not stand on at every recalculation
+// after its summon, as caster_records_compare.js skips it.
+function summonSkip(state, prepared, summons) {
+  if (summons.every(Boolean)) return 'two summoned cards (the oracle makes one summon)';
+  const k = summons.findIndex(Boolean);
+  if (k < 0) return null;
+  const side = ['a', 'b'][k];
+  const abilities = state[side].abilities;
+  if (Number(abilities.enchantment_holyBonus || 0) > 0
+    || Number(abilities.enchantment_resistanceToAll || 0) > 0) {
+    return 'a received aura on a summoned unit';
+  }
+  const { source } = prepared[side];
+  if (VERSION === WARLORD && summons[k].spell === EARTH_ELEMENTAL_SUMMON
+    && source.summon_square_kind !== source.square_kind) {
+    return 'an Earth Elemental summon square other than its Combat square';
+  }
+  return null;
+}
+
 // Why the Warlord click of fixture state `state`, prepared as `sa` and `sb`, is skipped, or null.
 function warlordSkip(state, sa, sb) {
   const g = state.globals;
@@ -228,7 +275,6 @@ function warlordSkip(state, sa, sb) {
     return "Gods Play Dices' hash (not stated)";
   }
   if (g.combatCorrupted) return 'a corrupted combat tile';
-  if (['a', 'b'].some(side => state[side].abilities.combatSummoned)) return 'a summoned card';
   if (['a', 'b'].some(side => ALLY_CONTROLS.some(key => {
     const v = state[side].abilities[key];
     return v === true || Number(v) > 0;
@@ -239,8 +285,12 @@ function warlordSkip(state, sa, sb) {
 
 // The Warlord combat map's stated squares (`combat.terrain`): each card unit's starting square and
 // click square `squares` (or its starting square alone where `squares` is null) of its card's
-// kind, and the fixed squares (1, 11) and (1, 12); or { skip } where two of them collide.
-function warlordTerrain(state, sa, sb, squares) {
+// kind, and the fixed squares (1, 11) and (1, 12); a summoned card's unit (`summons`, summonsOf)
+// has no starting square, and every other square of the map holds its card's kind, as
+// caster_records_compare.js states a summoned card's map: the unit stands from its summon on the
+// square the summon's placement picks, which the other card's unit does not hold; or { skip }
+// where two of them collide.
+function warlordTerrain(state, sa, sb, squares, summons) {
   const defender = sa.Vars.Defender;
   const terrain = {};
   const fixed = state.globals.seaMap ? CT_SEA : CT_GRASS;
@@ -254,8 +304,15 @@ function warlordTerrain(state, sa, sb, squares) {
   for (const [k, s] of [[0, sa], [1, sb]]) {
     const kind = s.square_kind[k];
     const start = STARTING_SQUARES[k === defender ? 0 : 1];
-    if (!put(start, kind) || (squares && !put(squares[k], kind))) {
+    if ((!summons[k] && !put(start, kind)) || (squares && !put(squares[k], kind))) {
       return { skip: 'two stated squares of different kinds coincide' };
+    }
+  }
+  const k = summons.findIndex(Boolean);
+  if (k >= 0) {
+    const kind = [sa, sb][k].square_kind[k];
+    for (const key of require('./caster_records_compare').battlefieldSquares()) {
+      if (!(key in terrain)) terrain[key] = kind;
     }
   }
   return terrain;
@@ -274,6 +331,9 @@ function specOf(context, state, prepared, ranged, squared = true) {
   if (!warlord && land !== LAND_TYPE_GRASSLAND && land !== LAND_TYPE_OCEAN) {
     return { skip: `a combat tile of land type ${land} (unmapped)` };
   }
+  const summons = summonsOf(context, prepared);
+  const summonWhy = summonSkip(state, prepared, summons);
+  if (summonWhy) return { skip: summonWhy };
   if (warlord) {
     const why = warlordSkip(state, sa, sb);
     if (why) return { skip: why };
@@ -329,6 +389,11 @@ function specOf(context, state, prepared, ranged, squared = true) {
       delete click.cox;
       delete click.coy;
     }
+    // A summoned card's unit is made by its summon after combat entry (CLAUDE.md, Rulings: in CoM2
+    // and Warlord a Combat Summoned card's unit is created by the summon during the combat), as
+    // caster_records_compare.js states it: in its place a unit of its player stated `dead`, the
+    // summon's target for the oracle's half-turn assignment, which no unit loop reads.
+    if (summons[k]) return { owner: k, plane, x, y, record: { dead: 1 }, click_record: click };
     return unit;
   });
   const combat = sa.CD.CombatEnchantments.map((v, k) => v || sb.CD.CombatEnchantments[k]);
@@ -340,7 +405,7 @@ function specOf(context, state, prepared, ranged, squared = true) {
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
   if (aura) spec.node_auras = [{ plane, x, y, aura }];
   if (warlord) {
-    const terrain = warlordTerrain(state, sa, sb, squares);
+    const terrain = warlordTerrain(state, sa, sb, squares, summons);
     if (terrain.skip) return terrain;
     spec.combat.terrain = terrain;
     spec.tiles = [{ plane, x, y, land_type: land,
@@ -377,6 +442,23 @@ function specOf(context, state, prepared, ranged, squared = true) {
     spec.difficulty = 1;
     const walls = same('CD.Wallstate', [sa, sb].map(s => s.CD.Wallstate));
     if (state.globals.cityWalls === 'damaged') spec.combat.wall_states = nonzero(walls);
+  }
+  // A summoned card's summon (caster_preparation_oracle.py's "summon"): cast by its side's player,
+  // first in its side's half-turn, as caster_records_compare.js casts it, a Lesser Demon's by a
+  // Demon Lord, and in Warlord in a stated city stood on a square of its City position (CLAUDE.md,
+  // Rulings: City positions); its unit, the one after the spec's units, takes its click record at
+  // the oracle's step 12 ("summoned_click_record") and makes or takes the click.
+  const k = summons.findIndex(Boolean);
+  if (k >= 0) {
+    const side = ['a', 'b'][k];
+    const { click_record: click, ...placeholder } = units[k];
+    units[k] = placeholder;
+    spec.summoned_click_record = click;
+    spec.requests = [{ kind: 'summon', spell: summons[k].spell, stage: 'combat', caster: k,
+      target: k, lesser_demon: summons[k].lesserDemon,
+      ...(warlord && spec.city ? { city_position: state[side].cityPosition,
+        walls: state.globals.cityWalls !== 'none' } : {}) }];
+    spec.attack[k === 0 ? 'attacker' : 'defender'] = spec.units.length;
   }
   return { spec, preClick, water };
 }

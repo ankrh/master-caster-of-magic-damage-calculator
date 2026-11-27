@@ -4,7 +4,12 @@
 The counterpart of `attack_oracle.py` for `Caster.exe`. The version, the machine and the engine
 state (units, wizards, map, combat entry, the half-turns before the click, overland and combat
 requests, the records at the click) are `caster_oracle.py`'s (`Oracle.run`), with its conventions
-and its answers to the draws. Then, each step the
+and its answers to the draws. A spec with a request of one of `caster_preparation_oracle.py`'s
+stated kinds (a summoned card's "summon") is run by that module's `PreparationOracle`, with its
+spec additions ("summoned_click_record" among them), and halts where the summon is refused; its
+own hooks (`Cansee`, `SeaworthyStack`, `GetReviveTargets`) are conventions of its casts and are
+dropped once the state is made. The unit a summon made is the unit index after the spec's units.
+Then, each step the
 game's own routine unless marked CONVENTION:
   0. `@Combat@CheckCombatEnd` ($5BB800), which `@Ui@CombatUI` calls first ($6D38C4, through
      `@Castercore@CheckCombatEnd`) and on True returns ($6D38CB) without reaching the click
@@ -193,7 +198,7 @@ Usage:
 
 Spec: `caster_oracle.py`'s, with "combat", plus
     "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1, "report": "damage" | "all"}
-(unit indices into "units"). A spec's own draws are the requests' (`caster_oracle.py`).
+(unit indices into "units", a summoned unit's the one after them). A spec's own draws are the requests' (`caster_oracle.py`).
 
 Requires numpy, beside `caster_oracle.py`'s unicorn, pefile and capstone.
 """
@@ -323,6 +328,15 @@ def threshold_classes(n, t):
     return tuple((v, sum(face_weight(f, n) for f in fs)) for v, fs in classes if len(fs))
 
 
+def oracle_class(spec):
+    """The protocol that makes `spec`'s state (the module docstring): `caster_preparation_oracle`'s
+    for a spec stating one of its kinds of request, else `caster_oracle`'s."""
+    if any(r.get('kind') for r in spec.get('requests', [])) or 'summoned_click_record' in spec:
+        import caster_preparation_oracle
+        return caster_preparation_oracle.PreparationOracle
+    return co.Oracle
+
+
 def draws_between(seed, final):
     """The generator steps from `seed` to `final`: the draws of a run that started at `seed`."""
     k = 0
@@ -350,13 +364,14 @@ class Attack:
         m, snap = co.start_for(spec, version, start)
         m.restore(snap)
         self.m = m
-        o = self.oracle = co.Oracle(m, version)
+        o = self.oracle = oracle_class(spec)(m, version)
         # Each unit's fields the click record overwrites, as the game left them (step 1).
         self.pre_click = {}
         click_records = o.click_records
 
         def pre_click(units, slots):
-            for k, slot in enumerate(slots):
+            summoned = getattr(o, 'summoned', None)
+            for k, slot in enumerate(list(slots) + ([summoned] if summoned else [])):
                 self.pre_click[k] = {f: co.read_field(m, o.base(slot), f) for f in PRE_CLICK}
             click_records(units, slots)
         o.click_records = pre_click
@@ -364,8 +379,14 @@ class Attack:
             slots = o.run(spec)
         finally:
             # The spec's conventions ("received") hold through the attack's own recalculations;
-            # the Attack owns the machine for the rest of its life.
+            # the Attack owns the machine for the rest of its life. A preparation oracle's own
+            # hooks are conventions of its casts, and the click runs without them.
             o.unhook(spec=False)
+            for h in list(getattr(o, 'hooks', ())):
+                o.drop_hook(h)
+        refused = [c for c in o.casts if c.get('kind') == 'summon' and c.get('refused')]
+        if refused:
+            raise SystemExit(f'the summon was refused: {refused[0]["refused"]}')
         for c in o.casts:
             c.pop('_draws', None)
         n = len(slots)
@@ -1149,6 +1170,8 @@ def main():
     if a.spec is None:
         ap.error('a spec is required')
     spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
+    # Loaded before the cache key is made, so that the fingerprint names its sources.
+    oracle_class(spec)
     directory = None if a.no_cache else cache_dir(a.cache)
     try:
         if a.mode == 'log':

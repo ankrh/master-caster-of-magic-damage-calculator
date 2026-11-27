@@ -911,6 +911,15 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
+  angelicGuardiansUsesBaseFantasticGateWarlord: {
+    desc: 'Angelic Guardians grants Exorcise only to a Life-race or non-base-Fantastic unit: `IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) )` (UnitCalc.CAS!NOANGELICGUARDIAN!). A unit a combat summon made is base-Fantastic whatever its template: `CombatSummonUnit` writes `BaseUnits.Fantastic := True` at $005CBFF2 and the race of the spell\'s realm. A Catapult, whose `UNITS.INI` row is not Fantastic, made by Construct Catapult [260] of the Arcane realm, therefore gains no Exorcise, and its boulder 10, fully blocked by B\'s defense 20 at 100%, deals 0. A built Catapult gains Exorcise -0, which its ranged attack carries (`ApplyAttack` reads `attackflags` for every attack type), against B\'s resistance 5 for 5.0. The preparation oracle (tools/caster_records_compare.js) and the attack instrument (tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, angelicGuardians: true } },
+    b: { def:20, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   angelicGuardiansSpiritLinkedChaosWarlord: {
     desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. A post-chain rewrite reading the pre-cast Fantastic flag would give 0 here.',
     version: V_WARLORD,

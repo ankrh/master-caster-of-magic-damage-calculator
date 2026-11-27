@@ -1931,4 +1931,13 @@ definePresets({
     b: { atk:5, hitChance:70, def:0, hp:8 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000, regDmgToB: 10.000, sdRegDmgToB: 0.000 },
   },
+  fieryFuryUsesBaseFantasticOnSummonedUnitWarlord: {
+    desc: 'Fiery Fury branches on `IF (BASEFANTASTIC(U))` (UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"), and a unit a combat summon made is base-Fantastic whatever its template: `CombatSummonUnit` writes `BaseUnits.Fantastic := True` at $005CBFF2. A Catapult, whose `UNITS.INI` row is not Fantastic, made by Construct Catapult [260] therefore takes the THEN arm, First Strike and the Chaos realm, and not the ELSE arm, whose +2 to a ranged type from 10 to 19 would raise its boulder 10 to 12. Its boulder 10 at 50% against B\'s defense 0: 5.0. A built Catapult under Fiery Fury takes the ELSE arm for 6.0. The preparation oracle (tools/caster_records_compare.js) and the attack instrument (tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, fieryFury: true } },
+    b: { def:0, hp:30 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
+  },
 });

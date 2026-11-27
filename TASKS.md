@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 3 | **F956** | Moats with City walls None: the user's decision, then lift the support gap. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
-| 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
@@ -79,7 +78,7 @@ or a Ruling), and the gap is replaced by it.
 
 Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 `tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or is one those skip
-(summoned cards, F947; off-card allies; Gods Play Dices). Warlord's support table keeps `page:
+(off-card allies; Gods Play Dices). Warlord's support table keeps `page:
 false`, so `tools/preset_checks.js` lists every Warlord fixture as pending; a run checks them with
 that gate bypassed. Remaining: take from the oracles each fixture still pending, once its input is
 executed or decided. Ask before a run longer than a few minutes.
@@ -98,14 +97,6 @@ executed or decided. Ask before a run longer than a few minutes.
 ### F923 — Warlord sweep
 
 Category: **other**. The CoM2 sweep's comparison with Caster.exe (F861) for Warlord.
-
-
-### F947 — summoned cards in the attack compare
-
-Category: **other**. Have `tools/caster_attack_oracle.py` and `tools/caster_attack_compare.js`
-state a Combat Summoned card's unit as made by its side's combat summon after combat entry, so the
-click compare reaches summoned cards; the records compare already checks their preparations. After
-F922.
 
 ## CoM2 control set
 
