@@ -509,7 +509,7 @@ definePresets({
     aUnitName: 'Barbarian Spearmen',
     a: { abilities: { allyWindWalking: true } },
     bUnitName: 'Trireme',
-    expected: { dmgToA: 2.145, sdDmgToA: 1.208, dmgToB: 2.832, sdDmgToB: 1.685 },
+    expected: { dmgToA: 2.145, sdDmgToA: 1.208, dmgToB: 2.832, sdDmgToB: 1.685, regDmgToA: 2.145, sdRegDmgToA: 1.209 },
   },
   allyWindWalkingWaterDefenderWarlord: {
     summary: 'Another Wind Walking unit in the defender\'s army lets Warlord Barbarian Spearmen into a water battle with a Trireme.',
@@ -519,8 +519,9 @@ definePresets({
     aUnitName: 'Trireme',
     bUnitName: 'Barbarian Spearmen',
     b: { abilities: { allyWindWalking: true } },
-    expected: { dmgToA: 2.063, sdDmgToA: 1.465, dmgToB: 2.145, sdDmgToB: 1.208 },
-  },  waterWalkingSpellWaterAttackerCoM2: {
+    expected: { dmgToA: 2.063, sdDmgToA: 1.465, dmgToB: 2.145, sdDmgToB: 1.208, regDmgToB: 2.145, sdRegDmgToB: 1.209 },
+  },
+  waterWalkingSpellWaterAttackerCoM2: {
     summary: 'The CoM2 Water Walking spell lets a walking unit take part in a water battle.',
     desc: 'As walkingUnitWaterCombatRefusedCoM2, with the Water Walking spell (`spells.ini` [8]) marked on the attacker. `SpellEffect`\'s group-1 arm stores its enchantment, and the recalculation sets `Waterwalking` from it ($0059E6C5), so the unit is `Seaworthy` ($005A87FD) and `InitIncombatStatus` keeps it ($00594BAD). The numbers are waterWalkingWaterAttackerCoM2\'s. Enumerated with tools/caster_attack_compare.js against Caster.exe, its grassland-only skip lifted: the oracle states no water tile, and the ported click reads no terrain.',
     version: V_COM2,
@@ -2693,7 +2694,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:10, def:0, hitChance:70, hp:10, abilities: { tactician: true, planewalking: true, blazeOfGlory: true } },
     b: { atk:5, def:0, hitChance:70, hp:10 },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 11.000, sdRegDmgToB: 0.000 },
   },
 
   // --- Favored Terrain ---

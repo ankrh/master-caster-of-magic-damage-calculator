@@ -160,11 +160,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000, regDmgToA: 3.000, sdRegDmgToA: 0.000 },
   },
   rageDynamicCounterFirstStrikeWarlord: {
-    desc: 'Rage (Warlord) dynamic in-combat loss: A first-strikes for 3 (atk 3, 100% hit, def 0), killing 3 of B’s 6 figs (hp 1). B counters with 3 figs at atk 1 +3 Rage =4 → 12 dmg to A. Counter Rage reflects figures lost this combat.',
+    desc: 'Rage (Warlord) in the click: A first-strikes for 3 (atk 3, 100% hit, def 0), killing 3 of B\'s 6 figures (hp 1). B was undamaged when its record was last calculated, so Rage adds nothing, and its 3 surviving figures counter at melee 1, 100% hit: 3 to A. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:3, hitChance:70, def:0, hp:20, abilities: { firstStrike: true } },
     b: { figs:6, atk:1, hitChance:70, def:0, hp:1, abilities: { rage: true } },
-    expected: { dmgToA: 12.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 
   // --- Altar of the Moon ---
@@ -185,7 +185,7 @@ definePresets({
     aUnitName: 'Dwarf Swordsmen',
     a: { abilities: { creationCity: true, creationLavaSmelter: true } },
     bUnitName: 'Dwarf Swordsmen',
-    expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944 },
+    expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944, regDmgToB: 5.006, sdRegDmgToB: 1.946 },
   },
   nightshadeFullRangeNaturalSelectionWarlord: {
     summary: 'A creation city whose whole range, its own tile included, holds Nightshade raises a Natural Selection unit\'s resistance by 42.',
@@ -257,9 +257,9 @@ definePresets({
 
   // --- Artificer ---
   artificerMechanicalMeleeWarlord: {
-    desc: 'Artificer (Warlord): mechanical unit gets +1 melee. atk 1 → 2, 100% hit vs 0 def → 2 dmg',
+    desc: 'Artificer (Warlord): a mechanical unit built in a city of the Artificer\'s gets +1 melee (CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"; the creation-city Ruling: the grant needs Built in a city). atk 1 to 2, 100% hit vs 0 def: 2 dmg.',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -275,36 +275,36 @@ definePresets({
     desc: 'Artificer (Warlord): mechanical unit gets +1 armor. 5 atk vs 0 def + Artificer → 1 shield at 100% block → 4 dmg. B\'s counterattack is the ungated-melee-write rule: CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 1, and the retort\'s Magic Weapons grant puts it at 30+10 = 40% → 0.4',
     version: V_WARLORD,
     a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     expected: { dmgToA: 0.400, sdDmgToA: 0.490, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalResistanceWarlord: {
     desc: 'Artificer (Warlord): mechanical unit gets +2 resistance — CreateUnit.CAS!NOLOGISTIC!+13 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+2));", matching manual changelog 1.4.22 and the shipped helptext (Source discrepancies.md §6). Death Gaze vs res 5 → res 7 → pFail (10−7)/10 = 0.3 → 1 fig × 10 hp × 0.3 = 3 dmg (at +1 it would be res 6 → 4 dmg)',
     version: V_WARLORD,
     a: { hp:10, abilities: { deathGaze: 0 } },
-    b: { res:5, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    b: { res:5, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     // B's counterattack is the ungated script melee write (see artificerMechanicalDefenseWarlord): melee 1 at
     // 40% = 0.4, surviving the gaze 70% of the time → 0.28.
     expected: { dmgToA: 0.280, sdDmgToA: 0.449, dmgToB: 3.000, sdDmgToB: 4.583 },
   },
   artificerMagicWeaponBypassesWIWarlord: {
-    desc: 'Artificer (Warlord): mechanical attacker gets Magic Weapons → bypasses defender Weapon Immunity. atk 5 (+1 Artificer = 6, +10% to-hit from magic) vs 0 def + WI → WI bypassed, 6 dmg',
+    desc: 'Artificer (Warlord): a mechanical attacker built in a city of the Artificer\'s gets Magic Weapons, and so bypasses the defender\'s Weapon Immunity. atk 5 (+1 Artificer = 6, +10% to-hit from magic) vs 0 def + WI: WI bypassed, 6 dmg.',
     version: V_WARLORD,
-    a: { atk:5, hitChance:60, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    a: { atk:5, hitChance:60, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   artificerFantasticRefusedWarlord: {
     desc: 'Negative claim, and the absence is the rule under test: the retort block reads the owner of the producing city, and Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), so a permanently Fantastic Mechanical unit takes none of the package. atk 1, 100% hit vs 0 def → 1 dmg; artificerMechanicalMeleeWarlord differs only in unitType and reads 2.',
     version: V_WARLORD,
-    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true } },
+    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   artificerNoBonusForNonMechanicalWarlord: {
     desc: 'Artificer (Warlord): non-mechanical unit gets no bonus. atk 1, 100% hit vs 0 def → 1 dmg (not 2)',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { artificer: true } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { artificer: true, creationCity: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -327,7 +327,7 @@ definePresets({
   artificerDoomGazeUnchangedWarlord: {
     desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Artificer block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the melee the retort does create (CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" ungated, 40% with Magic Weapons). A write to it would give 6.000 + 0.4.',
     version: V_WARLORD,
-    a: { atk:0, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, doomGaze: 5 } },
+    a: { atk:0, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true, doomGaze: 5 } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.400, sdDmgToB: 0.490 },
   },
@@ -496,17 +496,6 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
   },
-  rustStripsMagicWeaponWarlord: {
-    desc: 'Rust (Warlord): strips magic weapon → reverts to regular, so Weapon Immunity is no longer bypassed. Magic atk 10 vs WI (def 0→10), with Rust melee 10−3=7 fully blocked → E[dmg] = 0 (without Rust, magic bypasses WI → 10)',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, weapon: 'magic', abilities: { rust: true } },
-    b: { def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.weapon=magic':
-        'Keep, and the absence is the rule under test: the material the calculation uses is the calculated record\'s, which Rust clears to normal whenever it has landed, so with Rust standing the magic weapon is already gone and stating it on the card or not reaches the same material - which is what the fixture asserts. Ablating it assigns `weapon: \'normal\'` (tools/preset_vacuity_sweep.js), exactly what the strip leaves. a.ability.rust is the live half: ablating it lets `magic` stand, and with it the Weapon Immunity bypass, so the number moves off 0.',
-    },
-  },
   rustEliminatesThrownWarlord: {
     desc: 'Rust (Warlord): thrown attack eliminated. Thrown 10 (no melee), 100% hit, def 0 → with Rust no thrown phase → E[dmg] = 0 (without Rust, thrown lands → 10)',
     version: V_WARLORD,
@@ -601,18 +590,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   luckyStarAuraMeleeWarlord: {
-    desc: 'Lucky Star aura (Warlord): +1 melee to a friendly unit that is not itself enchanted, and no Lucky. (1+1) atk at base 30% To-Hit vs def 0 → E[dmg] = 0.6 (without the aura, 0.3; if it also granted Lucky, 0.8)',
+    desc: 'Lucky Star (Warlord): the enchanted unit counts itself among the side\'s Lucky Star units on the combat tile, so the aura gives it +1 melee (UnitCalcPre.CAS\'s Lucky Star block, ending at UnitCalcPre.CAS!NOLUCKYSTAR!), and its own enchantment gives it Lucky (UnitCalcPre.CAS!NOTUPHILL! onward), +10 To Hit: 2 dice at 40% vs def 0, 0.8. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hp:10, abilities: { luckyStar: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.6, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
   luckyStarCreatesMeleeWarlord: {
-    desc: 'A script melee write carries no presence gate, so it creates the attack. `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1))` (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is reached on `LUCKYSTAR<>0` and no other test, and the recompute\'s melee tail is a floor, not a zeroing (Units.RecalculateUnits.pas:2483). Permanent melee 0 → 1 at base 30% vs def 0 → E[dmg] = 0.3. Discarding the bonus on a zero melee slot would give 0.000.',
+    desc: 'A script melee write carries no presence gate, so it creates the attack. `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1))` (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is reached on `LUCKYSTAR<>0` and no other test, and the recompute\'s melee tail is a floor, not a zeroing (Units.RecalculateUnits.pas:2483). Permanent melee 0 becomes 1, at 40% with Lucky Star\'s Lucky, vs def 0: 0.4. Discarding the bonus on a zero melee slot would give 0.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:0, hp:10, abilities: { luckyStar: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   luckyStarCreatedMeleeSkipsCompiledAuraWarlord: {
     desc: 'Melee a script write created does not open the compiled blocks, because their gate reads the permanent record and the script wrote the calculated one. Holy Bonus 3 is `if B.attack > 0` (Units.RecalculateUnits.pas:2530) and `B.attack` is still 0, so it adds nothing to melee — 1 atk at 30% → 0.300. Implementing the ungated script write by widening the melee predicate instead would open every compiled block in the same run and give 1+3 = 4 atk → 1.200. Holy Bonus still reaches Resistance (5+1+3 = 9) and Defense (0+1+3 = 4), which carry no such gate.',
@@ -629,20 +618,20 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.8, sdDmgToB: 0.693 },
   },
   luckyStarAuraResistanceWarlord: {
-    desc: 'Lucky Star aura (Warlord): +1 Resistance without Lucky. Poison 6 vs base res 5+1 = 6, CoM −1 poison penalty → effective 5, pFail 50%, E[dmg] = 3.0 (with Lucky as well it would be res 7 → 2.4)',
+    desc: 'Lucky Star (Warlord) on the defender: the aura\'s +1 Resistance and Lucky\'s +1. Poison 6 vs res 5 + 1 + 1 = 7, CoM -1 poison penalty, effective 6, pFail 40%: 2.4. B\'s counter is the aura\'s ungated `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));"), melee 0 becoming 1, at 40% with Lucky: 0.4. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { poison: 6 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { luckyStar: true } },
     // B's counterattack comes from the aura's `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is
     // ungated, so B's permanent melee 0 becomes 1, at the base 30% → 0.3.
-    expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 3.0, sdDmgToB: 1.225 },
+    expected: { dmgToA: 0.400, sdDmgToA: 0.490, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
   luckyStarAuraArmorWarlord: {
-    desc: 'Lucky Star aura (Warlord): defender gains +1 Armor. 3 atk at 100% hit vs base def 1+1 at 100% block → 1 dmg (without the aura bonus, 2). B\'s 0.3 counterattack is the ungated-melee-write rule: the aura\'s `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is ungated, so B\'s stated melee 0 becomes 1, at the base 30%',
+    desc: 'Lucky Star aura (Warlord): defender gains +1 Armor. 3 atk at 100% hit vs def 1 + 1 at 100% block: 1 dmg (without the aura bonus, 2). B\'s counter is the aura\'s ungated `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));"), B\'s stated melee 0 becoming 1, at 40% with Lucky Star\'s Lucky: 0.4. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:3, hitChance:70, hp:10 },
     b: { atk:0, def:1, toBlkMod:70, hp:10, abilities: { luckyStar: true } },
-    expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 1.0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.400, sdDmgToA: 0.490, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   luckyStarAuraRangedWarlord: {
     desc: 'Lucky Star aura (Warlord): the block\'s one attack-channel write is `SETSTAT(U,SRanged,0,…+1)` (UnitCalcPre.CAS!NOTGUARDIAN!+7 "SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+1));"), the conventional-ranged field. missile 2 → 3 at 100% hit vs def 0 → 3.000; without the enchantment, 2.000.',
@@ -662,11 +651,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.300, sdDmgToB: 0.458 },
   },
   luckyStarDoomGazeUnchangedWarlord: {
-    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Lucky Star block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.3 beside it is the block\'s ungated `SAttack` write, melee 0 becoming 1 at the base 30%. A write to it would give 6.000 + 0.3.',
+    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Lucky Star block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the block\'s ungated `SAttack` write, melee 0 becoming 1, at 40% with Lucky Star\'s Lucky. A write to it would give 6.000 + 0.4. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:0, hp:10, abilities: { luckyStar: true, doomGaze: 5 } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.400, sdDmgToB: 0.490 },
   },
   luckyStarAllyMeleeWarlord: {
     desc: 'An off-card unit of the side with Lucky Star (Warlord): the Lucky Star count over the units on the combat tile visits it as an alive unit of the owner (UnitCalcPre.CAS!NOTOURHERO!+2 "IF (GETENCHANTMENTFLAG(UOT,EncLuckyStar,0)>0) THEN { LUCKYSTAR=LUCKYSTAR+1; }"; CLAUDE.md, *Rulings*: a Warlord script\'s loop over the units on the combat tile), so the unit gains the aura\'s +1 melee and no Lucky. (1+1) atk at base 30% To-Hit vs def 0 → E[dmg] = 0.6 (without the ally, 0.3), as luckyStarAuraMeleeWarlord.',
@@ -746,7 +735,7 @@ definePresets({
   rebuildMechanicalTooLateForArtificerWarlord: {
     desc: 'Exclusion the engine makes, by rank: Rebuild writes Mechanical (`SCustomAttribute` 1) permanently at OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);" when the spell is cast, but the Artificer retort reads that same permanent flag at CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {", which runs once when the city builds the unit — and Rebuild is cast on a unit that already exists, so the retort never sees it. atk 1 + Rebuild(+2) = 3, 100% hit vs 0 def → 3 dmg; the retort\'s +1 melee and its Magic Weapons grant both stay away (they would give 4). Later readers do see the write: `mechanicalExpertRebuildMakesMechanicalWarlord` is the same unit taking Mechanical Expert\'s +20% To Hit from region d. The engine displays the retort\'s ability lines on a Rebuilt unit anyway — DisAbil.CAS!NOLOGISTIC!+3 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {" and DisAbil.CAS!NOLOGISTIC!+9 "%OR ( (RETORT(W,Artificer)) %AND (GetStat(U,SCustomAttribute,1)=1) )" recompute them from the base record every draw — which is display and AI only.',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { rebuild: true, artificer: true } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { rebuild: true, artificer: true, creationCity: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {

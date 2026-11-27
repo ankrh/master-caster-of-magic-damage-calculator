@@ -601,28 +601,28 @@ definePresets({
     expected: { dmgToA: 0.803, sdDmgToA: 1.206, dmgToB: 0.700, sdDmgToB: 0.458 },
   },
   wallOfFireWarlordStrength: {
-    desc: 'Wall of Fire Warlord: single figure str 12 @ 60% vs 0 def → mean 7.2 dmg to A',
+    desc: 'Wall of Fire Warlord: single figure str 12 @ 60% vs 0 def, mean 7.2 to A, plus the counter of the defender, whose melee 0 Wall of Fire raises to 1 (UnitCalcPre.CAS!NOWALLOFFIRE!), at 30%: 7.5. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, def:0, hp:20 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 7.200, sdDmgToA: 1.697, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 7.500, sdDmgToA: 1.758, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   wallOfFireWarlordSingleFigure: {
-    desc: 'Wall of Fire Warlord strikes ONE figure: 4 figs hp20 — str 12 @ 60% on a single fig → 7.2 to A (not 4×). Melee 4×1 to B.',
+    desc: 'Wall of Fire Warlord strikes ONE figure: 4 figs hp20, str 12 @ 60% on a single figure, 7.2 (not 4x), plus the counter of the defender, whose melee 0 Wall of Fire raises to 1 (UnitCalcPre.CAS!NOWALLOFFIRE!), at 30%: 7.5 to A. Melee 4x1 to B. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { figs:4, atk:1, hitChance:70, def:0, hp:20 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 7.200, sdDmgToA: 1.697, dmgToB: 4.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 7.500, sdDmgToA: 1.758, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  wallOfFireWarlordFireLineNoBoost: {
-    desc: 'Split: fire-line global alone does NOT grant the garrison boost. B has no boost → counter stays 5; WoF fire 7.2 + counter 5 = 12.2 to A (13.2 if the fire line still boosted)',
+  wallOfFireWarlordDefenderBoostWarlord: {
+    desc: 'Wall of Fire also boosts the city\'s defender: a unit of the city\'s defending side that is not base-Fantastic gains +1 melee and magic weapons (UnitCalcPre.CAS\'s city-defender block, ending at UnitCalcPre.CAS!NOWALLOFFIRE!), so B\'s counter is melee 6 at 100%: the fire\'s 7.2 plus 6 is 13.2 to A. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, def:0, hp:100 },
     b: { cityPosition: 'wall', atk:5, hitChance:70, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 12.200, sdDmgToA: 1.697, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 13.200, sdDmgToA: 1.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   // --- Magic Immunity vs Breath (version difference) ---
   magicImmunityFireBreathMoM: {
@@ -1071,16 +1071,12 @@ definePresets({
         'Keep, and the absence is the rule under test: the request is refused at `GetReviveTargets`, so ablating it leaves the same 11.000. Undead and Exorcise are the live halves; without Undead, Raise Dead is admitted, the penalty goes and Resistance 3 fails 70% of the time, 8.000.',
     },
   },
-  raiseDeadOverridesUndeadWarlord: {
-    desc: 'The Warlord card of raiseDeadRefusedOnUndeadCoM2, where the CoM2 port refuses Raise Dead on the Undead unit at `GetReviveTargets` for 11.000; this row\'s claim is re-derived when Warlord is ported. Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set, and this row is its witness for the conversion.',
+  raiseDeadRefusedOnUndeadWarlord: {
+    desc: 'The Warlord card of raiseDeadRefusedOnUndeadCoM2: `GetReviveTargets` lists a Raise Dead target only where the calculated `Fantastic` is 0 ($005BF255..$005BF2BB, F856.1.evidence.md), and the Undead marker\'s stage has made the unit Fantastic, so Raise Dead is refused. The unit stays Undead, and Exorcise -4 takes the created-undead -3: Resistance 7 - 4 - 3 = 0, which no roll passes, so one 10-HP figure is banished as irrecoverable damage, plus the 1 physical hit at 100% against Defense 0: 11.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.583, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
-    vacuity: {
-      'b.ability.undead':
-        'Keep, and the absence is the rule under test: Raise Dead makes the unit unaligned fantastic, overriding Undead, so Exorcise loses the created-undead -3 and the Undead status contributes nothing. Both other features are live - exorcise at delta 7 and raiseDead at delta 3, the latter being the 11.0 the same card reaches without the override.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   raiseDeadHealedToDamageTakenCoM: {
     desc: "A Raise Dead unit (CoM 1) at Damage Taken 0 has its figures back. Raise Dead returns a 4-figure unit with Max_Figures / 2 = 2 figures and front damage 0 (com1:0xAB22E..0xAB2D3), holding 10 of its 20 hit points as damage; the card's Damage Taken is the unit's damage at the click (CLAUDE.md, *Rulings*), so the 10 are healed by Battle_Unit_Heal with temp_hits 0, which restores a figure for each 5 hits the front damage goes below 0 (com1:0x7FE00..0x7FE50; F839.com1-returned-healing.evidence.md). Four figures of melee 1 at 100% against Defense 0 deal 4.000, against 2.000 for the two figures the return leaves. The record keeps the regular damage the unit died of less the heal: 20 - 10 = 10 (com1:0x7FD4D). The attack instrument (tools/attack_compare.js), whose oracle heals through the game's own Battle_Unit_Heal, agrees (enumerated), records included.",
@@ -1933,13 +1929,6 @@ definePresets({
     version: V_WARLORD,
     a: { atk:5, hitChance:70, hp:10, abilities: { fieryFury: true, apotheosis: true } },
     b: { atk:5, hitChance:70, def:0, hp:8 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
-  },
-  fieryFuryUsesBaseFantasticForFirstStrikeWarlord: {
-    desc: 'Fiery Fury branches on `IF (BASEFANTASTIC(U))` (UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"), and a Combat Summoned unit is base-Fantastic: `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so the flag is set by template rank. So this unit takes the THEN arm — First Strike and the Chaos realm — and not the ELSE arm\'s Flame Blade. Only First Strike suppresses the counter; a unit that dies in the exchange still counters otherwise, which is the rule fieryFuryApotheosisTakesBaseFantasticArmWarlord states from the other side. So the arm is carried by dmgToA: with First Strike, melee 5 kills B\'s 5 HP before it can answer, for 0. Taking the ELSE arm instead would give the regular-unit package\'s +3 for 8, capped at B\'s 5 HP — the same dmgToB — but no First Strike, so B would still counter for 5. B holds 5 HP rather than 8 so that dmgToA carries the First Strike half of the arm rather than dmgToB merely carrying the +3 half.',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10, abilities: { fieryFury: true, combatSummoned: true } },
-    b: { atk:5, hitChance:70, def:0, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000, regDmgToB: 10.000, sdRegDmgToB: 0.000 },
   },
 });

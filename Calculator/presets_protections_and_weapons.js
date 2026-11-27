@@ -573,11 +573,11 @@ definePresets({
   // Warlord's Hierophany, which clears the calculated byte later and leaves the permanent one,
   // lets a number see whether the cast was admitted.
   resistMagicRefusedByInnateMagicImmunityWarlord: {
-    desc: 'Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (its `UnitCalc.CAS` block), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
+    desc: 'Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (its `UnitCalc.CAS` block), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Defense 1 blocks the one melee die at 100%, so the total is the stoning alone: 0.8 * 10 = 8.000, sd 4.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true, hierophany: true, magicImmunity: true, enchantment_magicImmunity: false } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   resistMagicNotPoisonCoM2: {
     desc: 'The realm gate on the modern consumer, which is a different step from the DOS one that resistMagicNotPoison pins: `if (realm <> 0) and Units[i].EnchantmentFlags[EncResistMagic]` (Combat.ResolutionHelpers.pas:128) refuses the realm-less Poison roll, so the +5 never lands. Poison reads the realm-less resistance 5, the CoM family takes its -1 (poisonFailProb, combat_special_attacks.js), effectiveRes 4 → each of the 4 poison rolls fails 60% → Binomial(4,0.6): E=2.400, sd=sqrt(4*0.6*0.4)=0.980. This is 2.400 rather than the MoM value 2.000 because of that -1, not because of anything Resist Magic does. Drop the realm term and res 5+5=10 → effectiveRes 9 → 10% → 0.400.',
@@ -1736,7 +1736,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. Fiery Fury\'s regular package grants EncMagic, so `modernAttackIsMagic` is true (combat_special_attacks.js), `wi` is false (combat_effects.js) and no Weapon Immunity bonus is ever added - the melee 4 + 3 lands whole. Remove that grant and Warlord\'s +10 Weapon Immunity Defence bonus (`effectiveDefense:weaponImmunity`, combat_effects.js) meets a 7-strength attack against Defence 0, the same pairing rustStripsMagicWeaponWarlord asserts at 0.000. Fiery Fury is the live candidate.',
+        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. Fiery Fury\'s package makes the attack magic, so no Weapon Immunity bonus is added and the melee 4 + 3 lands whole; without it, Weapon Immunity\'s +10 Defence meets the 7-strength attack. Fiery Fury is the live candidate.',
     },
   },
 
@@ -2004,12 +2004,12 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
-  ccDefenseAfterSpiritLinkFantasticWarlord: {
-    desc: 'Order (Warlord): the Spirit Link request precedes Chaos Channels, and its OLSpell arm clears the permanent Fantastic that spell 93\'s `SPTMustBeNormal` reads, so the Fantastic Nature defender is admitted, gains +3 Defense and stops all 3 = 0. ccDefenseRefusedFantasticWarlord differs only in Spirit Link and measures 3.',
+  ccDefenseBeforeSpiritLinkRefusedWarlord: {
+    desc: 'Order (Warlord): the Chaos Channels outcomes are the first conversion and Spirit Link a later one (CLAUDE.md, Rulings), so spell 93\'s `SPTMustBeNormal` reads the permanent Fantastic before Spirit Link clears it, and CC Defense is refused on the Fantastic Nature defender: Defense stays 0 and it takes 3. ccDefenseRefusedFantasticWarlord is the same card without Spirit Link. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:3, hitChance:70, hp:10 },
     b: { identity: { baseFantastic: true, baseRace: 'Nature' }, def:0, toBlkMod:70, hp:10, abilities: { spiritLink: true, ccDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccDefenseRefusedFantasticWarlord: {
     desc: 'Spell 93 refuses a permanently Fantastic target on Warlord too (same `Caster.exe`, F346 $0053DD65): Defense stays 0 and the defender takes 3.',

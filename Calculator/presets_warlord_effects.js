@@ -489,7 +489,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the `bloodSucker` ability, whose terms are its key and its label \'Blood Sucker\' (tools/preset_vacuity_sweep.js; abilities.js); both tokenise to \'blood sucker\', while the preset key tokenises to \'bloodsucker basic melee warlord\', where the ability is one unsplittable token, so `containsRun` cannot match it (tools/preset_vacuity_sweep.js). The candidate itself is live: the block adds its 2 to any outcome whose damage is above zero (combat_fear_and_touch.js).',
+        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the `bloodSucker` ability, whose terms are its key and its label \'Blood Sucker\' (tools/preset_vacuity_sweep.js; abilities.js); both tokenise to \'blood sucker\', while the preset key tokenises to \'bloodsucker basic melee warlord\', where the ability is one unsplittable token, so `containsRun` cannot match it (tools/preset_vacuity_sweep.js). The candidate itself is live: Blood Sucker adds its damage to any result above zero ($005B3216..$005B3295; native/caster/frontier_steps.c).',
     },
   },
   bloodsuckerMultiFigCapWarlord: {
@@ -500,7 +500,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker multi fig cap warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the once-per-call rule: the block maps over the finished outcome list of a single ApplyAttack (combat_fear_and_touch.js), so four attacking figures still add 2 once rather than 4x2. bloodsuckerBasicMeleeWarlord is the one-figure control at the same 2, differing in a.figs, a.atk and a.hp.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker multi fig cap warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the once-per-call rule: Blood Sucker reads the finished result of one `ApplyAttack` ($005B3216..$005B3295), so four attacking figures still add 2 once rather than 4x2. bloodsuckerBasicMeleeWarlord is the one-figure control at the same 2, differing in a.figs, a.atk and a.hp.',
     },
   },
   bloodsuckerArmorBlocksAllNoTriggerWarlord: {
@@ -511,7 +511,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the trigger guard `if (outcome.damage <= 0) return outcome;` (the Bloodsucker block of `convolveTouchAttacks`, combat_fear_and_touch.js) is the assertion itself, so with the armor blocking every point the one feature the fixture adds cannot move the zero.',
+        'Inert by construction: Blood Sucker fires only on a result above zero ($005B3216..$005B3295), which is the assertion itself, so with the armor blocking every point the one feature the fixture adds cannot move the zero.',
       'name-binds-nothing':
         'Keep, and the absence is the rule under test. A tokenisation artefact as well: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker armor blocks all no trigger warlord\', where the ability is one unsplittable token (tools/preset_vacuity_sweep.js). bloodsuckerBasicMeleeWarlord is the positive arm at 7.000; it differs in a.atk, b.def and b.hp.',
     },
@@ -524,7 +524,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker thrown melee double trigger warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the per-phase multiplicity: the Thrown phase and the melee phase each pass the flag into their own touch call (buildThrownPhase and buildMeleePhase, combat_phases.js), so the 2 is added twice.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker thrown melee double trigger warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the per-phase multiplicity: the thrown and the melee attack are each their own `ApplyAttack`, so the 2 is added twice.',
     },
   },
   bloodsuckerHasteDoublesWarlord: {
@@ -543,7 +543,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker ranged warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the ranged channel: the ranged touch spec carries the flag (combat.js), so the 2 lands on a missile shot as well as in melee.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker ranged warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the ranged channel: the ranged `ApplyAttack` reads the flag too, so the 2 lands on a missile shot as well as in melee.',
     },
   },
   bloodsuckerCapAtRemHPWarlord: {
@@ -554,7 +554,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000, regDmgToB: 7.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker cap at rem hp warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins where the clamp is: the block adds its damage as `outcome.damage + bloodsucker.damage`, so 5 + 2 is 7 inside the phase, clipped when the phase publishes it to the target\'s remaining 6.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker cap at rem hp warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins where the clamp is: Blood Sucker adds its damage to the result uncapped ($005B3271), so 5 + 2 is 7 inside the phase, clipped when the phase publishes it to the target\'s remaining 6.',
     },
   },
   bloodsuckerCounterAttackWarlord: {
@@ -565,7 +565,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker counter attack warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the side: buildCounterPhase reads the defender\'s own flag (combat_phases.js), so the 2 rides B\'s counterattack for dmgToA 5.000 while A\'s melee, which carries no Blood Sucker, stays at dmgToB 1.000.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker counter attack warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the side: the counterattack\'s `ApplyAttack` reads the defender\'s own flag, so the 2 rides B\'s counterattack for dmgToA 5.000 while A\'s melee, which carries no Blood Sucker, stays at dmgToB 1.000.',
     },
   },
 
@@ -575,7 +575,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:5, hitChance:70, hp:10, abilities: { vampirism: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000, undDmgToB: 5.000, sdUndDmgToB: 0.000 },
   },
   vampirismGrantsUndeadImmunityWarlord: {
     desc: 'Vampirism makes defender undead → Life Steal immune. Atk 1 (100% blocked by def 1) + attacker Life Steal -3 vs res 5 → 0 (immune). Without undead it would be 3.6.',
@@ -590,14 +590,14 @@ definePresets({
     a: { atk:1, hitChance:70, hp:10, abilities: { vampirism: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     darkness: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000, undDmgToB: 2.000, sdUndDmgToB: 0.000 },
   },
   vampirismThrownToMeleeTransferWarlord: {
     desc: 'Vampirism script transfer: thrown 5, melee 2 vs def 2 (100% hit/block). Melee becomes 2+trunc(5/2)=4 → 2 through +2 Blood Sucker = 4; thrown drops to 1 → 0. Total 4.0. Without transfer: thrown 5→3 +2 Blood Sucker = 5, melee 2→0 = 5.0.',
     version: V_WARLORD,
     a: { atk:2, modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitChance:70, hp:10, abilities: { vampirism: true } },
     b: { def:2, toBlkMod:70, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000, undDmgToB: 2.000, sdUndDmgToB: 0.000 },
   },
   vampirismRefusedOnFantasticWarlord: {
     desc: 'Vampirism is spells.ini [257], SpellTypeGroup=15, the normal-unit buff class, and the group-15 arm of the target ladder refuses a permanently Fantastic unit. The same 1 fig atk 5 at 100% hit vs def 0 as vampirismGrantsBloodSuckerWarlord, but Fantastic: the cast is refused, no Blood Sucker is granted, and the attack deals 5.0 rather than 7.0.',
@@ -911,13 +911,6 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
-  angelicGuardiansUsesBaseFantasticGateWarlord: {
-    desc: 'Angelic Guardians grants Exorcise only to a Life-race or non-base-Fantastic unit: `IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) )` (UnitCalc.CAS!NOANGELICGUARDIAN!). A Combat Summoned unit is base-Fantastic — `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so it is set by template rank — and its realm is not Life, so the engine withholds the grant and atk 1 is fully blocked for 0. This is the only fixture reaching that refusal through the engine\'s own permanent write rather than a stated unit-type token: angelicGuardiansFantasticChaosNotBuffedWarlord pins the same 0 from `unitType: \'fantastic_chaos\'`, and angelicGuardiansGrantsExorciseRegularWarlord pins 5.000 for the regular unit that does gain it.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { angelicGuardians: true, combatSummoned: true } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
   angelicGuardiansSpiritLinkedChaosWarlord: {
     desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. A post-chain rewrite reading the pre-cast Fantastic flag would give 0 here.',
     version: V_WARLORD,
@@ -1007,16 +1000,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.583 },
   },
 
-  soulFlayRefusedByApotheosisPermanentFantasticWarlord: {
-    desc: 'Soul Flay targets a "regular unit" (`Unit rosters/Warlord mod unit data/HELP.TXT:3824`), and targeting reads the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 on that permanent record. Negative claim, the absence being the rule under test: Elite melee 4 + 2 (Elite level bonus) doubled by Apotheosis is 8 at 100% hit vs def 0 -> 8.0, exactly what the same card without Soul Flay gives. Reading the training-time flag instead would apply the Recruit-rank penalty that the `B.level := 1` write of the same cast leaves, for 6.000.',
+  soulFlayAfterApotheosisWarlord: {
+    desc: 'Soul Flay after Apotheosis: the combat curse is admitted on the unit Apotheosis has made Fantastic, as the game\'s own admission admits it (tools/caster_records_compare.js agrees). Apotheosis\' cast leaves the unit at level 1, so no Elite bonus is added; the Soul Flay block (UnitCalcPre.CAS!NOSOULFLAY!) takes melee 4 to 3, and Apotheosis\' step of the recalculation raises it to 6: 6 dice at 100% vs def 0, 6.0. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:4, level:'elite', hitChance:70, hp:10, abilities: { apotheosis: true, soulFlay: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.soulFlay':
-        'Keep, and the absence is the rule under test: the curse has to be on the card for the exclusion to be what is measured. Soul Flay targets a regular unit and the permanent record is Fantastic, so the Soul Flay block (UnitCalcPre.CAS!NOSOULFLAY!) never runs and ablating the curse leaves the same 8.000. a.ability.apotheosis is the live half, doubling the Elite melee and taking the level back to Recruit; soulFlayMeleeScalesEliteWarlord is the same curse on a card without it and pins a moved number.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   soulFlayReachesSpiritLinkedFantasticWarlord: {
     desc: 'The positive direction of the same targeting read: the `SETSTAT(TU,AFantastic,1,0)` of Spirit Link clears the permanent flag ahead of the copy, so a base-Fantastic unit becomes a legal Soul Flay target. The same cast puts the level back to Recruit, so the multiplier is 1: melee 4 - 1 = 3 at 100% hit vs def 0 -> 3.0, against the 4.000 the same card without Soul Flay gives. Reading the training-time flag instead refused the curse for that same 4.000.',
@@ -1223,28 +1212,28 @@ definePresets({
   // FirewallEffect reads the attacker's calculated Teleporting and Merging
   // (`wallOfFireEligible`), and Hierophany's block clears both (ending at UnitCalc.CAS!NOEPIPHANY!).
   wallOfFireSkipsTeleportingWarlord: {
-    desc: 'A Teleporting attacker (Planewalking) crosses the Wall of Fire without being burned: melee 1 at 100% vs def 0 → 1 to B, 0 to A.',
+    desc: 'A Teleporting attacker (Planewalking) crosses the Wall of Fire without being burned: melee 1 at 100% vs def 0, 1 to B. The defender, not base-Fantastic, in the city with Wall of Fire gains +1 melee and magic weapons (UnitCalcPre.CAS\'s city-defender block, ending at UnitCalcPre.CAS!NOWALLOFFIRE!), so its counter of melee 1 at 30% gives A 0.3. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, def:0, hp:10, abilities: { planewalking: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   hierophanyStripsTeleportingWallOfFireWarlord: {
-    desc: 'Hierophany clears Teleporting (UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"), so the Planewalking attacker is burned as if it had none: the same 7.178 to A as an unenchanted attacker. With Teleporting standing it would take 0 (wallOfFireSkipsTeleportingWarlord).',
+    desc: 'Hierophany clears Teleporting (UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"), so the Planewalking attacker is burned as if it had none: 7.453 to A, the fire and the defender\'s counter of melee 1 (Wall of Fire\'s +1 for the city\'s defenders, ending at UnitCalcPre.CAS!NOWALLOFFIRE!), as hierophanyStripsMergingWallOfFireWarlord. With Teleporting standing it would take only the counter, 0.3 (wallOfFireSkipsTeleportingWarlord). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, def:0, hp:10, abilities: { planewalking: true, hierophany: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 7.178, sdDmgToA: 1.653, dmgToB: 0.917, sdDmgToB: 0.277 },
+    expected: { dmgToA: 7.453, sdDmgToA: 1.670, dmgToB: 0.917, sdDmgToB: 0.277, regDmgToA: 7.475, sdRegDmgToA: 1.711 },
   },
   hierophanyStripsMergingWallOfFireWarlord: {
-    desc: 'Hierophany clears Merging (UnitCalc.CAS!NOEPIPHANY!-8 "SETSTAT(U,AMerging,0,0)"), so a Merging attacker is burned as if it had none: 7.178 to A. With Merging standing it would take 0.',
+    desc: 'Hierophany clears Merging (UnitCalc.CAS!NOEPIPHANY!-8 "SETSTAT(U,AMerging,0,0)"), so a Merging attacker is burned as if it had none: 7.453 to A, the fire and the defender\'s counter of melee 1 (Wall of Fire\'s +1 for the city\'s defenders, ending at UnitCalcPre.CAS!NOWALLOFFIRE!). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, def:0, hp:10, abilities: { merging: true, hierophany: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 7.178, sdDmgToA: 1.653, dmgToB: 0.917, sdDmgToB: 0.277 },
+    expected: { dmgToA: 7.453, sdDmgToA: 1.670, dmgToB: 0.917, sdDmgToB: 0.277, regDmgToA: 7.475, sdRegDmgToA: 1.711 },
   },
   hierophanyStripsWeaponImmunityWarlord: {
     desc: 'Hierophany (Warlord) strips Weapon Immunity from the cursed unit: a normal melee attacker is no longer blocked. atk 8 (100% hit/block) vs def 0 → 8.0 (with Weapon Immunity intact, Warlord raises def to 10 → 0.0)',
@@ -1565,9 +1554,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   frozenColdImmuneFlierRefusedWarlord: {
-    desc: 'Warlord Frozen is refused on a Cold Immune unit (CLAUDE.md, *Rulings*: no freeze reaches it, `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`): the Doom Bat keeps its Flight, and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
+    desc: 'Warlord Frozen is refused on a Cold Immune unit (CLAUDE.md, *Rulings*: no freeze reaches it, `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`): the Doom Bat keeps its Flight, and the melee of the ground attacker, which has no thrown, breath or gaze attack, is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
     version: V_WARLORD,
-    aUnitName: 'Barbarian Spearmen',
+    aUnitName: 'High Men Spearmen',
     bUnitName: 'Doom Bat',
     b: { abilities: { frozen: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -1589,9 +1578,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   trappedFlierRefusedWarlord: {
-    desc: 'Warlord Trapped is refused on a flying unit: the trap skips it (`CombatEndTurn.CAS~"IF (GETSTAT(U,AFlying,0)>0) THEN { GOTO"`), so the Draconian Spearmen keep their Flight, and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
+    desc: 'Warlord Trapped is refused on a flying unit: the trap skips it (`CombatEndTurn.CAS~"IF (GETSTAT(U,AFlying,0)>0) THEN { GOTO"`), so the Draconian Spearmen keep their Flight, and the melee of the ground attacker, which has no thrown, breath or gaze attack, is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
     version: V_WARLORD,
-    aUnitName: 'Barbarian Spearmen',
+    aUnitName: 'High Men Spearmen',
     bUnitName: 'Draconian Spearmen',
     b: { abilities: { trapped: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -1610,12 +1599,12 @@ definePresets({
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10 },
     b: { def:1, toBlkMod:70, hp:20, abilities: { buried: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 0.100, sdIrrDmgToB: 0.300 },
   },
   buriedFlierRefusedWarlord: {
-    desc: 'Warlord Buried is refused on a flying unit: Cracks Call\'s script skips it (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`), so the Draconian Spearmen keep their Flight, and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
+    desc: 'Warlord Buried is refused on a flying unit: Cracks Call\'s script skips it (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`), so the Draconian Spearmen keep their Flight, and the melee of the ground attacker, which has no thrown, breath or gaze attack, is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
     version: V_WARLORD,
-    aUnitName: 'Barbarian Spearmen',
+    aUnitName: 'High Men Spearmen',
     bUnitName: 'Draconian Spearmen',
     b: { abilities: { buried: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -1652,7 +1641,7 @@ definePresets({
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'High Men Engineers',
     b: { cityPosition: 'wall', abilities: { buried: true } },
-    expected: { dmgToA: 0.844, sdDmgToA: 0.815, dmgToB: 5.573, sdDmgToB: 1.699 },
+    expected: { dmgToA: 0.844, sdDmgToA: 0.815, dmgToB: 5.573, sdDmgToB: 1.699, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.684, sdIrrDmgToB: 1.904 },
   },
   buriedNoDefenseRefusedWarlord: {
     desc: 'Warlord Buried is refused on a unit of defense below 1: the other side\'s Black Prayer leaves the High Men Engineers defense 0, and `SpellCracksCall.CAS` buries only where `RANDOMA`, `RND(101)`, 0..100 (F929.evidence.md), falls below four times the unit\'s calculated defense (`SpellCracksCall.CAS~"BURIED=(4*(GETSTAT(U,SDEFENSE,ACURR)));"`, `SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), which no face does. Their damage stays regular: 7.654 to B, none to A (buriedDefenseOneIrrecoverableWarlord is the same card without Black Prayer). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated), records included.',
@@ -1660,7 +1649,7 @@ definePresets({
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'High Men Engineers',
     b: { abilities: { blackPrayer: true, buried: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.654, sdDmgToB: 0.833 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.654, sdDmgToB: 0.833, regDmgToB: 9.596, sdRegDmgToB: 2.397 },
   },
   buriedDefenseOneIrrecoverableWarlord: {
     summary: 'Damage to a buried unit is irrecoverable.',
@@ -1669,7 +1658,7 @@ definePresets({
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'High Men Engineers',
     b: { abilities: { buried: true } },
-    expected: { dmgToA: 0.772, sdDmgToA: 0.785, dmgToB: 6.723, sdDmgToB: 1.464 },
+    expected: { dmgToA: 0.772, sdDmgToA: 0.785, dmgToB: 6.723, sdDmgToB: 1.464, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.243, sdIrrDmgToB: 2.129 },
   },
   lordProtectorOverlandDefenderWarlord: {
     desc: 'Warlord Guardian\'s Lord Protector bonus needs the unit\'s owner to be other than `OVERLANDACTIVEPLAYER`, the strategic attacker (`UnitCalcPre.CAS~"IF (Retort(W,Guardian)=0) THEN { GOTO"` onward; CLAUDE.md, *Rulings*: the combat is fought in the strategic attacker\'s overland turn). The Overland defender control makes card A\'s side the strategic defender, so A\'s Barbarian unit, of its wizard\'s home race and with no city, gains +10 To Hit: melee 1 at 40% deals 0.400. lordProtectorStrategicAttackerWarlord is the same card with A\'s side the strategic attacker.',
@@ -1697,21 +1686,21 @@ definePresets({
     bUnitName: 'Orc Spearmen',
     b: { cityPosition: 'wall' },
     wallOfFire: true,
-    expected: { dmgToA: 3.938, sdDmgToA: 1.335, dmgToB: 2.326, sdDmgToB: 1.366 },
+    expected: { dmgToA: 3.938, sdDmgToA: 1.335, dmgToB: 2.326, sdDmgToB: 1.366, regDmgToA: 4.003, sdRegDmgToA: 1.466, regDmgToB: 2.326, sdRegDmgToB: 1.367 },
   },
   createUndeadRosterGhoulsWarlord: {
     desc: 'Warlord Create Undead routes the attack\'s whole damage to undeath as the compiled `ApplyAttack` does ($005B316A..$005B320C, Combat.ApplyAttack.pas); no Warlord script runs inside the attack, only at the closing `RecalculateUnits`. Ghouls against Orc Spearmen: 1.960 to A, 4.092 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated), records included.',
     version: V_WARLORD,
     aUnitName: 'Ghouls',
     bUnitName: 'Orc Spearmen',
-    expected: { dmgToA: 1.960, sdDmgToA: 1.397, dmgToB: 4.092, sdDmgToB: 1.594 },
+    expected: { dmgToA: 1.960, sdDmgToA: 1.397, dmgToB: 4.092, sdDmgToB: 1.594, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 4.101, sdUndDmgToB: 1.619 },
   },
   exorciseUndeadRosterAngelWarlord: {
     desc: 'Warlord Exorcise against an Undead unit: the compiled extra -3 on `EncUndead` ($005B2A85, Combat.ApplyAttack.pas), which no Warlord script overwrites. An Angel against Zombies: 1.871 to A, 9.424 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (sampled), records included.',
     version: V_WARLORD,
     aUnitName: 'Angel',
     bUnitName: 'Zombies',
-    expected: { dmgToA: 1.871, sdDmgToA: 1.710, dmgToB: 9.424, sdDmgToB: 2.316 },
+    expected: { dmgToA: 1.871, sdDmgToA: 1.710, dmgToB: 9.424, sdDmgToB: 2.316, regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 1.871, sdUndDmgToA: 1.710, regDmgToB: 7.024, sdRegDmgToB: 1.981, irrDmgToB: 2.400, sdIrrDmgToB: 1.200 },
   },
   rangedDistanceTwoRosterWarlord: {
     desc: 'A Warlord ranged click at distance 2: Longbowmen against Orc Spearmen, no counterattack: 0 to A, 4.714 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated).',
@@ -1719,6 +1708,24 @@ definePresets({
     aUnitName: 'Longbowmen',
     bUnitName: 'Orc Spearmen',
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.714, sdDmgToB: 1.659 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.714, sdDmgToB: 1.659, regDmgToB: 4.743, sdRegDmgToB: 1.729 },
+  },
+  obsolescenceXenoveterinaryArmorcladFantasticWarlord: {
+    desc: 'Obsolescence Rearmament\'s pass (OverlandEndTurn.CAS!NOPNEUMA! to OverlandEndTurn.CAS!NOXENOVET!) gives a base-Fantastic unit whose owner has researched Xenoveterinary and Armorclad the Armorclad enchantment and +6 base Defense: melee 10 at 100% vs Defense 6 at 100% block, 4. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:10, hitChance:70, hp:10 },
+    b: { identity: { baseFantastic: true, baseRace: 'Nature' }, def:0, toBlkMod:70, hp:20,
+      abilities: { obsolescenceRearmament: true, xenoveterinary: true, armorcladReform: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  obsolescenceBeamWeaponsMechanicalWarlord: {
+    desc: 'Obsolescence Rearmament\'s pass on a mechanical unit: Heat Power Engine gives it a Power Engine (before OverlandEndTurn.CAS!NOTENGINEADDED!), and Energy Beam Weapons then makes its ranged attack, which has ammunition, type 40 with half again its strength and Doom (OverlandEndTurn.CAS!NOANTIGRAVITY! to OverlandEndTurn.CAS!NOBEAMCANNON!): missile 4 becomes 6, and Doom deals `DoomDamagePercentage` 50% of it ($005B2E83..$005B2EAF), 3, whatever B\'s Defense 5. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { figs:1, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:10,
+      abilities: { customAttribute: 'mechanical', obsolescenceRearmament: true, heatPowerEngine: true,
+        energyBeamWeapons: true } },
+    b: { def:5, toBlkMod:70, hp:20 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 });

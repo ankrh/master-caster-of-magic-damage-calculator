@@ -35,7 +35,7 @@ const TEST_TREE = [
       { name: 'Elemental Armor / Resist Elements', keys: ['elementalCastmom131Resist', 'elementalCastmom131Armor', 'elementalCastmom131Both', 'elementalCastcp160Resist', 'elementalCastcp160Armor', 'elementalCastcp160Both', 'elementalCastcom1Resist', 'elementalCastcom1Armor', 'elementalCastcom1Both', 'elementalCastcom2Resist', 'elementalCastcom2Armor', 'elementalCastcom2Both', 'elementalCastwarlordResist', 'elementalCastwarlordArmor', 'elementalCastwarlordBoth', 'elementalPairDefenseMoM', 'elementalPairResistanceMoM', 'elementalPairDefenseCP', 'elementalPairResistanceCP', 'elementalPairDefenseCoM1', 'elementalPairResistanceCoM1', 'elemArmorMagicCRanged', 'elemArmorMagicNRanged', 'elemArmorNotVsMagicS', 'elemArmorNotMelee', 'elemArmorFireBreath', 'elemArmorLightningBreath', 'resistElementsMagicC', 'resistElementsNotVsMagicSMoM', 'resistElementsFireBreathMoM', 'elemArmorNotCumulative', 'elemArmorImmolationCoM', 'resistElementsWallOfFireCoM'] },
       { name: 'Eldritch Weapon', keys: ['eldritchWeaponMelee', 'eldritchWeaponRangedMissile', 'eldritchWeaponWeaponUpgrade', 'eldritchWeaponRangedBypassesWI'] },
       { name: 'Eternal Night', keys: ['eternalNightGlobalMoM131', 'eternalNightBesideDarknessMoM131', 'eternalNightHeavenlyLightMoM131'] },
-      { name: 'Fiery Fury', keys: ['fieryFuryMeleeWarlord', 'fieryFuryMissileWarlord', 'fieryFuryBoulderWarlord', 'fieryFuryThrownWarlord', 'fieryFuryNoBreathBonusWarlord', 'fieryFuryFantasticNoStatBonus', 'fieryFuryFantasticFirstStrike', 'fieryFuryFantasticFirstStrikeStrippedByTemporalTwistWarlord', 'fieryFuryUsesBaseFantasticForFirstStrikeWarlord', 'fieryFuryApotheosisTakesBaseFantasticArmWarlord', 'fieryFuryFantasticChaosConversion', 'fieryFuryUndeadNoChaosConversion', 'fieryFurySanctifyNoChaosConversionWarlord', 'fieryFuryWeaponImmunityBypass'] },
+      { name: 'Fiery Fury', keys: ['fieryFuryMeleeWarlord', 'fieryFuryMissileWarlord', 'fieryFuryBoulderWarlord', 'fieryFuryThrownWarlord', 'fieryFuryNoBreathBonusWarlord', 'fieryFuryFantasticNoStatBonus', 'fieryFuryFantasticFirstStrike', 'fieryFuryFantasticFirstStrikeStrippedByTemporalTwistWarlord', 'fieryFuryApotheosisTakesBaseFantasticArmWarlord', 'fieryFuryFantasticChaosConversion', 'fieryFuryUndeadNoChaosConversion', 'fieryFurySanctifyNoChaosConversionWarlord', 'fieryFuryWeaponImmunityBypass'] },
       { name: 'Fire Immunity', keys: ['fireImmunityFireBreath', 'fireImmunityNotMelee', 'fireImmunityNotThrown', 'fireImmunityNotMissile', 'fireImmunityAfterArmorPiercing', 'fireImmunityIllusionOverrides'] },
       { name: 'First Strike', keys: ['firstStrikeKillsBeforeCounter', 'firstStrikeCountIgnoresFrontFigureMoM131', 'negateFirstStrike', 'firstStrikeMultiFig', 'firstStrikeNoKillUnchanged', 'firstStrikeIgnoredOnRanged'] },
       { name: 'Flight', keys: ['flightCastDefenderMoM131', 'flightCastAttackerReachesFlierMoM131', 'flightCastWallOfFireMoM131', 'flightCastWaterCombatMoM131'] },
@@ -116,7 +116,7 @@ const TEST_TREE = [
     subs: [
       {
         name: 'Angelic Guardians',
-        keys: ['angelicGuardiansGrantsExorciseRegularWarlord', 'angelicGuardiansLifeTierWarlord', 'angelicGuardiansLifeHeroTierWarlord', 'angelicGuardiansImprovesExistingExorciseWarlord', 'angelicGuardiansFantasticChaosNotBuffedWarlord', 'angelicGuardiansImprovesExistingExorciseOnChaosWarlord', 'angelicGuardiansUsesBaseFantasticGateWarlord', 'angelicGuardiansSpiritLinkedChaosWarlord'],
+        keys: ['angelicGuardiansGrantsExorciseRegularWarlord', 'angelicGuardiansLifeTierWarlord', 'angelicGuardiansLifeHeroTierWarlord', 'angelicGuardiansImprovesExistingExorciseWarlord', 'angelicGuardiansFantasticChaosNotBuffedWarlord', 'angelicGuardiansImprovesExistingExorciseOnChaosWarlord', 'angelicGuardiansSpiritLinkedChaosWarlord'],
       },
       {
         name: 'Animate Dead',
@@ -188,7 +188,7 @@ const TEST_TREE = [
       },
       {
         name: 'Chaos Channels (modern cast)',
-        keys: ['ccFireBreathRefusedOnFireBreatherCoM2', 'ccFireBreathRefusedOnFireBreatherWarlord', 'ccFireBreathRefusedOnRangedCoM2', 'ccFlightRefusedOnFlyerWarlord', 'ccDefenseRefusedFantasticCoM2', 'ccDefenseAdmittedNormalCoM2', 'ccDefenseBeforeFireBreathCoM2', 'ccDefenseAfterSpiritLinkFantasticWarlord', 'ccDefenseRefusedFantasticWarlord'],
+        keys: ['ccFireBreathRefusedOnFireBreatherCoM2', 'ccFireBreathRefusedOnFireBreatherWarlord', 'ccFireBreathRefusedOnRangedCoM2', 'ccFlightRefusedOnFlyerWarlord', 'ccDefenseRefusedFantasticCoM2', 'ccDefenseAdmittedNormalCoM2', 'ccDefenseBeforeFireBreathCoM2', 'ccDefenseBeforeSpiritLinkRefusedWarlord', 'ccDefenseRefusedFantasticWarlord'],
       },
       {
         name: 'Chaos Surge',
@@ -343,6 +343,10 @@ const TEST_TREE = [
         keys: ['warlordPrayerStackAtk', 'warlordPrayerStackDef', 'warlordPrayerStackRes', 'warlordPrayerStackToHitNoStack', 'warlordPrayerStackToBlockNoStack', 'com2PrayerHpSupersedes'],
       },
       {
+        name: 'Obsolescence Rearmament',
+        keys: ['obsolescenceXenoveterinaryArmorcladFantasticWarlord', 'obsolescenceBeamWeaponsMechanicalWarlord'],
+      },
+      {
         name: 'Psycho Force',
         keys: ['psychoForceWarlord'],
       },
@@ -384,7 +388,7 @@ const TEST_TREE = [
       },
       {
         name: 'Rust (Warlord)',
-        keys: ['rustMeleePenaltyWarlord', 'rustPhysicalRangedPenaltyWarlord', 'rustBoulderRangedPenaltyWarlord', 'rustStripsMagicWeaponWarlord', 'rustEliminatesThrownWarlord', 'rustEliminatesLargeShieldWarlord', 'rustFantasticUnaffectedWarlord', 'rustAppliesToSpiritLinkedFantasticWarlord', 'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord', 'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord'],
+        keys: ['rustMeleePenaltyWarlord', 'rustPhysicalRangedPenaltyWarlord', 'rustBoulderRangedPenaltyWarlord', 'rustEliminatesThrownWarlord', 'rustEliminatesLargeShieldWarlord', 'rustFantasticUnaffectedWarlord', 'rustAppliesToSpiritLinkedFantasticWarlord', 'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord', 'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord'],
       },
       {
         name: 'Scoring options',
@@ -396,7 +400,7 @@ const TEST_TREE = [
       },
       {
         name: 'Soul Flay',
-        keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayRefusedByApotheosisPermanentFantasticWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
+        keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayAfterApotheosisWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
       },
       {
         name: 'Spell Ward',
@@ -456,7 +460,7 @@ const TEST_TREE = [
       },
       {
         name: 'Wall of Fire (Warlord)',
-        keys: ['wallOfFireWarlordSingleFigure', 'wallOfFireWarlordFireLineNoBoost', 'wallOfFireRosterSpillWarlord'],
+        keys: ['wallOfFireWarlordSingleFigure', 'wallOfFireWarlordDefenderBoostWarlord', 'wallOfFireRosterSpillWarlord'],
       },
       {
         name: 'Warp Creature',
@@ -506,7 +510,7 @@ const TEST_TREE = [
       { name: 'Lucky', keys: ['luckyEnemyMeleePenalty131', 'luckyEnemyPenaltyRemovedPatched'] },
       { name: 'Missile Immunity', keys: ['missileImmunityWIOverwrite131', 'missileImmunityWIOverwriteFixed'] },
       { name: 'Prayer', keys: ['prayerEnemyMeleePenalty131', 'prayerEnemyPenaltyRemovedPatched', 'prayerHpStackPairCoM2', 'prayerHpStackPairWarlord', 'prayerAndDefenderBlackPrayerCoM2'] },
-      { name: 'Raise Dead', keys: ['raiseDeadHealedToDamageTakenCoM', 'raiseDeadRefusedOnPermanentFantasticCoM', 'raiseDeadRefusedOnUndeadCoM2', 'raiseDeadOverridesUndeadWarlord'] },
+      { name: 'Raise Dead', keys: ['raiseDeadHealedToDamageTakenCoM', 'raiseDeadRefusedOnPermanentFantasticCoM', 'raiseDeadRefusedOnUndeadCoM2', 'raiseDeadRefusedOnUndeadWarlord'] },
       { name: 'Ranged Distance Penalty', keys: ['distPenaltyMoM3', 'distPenaltyCoM3', 'distPenaltyMoM12', 'distPenaltyCoM12', 'distPenaltyHeroMoM12', 'distPenaltyHeroCoM12', 'distPenaltyCoM6', 'distPenaltyCoM2_6', 'distPenaltyCoM16', 'distPenaltyCoM2_16', 'focusMagicRetypeSkipsDistancePenaltyCoM2', 'adjacentRangedClickStaysRangedCoM2', 'mom131Distance20Missile', 'mom131Distance21Missile', 'mom131Distance21Magic', 'mom131Distance22Refused', 'mom131Distance99Refused', 'rangedDistanceTwoRosterWarlord'] },
       { name: 'Supernatural', keys: ['supernaturalFloorBelowDefense80CoM2', 'supernaturalFloorWithheldAtDefense100CoM2'] },
       { name: 'Tactician', keys: ['tacticianHeroDefenseCoM2', 'tacticianHeroDefenseWarlord'] },

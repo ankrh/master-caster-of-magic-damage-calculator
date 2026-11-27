@@ -1232,7 +1232,7 @@ definePresets({
     version: V_COM2,
     a: { atk:3, hp:10 },
     b: { def:0, hp:10, identity: { baseFantastic: true }, abilities: { buried: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794, regDmgToB: 0, sdRegDmgToB: 0.000, irrDmgToB: 0.900, sdIrrDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 0.900, sdIrrDmgToB: 0.794 },
   },
   buriedAttackerRefusedCoM2: {
     summary: 'A buried attacker cannot attack.',
@@ -2107,34 +2107,33 @@ definePresets({
     },
   },
   psychoForceWarlord: {
-    desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × engine Level 6 / 2 = 21% (`GETSTAT(U,ALevel,0)` counts Recruit as 1); atk 5 at 61% → 3.05.',
+    desc: 'Psycho Converter derives Psycho Force: Elite current Res 4 + 2 = 6 × engine Level 4 / 2 = 12, so To Hit 30 + 12 = 42% (`GETSTAT(U,ALevel,0)` counts Recruit as 1); Elite melee 1 + 2 = 3 at 42% → 1.26. An Outlander wizard reaches no Champion.',
     version: V_WARLORD,
-    a: { atk:1, level:'elite', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true,
-      warlordRetort: true, crusade: true } },
+    a: { atk:1, level:'elite', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true } },
     b: { def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.050, sdDmgToB: 1.091 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.260, sdDmgToB: 0.855 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'psycho converter\' and the key says \'psycho force warlord\'. All three features are live: the reform pair at delta 1.05 and a.level=champion at delta 2.73, the level being half the derived To Hit formula.',
+        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'psycho converter\' and the key says \'psycho force warlord\'. All three features are live: the level is half the derived To Hit formula.',
     },
   },
   pneumaFieldWarlord: {
-    desc: 'Pneuma Reactor derives Pneuma Field at current Res 5: blocked physical attack plus Life Steal -2 deals 2.8 EV.',
+    desc: 'Pneuma Reactor derives Pneuma Field at current Res 5: the physical attack is blocked, and Life Steal -2 drains 2.8 on average, which heals A beyond its full HP as Extra Hits, so A\'s net HP loss is -2.8. The attack instrument (tools/caster_attack_compare.js) compares the records here, the game\'s Extra Hits change varying: they agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, res:5, hp:10, abilities: { outlanderWizard: true, pneumaReactor: true } },
     b: { def:1, toBlkMod:70, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 2.482, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 2.800, sdUndDmgToB: 2.482 },
+    expected: { dmgToA: -2.800, sdDmgToA: 2.482, dmgToB: 2.800, sdDmgToB: 2.482, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 2.800, sdHealToA: 2.482, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 2.800, sdUndDmgToB: 2.482 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'pneuma reactor\' and the key says \'pneuma field warlord\'. Both features are live at delta 2.8.',
     },
   },
   pneumaFieldStacksLifeStealWarlord: {
-    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). That record is `attackflags`, which the rider is published from.',
+    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). That record is `attackflags`, which the rider is published from. The drain heals A beyond its full HP as Extra Hits, so A\'s net HP loss is -3.6. The attack instrument (tools/caster_attack_compare.js) compares the records here, the game\'s Extra Hits change varying: they agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
     b: { def:1, toBlkMod:70, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
+    expected: { dmgToA: -3.600, sdDmgToA: 2.728, dmgToB: 3.600, sdDmgToB: 2.728, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 3.600, sdHealToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
   },
   radioSkipsApotheosisPermanentFantasticWarlord: {
     desc: 'Radio, Xenopsychology and Ballistics Training sit under the same `NOTSAPIENS` gate as Bombs&Grenades — `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") — and both terms read the permanent record, which Apotheosis writes at $0059A390. Negative claim, and the absence is the rule under test: melee 10 doubled by Apotheosis is 20 at the bare 30% To Hit, for 6.0. Reading the training-time flag instead granted Radio\'s +10% To Hit for 40% and 8.0; the sibling radioToHitWarlord without Apotheosis shows the +10% is otherwise live.',
@@ -2180,15 +2179,15 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
   },
   uphillBattleToHitWarlord: {
-    desc: 'Uphill Battle on an AI attacker: 90% base To-Hit + 10% = 100%; melee 10 vs no armor deals 10.0 (without the option: 9.0).',
+    desc: 'Uphill Battle in a combat player 0 fights: a unit owned by another player gains +10 To Hit, +10 To Block and +1 Resistance (UnitCalcPre.CAS\'s Uphill Battle block, ending at UnitCalcPre.CAS!NOTUPHILL!). Card A\'s side is player 0 and card B\'s player 1 (CLAUDE.md, Rulings), so A\'s melee 10 keeps its own 90% vs no armor: 9.0. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { figs:1, atk:10, hitChance:60, def:1, toBlkMod:70, hp:20 },
     b: { figs:1, atk:0, def:0, toBlkMod:70, hp:20 },
     uphillBattle: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
   },
   uphillBattleResistanceWarlord: {
-    desc: 'Uphill Battle on an AI defender: Resistance 12 + 1 makes Death Touch −3 ineffective (without the option: 10% kill chance, 1.0 expected damage).',
+    desc: 'Uphill Battle in a combat player 0 fights: card B\'s unit, owned by player 1, gains +1 Resistance (UnitCalcPre.CAS\'s Uphill Battle block, ending at UnitCalcPre.CAS!NOTUPHILL!): Resistance 12 + 1 makes Death Touch -3 ineffective (without the option: 10% kill chance, 1.0 expected damage). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { figs:1, atk:1, hitChance:70, def:1, toBlkMod:70, hp:20, abilities: { deathTouch: -3 } },
     b: { figs:1, atk:0, def:1, toBlkMod:70, res:12, hp:10 },

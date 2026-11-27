@@ -660,12 +660,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   levelThrownGateBaseRecordWarlord: {
-    desc: 'Explosive Reform writes `SETSTAT(U,SThrown,0,...)` (UnitCalcPre.CAS!NOMAGITEKENGINE!+11 "SETSTAT(U,SThrown,0,( GETSTAT(U,SThrown,0)+%I( 8 - (GETSTAT(U,SFigures,1)/2) ) );") — record selector 0, the calculated record — so `BaseUnits[i].thrown` is still zero when the normal arm reads it and the Thrown ladder adds nothing. One figure gives Thrown 7, and Champion melee is 5 + 4 = 9, for 16.0. Reading the calculated field instead would carry the Thrown to 9, for 18.0.',
+    desc: 'Explosive Reform writes `SETSTAT(U,SThrown,0,...)` (UnitCalcPre.CAS!NOMAGITEKENGINE!+11 "SETSTAT(U,SThrown,0,( GETSTAT(U,SThrown,0)+%I( 8 - (GETSTAT(U,SFigures,1)/2) ) );") — record selector 0, the calculated record — so `BaseUnits[i].thrown` is still zero when the normal arm reads it and the Thrown ladder adds nothing. One figure gives Thrown 7, and Elite melee is 5 + 2 = 7, for 14.0. An Outlander wizard reaches no Champion.',
     version: V_WARLORD,
     a: { figs:1, atk:5, level:'elite', hitChance:70, hp:10,
-      abilities: { outlanderWizard: true, explosive: true, warlordRetort: true, crusade: true } },
+      abilities: { outlanderWizard: true, explosive: true } },
     b: { atk:0, def:0, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 14.000, sdDmgToB: 0.000 },
   },
   levelThrownGateHeroCalculatedWarlord: {
     desc: 'The paired hero case: the hero arm tests the *calculated* Thrown field, so the same Explosive Reform grant does take the Champion Thrown step — Thrown 7 + 2 = 9 beside melee 9, for 18.0 where the normal arm gives 16.0. The +2 comes from the [Normal] ladder because the separate nine-step [Hero] progression is not modelled (F41); what this pair fixes is which record each arm reads.',
@@ -2271,10 +2271,10 @@ definePresets({
     expected: { dmgToA: 6.000, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   trueLightWarlordIllusionToHit: {
-    desc: 'True Light (Warlord): illusion attacker takes -10% To Hit (all units). Normal 4atk, illusion (def→0), 100%→90% to hit',
+    desc: 'True Light (Warlord): an Illusion attack loses 10 To Hit where the other card\'s True Light control is marked (CLAUDE.md, Rulings; UnitCalcPre.CAS!NOUPLIFTSPEECH! up to UnitCalcPre.CAS!NOTRUELIGHT!). B holds True Light; A\'s melee 4, Illusion (def to 0), at 100% - 10 = 90%: 3.6.',
     version: V_WARLORD,
-    a: { figs:1, atk:4, hitChance:70, res:5, hp:10, abilities: { ownTrueLight: true, illusion: true } },
-    b: { figs:1, atk:0, res:5, hp:10 },
+    a: { figs:1, atk:4, hitChance:70, res:5, hp:10, abilities: { illusion: true } },
+    b: { figs:1, atk:0, res:5, hp:10, abilities: { ownTrueLight: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 0.600 },
   },
   trueLightReadsRealmAtItsOwnBlockWarlord: {

@@ -23,8 +23,8 @@
 //     off the stated stores of a traced `native_click_plan` of the two cards' kept preparations;
 //   - wizard 0's and wizard 1's retorts and global enchantments are their own card's preparation's,
 //     every other wizard's card A's;
-//   - `GD.Maxwizards` and each `GD.Events[k].startturn` are the preparations', which state them
-//     alike (native/caster/translate.c);
+//   - `GD.Maxwizards`, each `GD.Events[k].startturn` and each game option `GD.options[k]` are the
+//     preparations', which state them alike (native/caster/translate.c);
 //   - the combat's attacker and defender players are card A's preparation's (`nonlaircombat`,
 //     native/caster/prepare.c);
 //   - the combat square's `NodeAuraOn`, the preparations', which state it alike
@@ -288,6 +288,10 @@ function specOf(context, state, prepared, ranged, squared = true) {
     const event = /^Events_(\d+)_startturn$/.exec(key);
     if (event && same(key, [value, sb.GD[key]])) game[`Events[${event[1]}].startturn`] = value;
   }
+  // `GD.options[1..100]`, which `SCORINGOPTION(k)` reads: the port's array is 0-based.
+  sa.GD.options.forEach((value, i) => {
+    if (same(`GD.options[${i + 1}]`, [value, sb.GD.options[i]])) game[`options[${i + 1}]`] = 1;
+  });
   const squares = squared ? clickSquares(context, prepared, state.globals) : null;
   // The port's fields the click record states that the game's selection reads (preClick).
   const preClick = [sa.BaseUnits[0], sb.BaseUnits[1]].map(record => Object.fromEntries(
