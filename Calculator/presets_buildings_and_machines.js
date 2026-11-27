@@ -180,12 +180,23 @@ definePresets({
   // an existing non-fantastic unit after Upgrade & Retrain.
   lavaSmelterReplacesAlchemistsGuildWarlord: {
     summary: 'A city with a Lava Smelter also counts the Alchemist\'s Guild it replaces, so its Dwarf Swordsmen get magic Mithril weapons.',
-    desc: 'The creation city states only Lava Smelter (45). Before production, `CityProductionProgress` runs `@City@refreshreplacedbuildings` ($005F59BB), which sets `Buildings[19]` to 2 because Lava Smelter replaces the Alchemist\'s Guild (`BuildingTable[45].Replaces` = 19). `ISBUILT` counts any value of at least 1 (F938.evidence.md). So `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes, and its block grants magic weapons and, from Lava Smelter\'s "ORELEVEL=ORELEVEL+1;", Mithril. Marking both buildings gives the same 5.006 and 2.102. Without the refresh, Lava Smelter alone fails the guild test and the unit has normal weapons: 2.647 each way. The guild alone gives magic weapons without Mithril: 3.767. The port gives these numbers. Check them against tools/caster_records_compare.js and tools/caster_attack_compare.js.',
+    desc: 'The creation city states only Lava Smelter (45), and with it its prerequisites, the Alchemist\'s Guild (19) and the Library (16) (user, 2026-11-27). Before production, `CityProductionProgress` runs `@City@refreshreplacedbuildings` ($005F59BB), which sets `Buildings[19]` to 2 because Lava Smelter replaces the Alchemist\'s Guild (`BuildingTable[45].Replaces` = 19). `ISBUILT` counts any value of at least 1 (F938.evidence.md). So `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes, and its block grants magic weapons and, from Lava Smelter\'s "ORELEVEL=ORELEVEL+1;", Mithril. Marking both buildings gives the same 5.006 and 2.102. A unit with normal weapons gives 2.647 each way, and the guild alone gives magic weapons without Mithril: 3.767. The port gives these numbers. Check them against tools/caster_records_compare.js and tools/caster_attack_compare.js.',
     version: V_WARLORD,
     aUnitName: 'Dwarf Swordsmen',
     a: { abilities: { creationCity: true, creationLavaSmelter: true } },
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944, regDmgToB: 5.006, sdRegDmgToB: 1.946 },
+  },
+
+  // --- Tree of Magic ---
+  treeOfMagicPrerequisiteAlchemistsGuildWarlord: {
+    summary: 'A city with a Tree of Magic also has its prerequisites, the Alchemist\'s Guild among them, so its Dark Elf Swordsmen get magic weapons.',
+    desc: 'The creation city states only Tree of Magic (56). The city also has every building it requires, transitively (`buildings.ini`: Tree of Magic requires the Wizard\'s Guild, 21, which requires the Sage\'s Guild, 17, which requires the Alchemist\'s Guild, 19) (user, 2026-11-27). Tree of Magic replaces only the Wizard\'s Guild, so the guild is in the city only as a prerequisite. `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes and the block grants magic weapons (+10% To hit), with no ore and no Lava Smelter: 3.767 to the Dwarf Swordsmen, as with the Alchemist\'s Guild marked alone. Without the prerequisites the Swordsmen keep normal weapons: 2.647. Tree of Magic\'s mana changes no melee click. Check the records against tools/caster_records_compare.js and the click against tools/caster_attack_compare.js.',
+    version: V_WARLORD,
+    aUnitName: 'Dark Elf Swordsmen',
+    a: { abilities: { creationCity: true, creationTreeOfMagic: true } },
+    bUnitName: 'Dwarf Swordsmen',
+    expected: { dmgToA: 2.058, sdDmgToA: 1.181, dmgToB: 3.767, sdDmgToB: 1.736 },
   },
   nightshadeFullRangeNaturalSelectionWarlord: {
     summary: 'A creation city whose whole range, its own tile included, holds Nightshade raises a Natural Selection unit\'s resistance by 42.',

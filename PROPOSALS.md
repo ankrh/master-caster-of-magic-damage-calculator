@@ -73,3 +73,20 @@ Text:
   of the city's replaced buildings marks City Walls present while Fortification stands
   (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
   so no city with Moats lacks walls. The reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "A grant made when a unit is built in a city", its paragraph beginning "In Warlord a card's creation-city controls state the city that built its unit"
+Change: deletion
+Text:
+The city is of the unit's race, or for a generic unit of
+  the race its Creation city race states, and has the unit's required buildings and those its
+  controls mark.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "A grant made when a unit is built in a city", its paragraph beginning "In Warlord a card's creation-city controls state the city that built its unit"
+Change: addition
+Text:
+The city is of the unit's race, or for a generic unit of
+  the race its Creation city race states, and has the unit's required buildings and those its
+  controls mark, with every building each of them requires, transitively (`buildings.ini`'s
+  `Requirement1` and `Requirement2`; user, 2026-11-27).

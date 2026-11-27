@@ -3150,7 +3150,7 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // enchantment row is read only there: the city is off the combat square. A building forbidden,
   // with its prerequisites (`buildings.ini`), to the city's race (`races.ini`) is refused; each
   // racial building's one race, and the races the others exclude, are those lists'. `ISBUILT`
-  // reads only the buildings the unit requires and those marked, not their prerequisites. An
+  // reads the buildings the unit requires and those marked, each with its prerequisites. An
   // `OREINRANGE` count is 2 per unshared square. Evil Presence skips from `CITYENCHANT`'s test
   // before the Caravanserai block to `CreateUnit.CAS!HASEVILPRESENCE!`, the Magic Perimeter and
   // Sorcerer's Stone blocks, and the enchantment block after the famine block.
@@ -3161,7 +3161,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Summoned.\n'
     + 'The unit was built in a city of its race (see Creation city race\n'
     + 'tooltip), which has the buildings the unit requires and those its\n'
-    + 'Creation city controls mark (see their tooltips).\n'
+    + 'Creation city controls mark (see their tooltips), and every building\n'
+    + 'each of them requires.\n'
     + 'Needed for the Creation city controls, and for the grants that research,\n'
     + 'retorts and global enchantments make to a unit built in a city.\n'
     + 'Midget Submarines: grants Invisibility (see Invisibility tooltip).' },
@@ -3222,8 +3223,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'for melee,\nthrown, missile and boulder attacks.' },
   // The ore level's +1, and `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range.
   creationLavaSmelter: { tooltip: 'Only in Dwarf cities.\n'
-    + "With an Alchemist's Guild or Sorcerer's Stone, weapons one grade higher\n"
-    + "(see Creation city: Alchemist's Guild tooltip).\n"
+    + "The city also has an Alchemist's Guild, whose weapons are one grade\n"
+    + "higher (see Creation city: Alchemist's Guild tooltip).\n"
     + 'By the ores in range: Mithril and Adamantium grant Weapon Immunity, and\n'
     + 'Mithril and Crysx Missile Immunity (see ability tooltips); Mithril and\n'
     + 'Orihalcon grant Resist Elements, Adamantium and Orihalcon Elemental\n'
@@ -3285,7 +3286,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Inquisitors: grants Sanctify; Exorcise at −3.\n'
     + 'Crusaders: grants Lucky (see ability tooltip).\n'
     + 'Paladins: grants Magic Immunity (see ability tooltip).\n'
-    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).\n'
+    + 'The city also has a Cathedral (see Creation city: Cathedral tooltip).' },
   // Spell charges change no click.
   creationMotherFungus: { tooltip: 'Only in Goblin cities.\n'
     + '+2 melee strength, even at 0, and +2 ranged strength.\n'
@@ -3298,7 +3300,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `CreateUnit.CAS!NOPILLAROFFAITH!` block's mana, of the base resistance, which the Supreme
   // Light test reads ($005A707E); the ammunition changes no click.
   creationTreeOfMagic: { tooltip: 'Only in Dark Elf cities.\n'
-    + 'The unit has mana (see Supreme Light tooltip).' },
+    + 'The unit has mana (see Supreme Light tooltip).\n'
+    + "The city also has an Alchemist's Guild (see Creation city: Alchemist's\n"
+    + 'Guild tooltip).' },
   // The faith terms of `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`'s Pillar of Faith block, where
   // `BParthenon` (24) is the Monastery.
   creationShrine: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith '

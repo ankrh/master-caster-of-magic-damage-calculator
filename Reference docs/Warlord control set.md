@@ -186,6 +186,11 @@ famine, the Pillar of Faith and Chaos Rift draws) and the owner's research and r
 `CreateUnit.CAS` under the city-build Ruling. Faithful; the same inputs serve the Air
 Support drone's fortress city; costs a new card section and retires 31 saved keys. (b) Keep the
 outcome controls: no port of the grants' conditions, against CLAUDE.md's *Architecture*.
+The city has the unit's required buildings and the marked ones, with every building each
+requires, transitively (`buildings.ini` `Requirement1`/`Requirement2`; user, 2026-11-27); the
+preparation's `refreshreplacedbuildings` then marks the buildings they replace
+(`Caster binary/F938.evidence.md`). Every Warlord building's `Replaces` is one of its
+prerequisites, so the refresh makes no building present that the closure lacks.
 
 **D2. The unit's combat tile.** The Rulings take an engine terrain test as selecting none. Under
 that, favored terrain, Mountaineer, Forester, Clairvoyance, Inner Power's Mountaineer, Baray's

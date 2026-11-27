@@ -57,7 +57,8 @@
 //     row makes (a custom card's row: its section's `Race`, no required building), was built by
 //     `Newunitfromcity` in a city of the card's player at (20, 10) on plane 1 of 60 by 40 tiles
 //     (`creationCityOf`): of the unit's race, or a generic unit's of its Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
-//     creation rows mark, each present at 1, then refreshed (`refreshreplacedbuildings`); the city
+//     creation rows mark, and their prerequisites (`buildings.ini`'s `Requirement1` and
+//     `Requirement2` of 1..100, transitively; user, 2026-11-27), each present at 1, then refreshed (`refreshreplacedbuildings`); the city
 //     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
 //     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
 //     `FortressCity` 1 where Creation city is the fortress is; each ore on as many squares of its
@@ -542,8 +543,18 @@ function creationCityOf(card, side, fields) {
   const rows = R.CONTROL_TABLES[VERSION].filter(row => row.kind === 'creationCity');
   const a = card.abilities;
   const race = (fields.race || 0) === RC_GENERIC ? Number(a.creationCityRace) : fields.race || 0;
+  const table = R.INI['buildings.ini'];
   const buildings = {};
-  for (const b of Object.values(fields.rqbuilding || {})) if (Number(b) > 0) buildings[b] = 1;
+  const build = b => {
+    if (buildings[b]) return;
+    if (!table[b]) throw new Error(`buildings.ini states no building ${b}`);
+    buildings[b] = 1;
+    for (const field of ['requirement1', 'requirement2']) {
+      const r = Number(table[b][field]);
+      if (r >= 1 && r <= 100) build(r);
+    }
+  };
+  for (const b of Object.values(fields.rqbuilding || {})) if (Number(b) > 0) build(Number(b));
   const enchantments = {};
   const ores = [];
   const draws = [];
@@ -555,7 +566,7 @@ function creationCityOf(card, side, fields) {
   }
   for (const row of rows) {
     const v = a[row.key];
-    if (row.role === 'building' && v === true) buildings[row.index] = 1;
+    if (row.role === 'building' && v === true) build(row.index);
     else if ((row.role === 'enchantment' && v === true) || (row.role === 'drawn' && v !== 'none')) {
       enchantments[row.index] = CURSING_ENCHANTMENTS.includes(row.index) ? 1 - PLAYER[side] : PLAYER[side];
     } else if (row.role === 'ore' && Number(v) > 0) {
