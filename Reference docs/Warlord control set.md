@@ -266,15 +266,20 @@ click reads and nothing else"), with Warlord's changes:
 
 - Keys Warlord's scripts read that CoM2's click does not: `Custom1` (Mariner), `Custom2` (Lord of
   Storm), `Custom13` (value 14 only), `Custom17` (Rage), `Custom19` (one select), `Forester` and
-  `Mountainwalk` (D2), `ColdImmunity` (D6), `Createpower` (above 10 blocks the sneak attack,
-  `EnterCombat.CAS!NOTSTRATEGICCOMBAT!` block; `CLAUDE.md`, *Rulings*).
+  `Mountainwalk` (D2), `ColdImmunity` (D6).
+- `Createpower` is not offered (user, 2026-11-28): above 10 it calls off the sneak attack
+  (`EnterCombat.CAS!NOTSTRATEGICCOMBAT!` block), whose only effect on a click is the defender's
+  lost Flying in the first turn (`UnitCalc.CAS!DROPSHIP!` up to
+  `UnitCalc.CAS!NOTSNEAKATTACK!`), which Web states.
 - Read only off the click's outcome, so not offered: `Custom16` (spell recharge), `SpellAbility`
   and `Spellcharges` (charges; Undead's 125→256 rewrite; Red Button and Tactical Retreat charges),
   `Healer`, `Stealth`, `Regeneration` (Tree of Life and Unstoppable Stampede set it; its healing is
   before the click), `PlaneShifting`, `CounterImmunity`, `Egoism`.
 - `RangedType`: Warlord's scripts tell ids apart: 10–19 (`UnitCalcPre.CAS!NOTHERO!` block,
   Fiery Fury), below 30 (Wall of Fire, Rust, Colossal Strength), 40 (`UnitCalc.CAS!NOTOUTLANDERSOLDIER!`
-  block, Beam Weapons). The select needs 10, 20, a magic id, 30 and 40.
+  block, Beam Weapons). The select needs 10, 20, a magic id and 30. Id 40 is not offered (user,
+  2026-11-28): only the Beam Weapons upgrade stores it, with its +50% ranged and Doom
+  (`OverlandEndTurn.CAS!NOBEAMCANNON!` block), which the Obsolescence Rearmament control states.
 - `Race`: Warlord's races 22–25; Goblin (25) is read by Goblin Pox and the Warboss count.
 - `DeathTouch` and `Amplifier`, `DarkForce` are in Warlord's `UNITS.INI` (census §4) and already
   CoM2 controls.
