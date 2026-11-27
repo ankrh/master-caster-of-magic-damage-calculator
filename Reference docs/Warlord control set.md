@@ -208,8 +208,22 @@ Discipline [271] stores flag 87, and `UnitCalcPre.CAS!NOFIERYFURY!` block copies
 to the *overland* 56. If nothing sets combat-layer 56, the Negate First Strike tier is unreachable
 and the overland/combat select moves no number: (a) a checkbox, cast as Tactical Drill [221]; (b)
 keep CoM2's select. Lead only: `SETOLENCHANTMENTFLAG` is not reconstructed (F926); the pre-port
-tooltip claimed Negate First Strike in combat. Also: whether Tattoo Magic is an input (it moves
-overland casts to the base layer; whether a click reads the difference is not established).
+tooltip claimed Negate First Strike in combat.
+
+**Archmage, Archmage's Tutition and Tattoo Magic stay offered.** The user ruled that they are
+retired if no way is found for them to change a number (2026-11-27). Both have one:
+- Archmage with Archmage's Tutition, on a Catapult built in a Dark Elf fortress. The race block
+  leaves the Catapult with magic ranged type 30, ranged strength 0 and no ammunition
+  (`CreateUnit.CAS~"IF (GetStat(U,STypeID,1)=37) THEN {"`), and Tutition's +2 ammunition
+  (`CreateUnit.CAS!NOTARCHMAGE!-3 "SETSTAT(U,SMaxAmmo,1,GETSTAT(U,SMaxAmmo,1)+2);"`) lets it shoot
+  once a magical ranged bonus gives it strength (Transmute Equipment's Orihalcon, $005A0E4B;
+  `BaseUnits[au].ammo > 0`, $005B342C). The port gives 0.533 against High Men Spearmen at
+  distance 2, and 0 without either control or the fortress.
+- Tattoo Magic, with Apotheosis. Tattoo Magic stores Holy Weapon, Holy Armor (`EncDummyArmor`),
+  Heroism and Tactical Drill (`EncDiscipline`) on the base layer (`OLSpell.CAS!NOPERMENCHANT!`),
+  and Apotheosis's `RemoveNormalUniteffects` ($005C4353..$005C4537) clears them only from the
+  overland layer, so they survive it. Without Tattoo Magic they are cleared, and the
+  recast after the conversion is refused on the now-Fantastic unit.
 
 **D4. Breakthrough (F334).** Warlord saved states hold `melee`/`meleeDef`/`none`; the checkbox
 retires them. CoM2 decided "no saved-state migrations". Same for Warlord, or a migration.

@@ -3077,8 +3077,11 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + "1: bonuses and penalties it had then (such as Crusade's level) are kept\n"
     + 'and apply again; a unit without a melee attack can gain one.' },
   // Archmage and Archmage's Tutition: `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block, in the
-  // fortress. A Warlord roster unit with a magical ranged attack has ammunition, and a custom
-  // card's is stated, so neither store changes a number.
+  // fortress. Its +2 ammunition reaches a click on a Catapult built in a Dark Elf city, which the
+  // race block leaves with magic ranged type 30, ranged strength 0 and no ammunition
+  // (`CreateUnit.CAS~"IF (GetStat(U,STypeID,1)=37) THEN {"`): a magical ranged bonus such as
+  // Transmute Equipment's Orihalcon ($005A0E4B) gives it a ranged attack, which shoots only with
+  // ammunition (`BaseUnits[au].ammo > 0`, $005B342C).
   archmage: { tooltip: "Built in the fortress, with Archmage's Tutition researched: +15 mana "
     + 'for\nunits with mana and +2 ammunition for magical ranged attacks.' },
   archmagesTutition: { tooltip: 'With the Archmage retort, units built in the fortress: +15 mana '
@@ -3121,8 +3124,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   magitekScience: { tooltip: 'Built in a city with Armorclad researched, Mechanical units: grants '
     + 'Resist\nMagic (see Resist Magic tooltip).' },
   // Tattoo Magic: from `OLSpell.CAS!NOTSPELLOFRETURN!` to `OLSpell.CAS!NOPERMENCHANT!`, which
-  // stores these overland casts on the base layer; no read on the click's path is established to
-  // tell the layers apart.
+  // stores these overland casts on the base layer, or as `EncDummyArmor` and `EncDiscipline`. So
+  // Holy Weapon, Holy Armor, Heroism and Tactical Drill survive Apotheosis, whose
+  // `RemoveNormalUniteffects` ($005C4E6B) clears them from the overland layer alone.
   tattooMagic: { tooltip: 'The overland casts of Resist Elements, Water Walking, Resist Magic,\n'
     + 'Guardian Wind, Fiery Fury, Bless, Holy Weapon, Holy Armor, Heroism, Cloak\n'
     + 'of Fear, Wraith Form and Tactical Drill on the unit are permanent.' },
