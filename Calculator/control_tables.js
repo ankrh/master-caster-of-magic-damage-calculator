@@ -2284,13 +2284,12 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     `UnitCalcPre.CAS!NOTOURHERO!`'s count reads; that many Goblins, and one Goblin Warboss
 //     (type 350) besides them, which `UnitCalc.CAS!NOTCOUNTGOBLIN!`'s count reads; and an engineer,
 //     which `UnitCalc.CAS!NOTCOUNTMECHANIC!`'s count reads;
-//   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
-//     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
-//     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
-//     (`STMagitekMaterialScience`, 394) researched; the Alchemist (1), Archmage (10) and Artificer
-//     (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural Selection
-//     (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads Crusade
-//     with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
+//   - what `CreateUnit.CAS` reads of the owning wizard: Rocketry (390), Military Drilling (389),
+//     Heat Power Engine (385), Temporal Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad
+//     (391) and Magitek Science (`STMagitekMaterialScience`, 394) researched; the Alchemist (1) and
+//     Artificer (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural
+//     Selection (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads
+//     Crusade with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
 //   - research, Obsolescence Rearmament (384), which only `OverlandEndTurn.CAS`'s pass reads: its
 //     mark states that the pass ran on the unit (CLAUDE.md, *Rulings*), a stage the preparation
 //     runs where the owner has researched it (native/caster/prepare.c);
@@ -2352,9 +2351,7 @@ const WARLORD_PORTED = Object.freeze({
   baray: { kind: 'global' },
   hiveNetwork: { kind: 'global' },
   combatSquare: { kind: 'square' },
-  tattooMagic: { kind: 'research', index: 347 },
   rocketry: { kind: 'research', index: 390 },
-  archmagesTutition: { kind: 'research', index: 333 },
   militaryDrilling: { kind: 'research', index: 389 },
   heatPowerEngine: { kind: 'research', index: 385 },
   temporalEngineering: { kind: 'research', index: 397 },
@@ -2362,7 +2359,6 @@ const WARLORD_PORTED = Object.freeze({
   magitekScience: { kind: 'research', index: 394 },
   obsolescenceRearmament: { kind: 'research', index: 384 },
   alchemist: { kind: 'retort', index: 1 },
-  archmage: { kind: 'retort', index: 10 },
   artificer: { kind: 'retort', index: 13 },
   crusade: { kind: 'wizardGlobal', index: 18 },
   survivalInstinct: { kind: 'wizardGlobal', index: 24 },
@@ -2493,16 +2489,14 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['xenopsychology', 'Xenopsychology'], ['xenoveterinary', 'Xenoveterinary'],
     ['energyBeamWeapons', 'Energy Beam Weapons'], ['psychoConverter', 'Psycho Converter'],
     ['pneumaReactor', 'Pneuma Reactor'], ['obsolescenceRearmament', 'Obsolescence Rearmament'],
-    ['tattooMagic', 'Tattoo Magic'], ['gaiaMastery', 'Gaia Mastery'],
-    ['aetherMastery', 'AEther Mastery'], ['chaosMastery', 'Chaos Mastery'],
-    ['lifeMastery', 'Life Mastery'], ['deathMastery', 'Death Mastery'],
-    ['lordProtector', 'Lord Protector'], ['homeRace', 'Home race'],
-    ['alchemist', 'Alchemist retort'], ['archmage', 'Archmage retort'],
+    ['gaiaMastery', 'Gaia Mastery'], ['aetherMastery', 'AEther Mastery'],
+    ['chaosMastery', 'Chaos Mastery'], ['lifeMastery', 'Life Mastery'],
+    ['deathMastery', 'Death Mastery'], ['lordProtector', 'Lord Protector'],
+    ['homeRace', 'Home race'], ['alchemist', 'Alchemist retort'],
     ['enlightenment', 'Enlightenment'], ['naturalSelection', 'Natural Selection'],
-    ['rocketry', 'Rocketry'], ['archmagesTutition', "Archmage's Tutition"],
-    ['militaryDrilling', 'Military Drilling'], ['heatPowerEngine', 'Heat Power Engine'],
-    ['temporalEngineering', 'Temporal Engineering'], ['armorcladReform', 'Armorclad'],
-    ['magitekScience', 'Magitek Science'],
+    ['rocketry', 'Rocketry'], ['militaryDrilling', 'Military Drilling'],
+    ['heatPowerEngine', 'Heat Power Engine'], ['temporalEngineering', 'Temporal Engineering'],
+    ['armorcladReform', 'Armorclad'], ['magitekScience', 'Magitek Science'],
     // The city that built the unit (`CreateUnit.CAS`).
     ['creationCity', 'Built in a city'], ['creationCityRace', 'Creation city race'],
     ['creationFortress', 'Creation city is the fortress'],
@@ -2897,8 +2891,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   zombieMastery: { tooltip: 'Undead units and Zombies: +1 melee and ranged strength and +1 '
     + 'resistance;\nthe melee bonus applies even at melee strength 0.' },
   // The compiled Crusade ($0059A21F) on a unit not persistently Fantastic, and the Holy Armor of
-  // `CreateUnit.CAS!HASEVILPRESENCE!` onward, on the base overland layer, or under Tattoo Magic as
-  // `EncDummyArmor`, which `UnitCalcPre.CAS`'s head copies to the calculated overland Holy Armor.
+  // `CreateUnit.CAS!HASEVILPRESENCE!` onward, on the base overland layer: the wizard has not
+  // researched Tattoo Magic (347), whose arm stores `EncDummyArmor` instead.
   crusade: { tooltip: '+1 level for normal units, including those made undead or Fantastic\n'
     + '(except by Apotheosis).\n'
     + "Built in a city with an Armorer's Guild and a Cathedral or Temple: grants\n"
@@ -3076,16 +3070,6 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Its melee strength becomes its calculated melee strength when built, plus\n'
     + "1: bonuses and penalties it had then (such as Crusade's level) are kept\n"
     + 'and apply again; a unit without a melee attack can gain one.' },
-  // Archmage and Archmage's Tutition: `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block, in the
-  // fortress. Its +2 ammunition reaches a click on a Catapult built in a Dark Elf city, which the
-  // race block leaves with magic ranged type 30, ranged strength 0 and no ammunition
-  // (`CreateUnit.CAS~"IF (GetStat(U,STypeID,1)=37) THEN {"`): a magical ranged bonus such as
-  // Transmute Equipment's Orihalcon ($005A0E4B) gives it a ranged attack, which shoots only with
-  // ammunition (`BaseUnits[au].ammo > 0`, $005B342C).
-  archmage: { tooltip: "Built in the fortress, with Archmage's Tutition researched: +15 mana "
-    + 'for\nunits with mana and +2 ammunition for magical ranged attacks.' },
-  archmagesTutition: { tooltip: 'With the Archmage retort, units built in the fortress: +15 mana '
-    + 'for units\nwith mana and +2 ammunition for magical ranged attacks.' },
   // Enlightenment and Military Drilling: the base Discipline (`EncDiscipline`, 87) of
   // `CreateUnit.CAS!HASEVILPRESENCE!` onward, which `UnitCalcPre.CAS` copies as the Discipline
   // [271] request's.
@@ -3123,13 +3107,6 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Magitek Science (`STMagitekMaterialScience`): the Armorclad block's base Resist Magic.
   magitekScience: { tooltip: 'Built in a city with Armorclad researched, Mechanical units: grants '
     + 'Resist\nMagic (see Resist Magic tooltip).' },
-  // Tattoo Magic: from `OLSpell.CAS!NOTSPELLOFRETURN!` to `OLSpell.CAS!NOPERMENCHANT!`, which
-  // stores these overland casts on the base layer, or as `EncDummyArmor` and `EncDiscipline`. So
-  // Holy Weapon, Holy Armor, Heroism and Tactical Drill survive Apotheosis, whose
-  // `RemoveNormalUniteffects` ($005C4E6B) clears them from the overland layer alone.
-  tattooMagic: { tooltip: 'The overland casts of Resist Elements, Water Walking, Resist Magic,\n'
-    + 'Guardian Wind, Fiery Fury, Bless, Holy Weapon, Holy Armor, Heroism, Cloak\n'
-    + 'of Fear, Wraith Form and Tactical Drill on the unit are permanent.' },
   // Obsolescence Rearmament [384]: the pass to `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`
   // (OverlandEndTurn_CAS_obsolescence), a stage after the overland stages (CLAUDE.md, *Rulings*),
   // by the base flags.
@@ -3196,9 +3173,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Goblin: loses a fifth of its melee and ranged strength and half its HP,\n'
     + 'each rounded down; −10% To block and +2 figures.\n'
     + 'A unit that requires a building forbidden to the race cannot be built.' },
-  // `ISFORTRESS(C)`, read only by `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block.
-  creationFortress: { tooltip: "Needed for Archmage's Tutition (see Archmage's Tutition "
-    + 'tooltip).' },
+  // `ISFORTRESS(C)`, read only by `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block, after its test of
+  // the Archmage retort (10) and Archmage's Tutition (333), which the wizard does not hold.
+  creationFortress: { tooltip: "Changes no calculated number: only the Archmage retort's grant "
+    + 'reads\nit, and that retort is not offered.' },
   // `CreateUnit.CAS!HASEVILPRESENCE!` block: `BASETURN()` is 1 and `POPUNITS` 1, and the city's
   // food 0 where it starves; the stat floor ($005A67C4) bounds the melee strength.
   creationFamine: { tooltip: '−1 melee strength and −2 defense.' },
@@ -3328,16 +3306,16 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   creationHeavenlyLight: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of '
     + 'Faith tooltip).' },
   // What Evil Presence skips (above): every building's block and Pillar of Faith's, and of the
-  // research, retorts and global enchantments, Rocketry, Archmage's Tutition, Survival Instinct,
-  // Natural Selection and the enchantment block's Crusade, Enlightenment, Military Drilling and
-  // mechanical upgrades. The Alchemist and Artificer retorts, the generic conversion, the famine,
-  // Chaos Rift and Necropolis precede or follow the skipped spans.
+  // research, retorts and global enchantments, Rocketry, Survival Instinct, Natural Selection and
+  // the enchantment block's Crusade, Enlightenment, Military Drilling and mechanical upgrades.
+  // The Alchemist and Artificer retorts, the generic conversion, the famine, Chaos Rift and
+  // Necropolis precede or follow the skipped spans.
   creationEvilPresence: { tooltip: "Blocks the grants of the city's buildings, Magic Perimeter, "
     + "Sorcerer's\nStone and Pillar of Faith.\n"
     + 'Blocks the grants to a unit built in a city of Crusade, Survival\n'
     + 'Instinct, Natural Selection, Enlightenment, Military Drilling, Rocketry,\n'
-    + "Archmage's Tutition, Heat Power Engine, Temporal Engineering, Energy Beam\n"
-    + 'Weapons, Armorclad and Magitek Science.' },
+    + 'Heat Power Engine, Temporal Engineering, Energy Beam Weapons, Armorclad\n'
+    + 'and Magitek Science.' },
   // `CreateUnit.CAS!NOMECHUPGRADE!`'s Necropolis block: base `EncUndead`, which the compiled
   // Undead block reads ($0059FBF4), and base `EncWraithForm`.
   creationNecropolis: { tooltip: 'The unit becomes undead: a Fantastic Death unit.\n'

@@ -167,7 +167,7 @@ permanently Fantastic target (F293).
 | Clairvoyance | wizardGlobal 26 → `U.forester` | F366: `$005A18AA` (`Units.RecalculateUnits.pas`:1852–1855); only favored terrain reads it (D2) |
 | Air Support Doctrine drone | existing Combat Summoned on roster type 364, summon [380] | F364: `COSpell.CAS!NOTEARTHELEMENTAL!` … `!NOBEAMCANNON!` blocks; clears Fantastic and grants by research, retorts and the fortress city (`HQ`), which D1's inputs state |
 | Earth Elemental combat summon | globals: the combat tile's mineral (none, Adamantium, Mithril, Orihalcon, Iron, Coal, Nightshade, Crysx, Quork); per card: the square kind it was summoned on (F920, user 2026-11-21) | `COSpell.CAS!NOTBUDDING!` block |
-| Tattoo Magic researched | research 347 | layer of overland casts (D3) |
+| Tattoo Magic researched | research 347 | layer of overland casts. Not offered (user, 2026-11-28; D3) |
 | Aether Surge | per card: own side holds it, `CGAetherSurge` slot 1 (F920, user 2026-11-21) | `UnitCalc.CAS~"all friendly units gain +10 Max MP :"`: +10 maximum MP to every in-combat unit of the side, which Supreme Light's mana test then reads (`$005A714B`) |
 | Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard (and their outcomes) | not offered: no card's side is the neutral player, and other controls state their effects at the click (user, 2026-11-26) | `UnitCalcPre.CAS!NOKHAN!` block, `UnitCalc.CAS!NOTUNSTOPPABLE!` block, `EnterCombat.CAS!NOTSIEGE!` onward and `EnterCombat.CAS!ENDOFUNIT!` onward |
 
@@ -215,8 +215,10 @@ and the overland/combat select moves no number: (a) a checkbox, cast as Tactical
 keep CoM2's select. Lead only: `SETOLENCHANTMENTFLAG` is not reconstructed (F926); the pre-port
 tooltip claimed Negate First Strike in combat.
 
-**Archmage, Archmage's Tutition and Tattoo Magic stay offered.** The user ruled that they are
-retired if no way is found for them to change a number (2026-11-27). Both have one:
+**Archmage, Archmage's Tutition and Tattoo Magic are not offered** (user, 2026-11-28: "I
+understand but in the interest of simplifying the warlord controls I will decide that these cases
+are so niche that we don't need those controls"). The wizard holds neither the retort nor either
+research, so the port's reads of them always take the arm without them. The clicks they change:
 - Archmage with Archmage's Tutition, on a Catapult built in a Dark Elf fortress. The race block
   leaves the Catapult with magic ranged type 30, ranged strength 0 and no ammunition
   (`CreateUnit.CAS~"IF (GetStat(U,STypeID,1)=37) THEN {"`), and Tutition's +2 ammunition

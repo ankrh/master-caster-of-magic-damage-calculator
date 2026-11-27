@@ -90,3 +90,10 @@ The city is of the unit's race, or for a generic unit of
   the race its Creation city race states, and has the unit's required buildings and those its
   controls mark, with every building each of them requires, transitively (`buildings.ini`'s
   `Requirement1` and `Requirement2`; user, 2026-11-27).
+
+Document: CLAUDE.md
+Section: Purpose and scope, the paragraph beginning "In Warlord (user, 2026-11-20)", new sentence after the one beginning "Lord Liberator is not offered (user, 2026-11-24)"
+Change: addition
+Text:
+Archmage, Archmage's Tutition and Tattoo Magic are not offered (user, 2026-11-28): the clicks
+they change are too few to need the controls.

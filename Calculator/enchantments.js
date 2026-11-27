@@ -262,17 +262,14 @@ const ENCHANTMENT_DEFS = [
   { key: 'combatSquare', type: 'select', options: WARLORD_COMBAT_SQUARES, group: 'Enchantments' },
   { key: 'earthElementalSquare', type: 'select', options: WARLORD_COMBAT_SQUARES,
     group: 'Enchantments' },
-  { key: 'tattooMagic', type: 'bool', group: 'Enchantments' },
   // Warlord: what `CreateUnit.CAS` reads of the owning wizard, and the city that built the unit
   // (WARLORD_CREATION_BUILDINGS, above): whether one did, its race (read for a
   // generic unit), whether it is the fortress and starves, its buildings and enchantments, the
   // outcome of the draw of its Pillar of Faith and of its Chaos Rift, and its ores in range.
   { key: 'alchemist', type: 'bool', group: 'Enchantments' },
-  { key: 'archmage', type: 'bool', group: 'Enchantments' },
   { key: 'enlightenment', type: 'bool', group: 'Enchantments', realm: 'life' },
   { key: 'naturalSelection', type: 'bool', group: 'Enchantments', realm: 'nature' },
   { key: 'rocketry', type: 'bool', group: 'Enchantments' },
-  { key: 'archmagesTutition', type: 'bool', group: 'Enchantments' },
   { key: 'militaryDrilling', type: 'bool', group: 'Enchantments' },
   { key: 'heatPowerEngine', type: 'bool', group: 'Enchantments' },
   { key: 'temporalEngineering', type: 'bool', group: 'Enchantments' },
