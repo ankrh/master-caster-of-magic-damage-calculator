@@ -3565,12 +3565,11 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `EnterCombat.CAS`, and the click's recalculation rebuilds what they store.
   hillfort: { tooltip: "Units of the city's army inside the city: grants Missile Immunity (see\n"
     + 'ability tooltip).' },
-  // Moats with City walls None halts as a support gap (native_prepare_unit, native/caster/
-  // prepare.c); a Ruling or a refusal for it awaits the user's decision (F956).
+  // Moats with City walls None is an invalid matchup (user, 2026-11-28; casterContextFromFacts,
+  // caster_translate.js): Fortification requires and replaces City Walls (`buildings.ini` [41]).
   fortification: { tooltip: "Units of the city's army inside the city: grants Large Shield, or "
     + 'Missile\nImmunity to a unit with Large Shield (see ability tooltips).\n'
-    + `With City walls None: not yet supported on ${WARLORD_VERSION_NAME}: a card\n`
-    + 'that marks it shows no result.' },
+    + 'Needs City walls Intact or Damaged: Moats replaces the City Walls.' },
   // The block before `UnitCalc.CAS!NOTDEFENDER!` and the flood before `UnitCalc.CAS!NOBARAY!`,
   // sea where no Ice Age is held, as no control states one.
   baray: { tooltip: "Units of the city's army: grants Water Walking, and inside the city also\n"

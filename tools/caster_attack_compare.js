@@ -55,7 +55,8 @@
 //     since the admission reads the port's (`preClick`);
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
-//     stated city (CLAUDE.md, Deliberate deviations), at once; and, with a stated city, no pair
+//     stated city (CLAUDE.md, Deliberate deviations), and in Warlord Moats with City walls None
+//     (user, 2026-11-28), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
 //   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
@@ -465,19 +466,25 @@ function specOf(context, state, prepared, ranged, squared = true) {
 
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
 // 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit with Sailing where the
-// fixed settings state a city), or 'city positions' (CLAUDE.md, Rulings: City positions; no
+// fixed settings state a city), 'Moats with City walls None' (user, 2026-11-28; the card refuses
+// it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
 // null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
 // Ruling's: Outside a square of the 29 by 29 map not in the city's 4x4, 6 <= x <= 9 and
 // 10 <= y <= 13 (`inferred_InsideWallCoordinates` $005B3ECC..$005B3EFC, F459.6.evidence.md), Wall
 // one of its twelve boundary squares, Inner one of its four inner squares; the distance is
 // Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, else 1.
+// The card's refusing test of a rule whose test is not named by the rule itself.
+const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings' });
+
 function ruleOf(state, prepared) {
   const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
   if (city.plane === 0) return null;
   if (prepared.a.state.Units[0].Sailing || prepared.b.state.Units[1].Sailing) {
     return 'Sailing with a stated city';
   }
+  if (VERSION === WARLORD && state.globals.fortification === true
+    && state.globals.cityWalls === 'none') return 'Moats with City walls None';
   const inside = (x, y) => x >= 6 && x <= 9 && y >= 10 && y <= 13;
   const kind = (x, y) => (!inside(x, y) ? 'outside'
     : x === 6 || x === 9 || y === 10 || y === 13 ? 'wall' : 'inner');
@@ -646,10 +653,12 @@ function compareFixture(realm, context, name, args) {
     && certainZero(result.sides.b.damage);
   const ruled = rule => ({ name, method: 'ruling', ruling: rule, samples: 0, runs: 0, sides: {},
     records: [], calcRefusal: card.verdict === 'admitted' ? null : verdictText(card),
-    agree: card.verdict === 'ruling' && card.test === rule && zero, recordsAgree: true,
-    totalsCompared: true });
+    agree: card.verdict === 'ruling' && card.test === (RULE_TESTS[rule] || rule) && zero,
+    recordsAgree: true, totalsCompared: true });
   const rule = ruleOf(state, prepared);
-  if (rule === 'Sailing with a stated city') return ruled(rule);
+  if (rule === 'Sailing with a stated city' || rule === 'Moats with City walls None') {
+    return ruled(rule);
+  }
   const made = specOf(context, state, prepared, ranged, !rule);
   if (made.skip) return { name, skip: made.skip };
   const out = runOracle(made.spec, args);

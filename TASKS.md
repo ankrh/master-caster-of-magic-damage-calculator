@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F956** | Moats with City walls None: the user's decision, then lift the support gap. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 11 | **F270.5** | Warlord's custom-card ability controls ported in `WARLORD_CONTROLS`, with their descriptions (F270). Category: other. |
@@ -68,15 +67,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
 
-### F956 — the combat city's replaced buildings
-
-Category: **faithfulness**. Approved 2026-11-26. The combat city runs
-`refreshreplacedbuildings` (`native/caster/prepare.c`). Warlord's Fortification, building 41
-(`BMoats`, the Moats control), replaces City Walls, building 37 (`buildings.ini` [41]
-`Replaces=37`), so with City walls None the refresh leaves walls the card does not state; the port
-halts that card as a support gap. Remaining: the user decides what such a card means (a refusal
-or a Ruling), and the gap is replaced by it.
-
 ### F922 — Warlord fixtures from the oracles
 
 Category: **faithfulness**. Every Warlord fixture the port computes agrees with
@@ -85,8 +75,7 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 false`, so `tools/preset_checks.js` lists every Warlord fixture as pending; a run checks them with
 that gate bypassed. Remaining: take from the oracles each fixture still pending, once its input is
 executed or decided. Ask before a run longer than a few minutes.
-- `fortificationBreathWarlord` and its siblings wait on F956.
-- The others wait on an unported input: heroes, the Warlord retort, Great Unbinding, Weapon Magic
+- The pending fixtures wait on an unported input: heroes, the Warlord retort, Great Unbinding, Weapon Magic
   and Adamantium, Received holy bonus, Heavenly Light, Hurricane, Chaos Surge and Chaos Embrace
   holders, Dishearten Prophecy and Bad Moon. `levelThrownGateHeroCalculatedWarlord` states
   Champion, which an Outlander wizard cannot reach (user, 2026-11-04).

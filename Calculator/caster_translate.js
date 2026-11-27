@@ -1410,6 +1410,23 @@ function casterContextFromFacts(factsA, factsB, globals) {
         + 'tile whose terrain class is water is an invalid matchup.' });
     }
   }
+  // Moats with City walls None is an invalid matchup whose reason names both controls (user,
+  // 2026-11-28): Fortification, the building Moats states, requires City Walls and replaces it
+  // (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh of the city's
+  // replaced buildings marks City Walls present while Fortification stands
+  // (`@City@refreshreplacedbuildings` `$005350D1`, Reference docs/Caster binary/F938.evidence.md),
+  // so no city with Moats lacks walls. Both cards are prepared under the refresh's walls, and only
+  // the matchup is refused, as for a city on a water tile.
+  const moats = controlTable(version).globals.get('fortification');
+  if (moats && moats.kind === 'global' && globals.fortification === true
+    && globals.cityWalls === 'none') {
+    invalid.push({ reason: 'the city settings state Moats with City walls None: Moats requires '
+      + 'City Walls and replaces it, so no city with Moats lacks walls', test: 'City settings',
+    site: null,
+    detail: 'Moats with City walls None is refused (user, 2026-11-28): Fortification requires and '
+      + 'replaces City Walls (buildings.ini [41] Requirement1=37, Replaces=37), and '
+      + '@City@refreshreplacedbuildings marks City Walls present while it stands ($005350D1).' });
+  }
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),
     otherCard: { a: casterOtherCardWizard(factsB, version, 'b'),

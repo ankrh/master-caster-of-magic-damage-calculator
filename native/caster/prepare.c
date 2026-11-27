@@ -168,15 +168,12 @@ void native_prepare_unit(int32_t traced){
   // `ProductionCompleted` refreshes them after each building it completes ($005F5463), and
   // `CityProductionProgress` at each production step of its owner ($005F59BB, $005F59AE)
   // (F938.evidence.md, *The callers and the loader*). A building it marks replaced counts as
-  // built (`ISBUILT`, the wall tests). Where City walls states None and a stated building
-  // replaces City Walls (Warlord's Moats, `buildings.ini` [41] `Replaces=37`), the refresh
-  // leaves walls the card does not state, and no Ruling says what such a card means.
-  if(in->combat_city){
-    refreshreplacedbuildings(g,2);
-    if(!in->city_walls&&city_record(g,2)->Buildings[BUILDING_CITY_WALLS-1]>=1)
-      SUPPORT_GAP("The combat city's Moats replace its City Walls, so the engine's wall tests "
-        "see walls where City walls states None; no Ruling states what such a card means.");
-  }
+  // built (`ISBUILT`, the wall tests). Where City walls states None and Moats is stated, the
+  // refresh marks City Walls present ($005350D1): Fortification, `buildings.ini` [41], requires
+  // and replaces it (`Requirement1=37`, `Replaces=37`). That matchup is refused by its fixed
+  // settings (user, 2026-11-28; casterContextFromFacts, Calculator/caster_translate.js), and the
+  // card is prepared under the walls the refresh leaves.
+  if(in->combat_city)refreshreplacedbuildings(g,2);
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
   // The card's unit: card a's is unit 1 and card b's unit 2 (conventions).
   const int64_t u=(int64_t)in->card+1;

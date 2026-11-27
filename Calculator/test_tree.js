@@ -244,7 +244,7 @@ const TEST_TREE = [
       },
       {
         name: 'Fortification',
-        keys: ['fortificationRangedWarlord', 'fortificationBreathWarlord', 'fortificationLargeShieldUpgradeWarlord', 'fortificationRestoresRustedLargeShieldWarlord'],
+        keys: ['fortificationRangedWarlord', 'fortificationBreathWarlord', 'moatsWithoutCityWallsRefusedWarlord', 'fortificationLargeShieldUpgradeWarlord', 'fortificationRestoresRustedLargeShieldWarlord'],
       },
       {
         name: 'Goblin Pox',
