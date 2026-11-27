@@ -31,7 +31,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 11 | **F270.4** | Warlord control descriptions: allies, terrain, summon, dice and the globals frame. Category: other. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -184,8 +183,10 @@ one prompt cannot hold it.
 Nothing depends on this rewrite.
 
 Write and source-verify Warlord's control descriptions in its control table
-(`Calculator/control_tables.js`) against its sources, as CoM2's were. Tranches (user, 2026-11-26): **F270.4** allies, terrain,
-summon, dice and the globals frame. Drafts
+(`Calculator/control_tables.js`) against its sources, as CoM2's were. Every ported row has its
+description. Remaining: the custom card's ability controls, which F954 executes
+(`CASTER_CUSTOM_ABILITY_KEYS`, `caster_translate.js`) but which `WARLORD_CONTROLS` still lists as
+unported, so they would read the not-yet-supported line. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
 Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
 checked against it. The Rust tooltip's "Not modeled: loss of permanent enchantments" is false

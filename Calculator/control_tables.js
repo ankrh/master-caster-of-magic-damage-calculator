@@ -2578,6 +2578,7 @@ if (WARLORD_REQUESTS.find(row => !row.conversion && row.addresses === 'enemy')?.
 // (`OLSpell.CAS!NOTSENTIENTGRANTING!` block).
 const WARLORD_GROUP15_TARGETS_LINE = 'Valid targets: normal units, including those made undead or '
   + 'Fantastic,\nand Fantastic units with Spirit Link.';
+const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
 const WARLORD_DESCRIPTIONS = Object.freeze({
   // Hierophany [239], group 14: its script's roll against half the unit's resistance, a third for
   // a unit with base Undead, which clears the curse where that exceeds the face
@@ -3374,6 +3375,238 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'tooltip).' },
   creationIronSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
+
+  // What the card's side's off-card units in the combat supply (ally_units,
+  // native/caster/scripts_warlord.c), each visited as a unit of the card's original side. The Wind
+  // Walking ally is CoM2's (`InitIncombatStatus`); the script's one count of it, before
+  // `UnitCalc.CAS!NOTSAIL!`, runs only outside combat, where it visits none.
+  allyWindWalking: COM2_DESCRIPTIONS.allyWindWalking,
+  // The Lucky Star count before `UnitCalcPre.CAS!COMRADENOTSURVIVE!`, read by the block before
+  // `UnitCalcPre.CAS!NOLUCKYSTAR!`, which the unit's own Lucky Star also enters.
+  luckyStarAlly: { tooltip: 'Another unit of this army in the combat has Lucky Star: +1 melee and\n'
+    + 'ranged strength, +1 defense and +1 resistance; the melee bonus applies\n'
+    + 'even at melee strength 0.\nDoes not stack with Lucky Star.' },
+  // The engineer count before `UnitCalc.CAS!NOTCOUNTMECHANIC!`, of types 52, 78, 110, 117, 144,
+  // 292, 357 and 363 (`UNITS.INI`: Engineers, Combat Engineers, Mechaniacs, Clockwork Tinmen),
+  // read up to `UnitCalc.CAS!NOTENGINEERCOUNT!` by a unit of custom attribute 1, Mechanical; the
+  // unit itself is counted.
+  mechanicalExpert: { tooltip: 'An engineer of this army is in the combat: Engineers, Combat '
+    + 'Engineers,\nMechaniacs or Clockwork Tinmen.\n'
+    + 'Mechanical units: +20% To hit and +10% To block; a Mechanical engineer\n'
+    + 'gets them without one.' },
+  // The Goblin count before `UnitCalc.CAS!NOTCOUNTGOBLIN!`, 3 for each Goblin of the owner the
+  // unit included, and the Warbosses (type 350) among them; with one, the block before
+  // `UnitCalc.CAS!NOWARBOSS!` adds the count, at most 20, for a unit of base race Goblin.
+  allyGoblins: { tooltip: 'The number of other Goblin units of this army in the combat, not '
+    + 'counting\na Warboss (see Ally Warboss present tooltip).' },
+  allyWarboss: { tooltip: 'A Warboss of this army is in the combat.\n'
+    + 'Goblin units: +3% To hit and +3% To block for each Goblin unit of this\n'
+    + 'army in the combat, the unit and the Warboss included, at most +20%.\n'
+    + 'A Warboss gets them without one.' },
+
+  // The kind of the unit's own square, `CT` (script_unit_square), read by
+  // `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s block (types 158 and 285), the favored-terrain
+  // test before `UnitCalc.CAS!TACTICIANEFFECT!`, and the placement arm of `ValidCombatSpellTarget`
+  // for a summon or a return ($0053CAAC, $0053CAEE; combat_spells.c). Inside the city its kind is
+  // one the city's squares can hold (rewrite_refusal): `GenerateCombatCity`'s `CityTile`
+  // ($0053F6D4) or Floating ($0053FB2D), as the first turn's rewrites and Baray's flood map them
+  // (`UnitCalc.CAS!NOTSNEAKATTACK!` to `UnitCalc.CAS!NOBARAY!`).
+  combatSquare: { tooltip: "The kind of the unit's square on the combat map.\n"
+    + 'Water Elementals and Elementalists: on Ice, Swamp or Floating, +1 melee\n'
+    + 'and ranged strength; on Sea, +2 melee and ranged strength, and its thrown\n'
+    + 'strength gains half its ranged strength, rounded down.\n'
+    + 'Forester units on Forest or Pine, Mountaineer units on Rock 2 or\n'
+    + 'Mountain and Water Walking units on Ice or Swamp: +5% To hit and +1\n'
+    + 'defense (see Tactician retort tooltip).\n'
+    + 'A unit summoned or returned during the combat stood on such a square: a\n'
+    + 'summon or a return cannot be cast on Mountain, nor a summon on Sea unless\n'
+    + 'its unit flies, sails, walks on water or is Non-Corporeal.\n'
+    + "Inside the city, the square is one of the city's: Rock on a Mountain,\n"
+    + 'Volcano or Chaos Node tile, Ice on Tundra, Desert on Desert, else Grass\n'
+    + '(see Climate tooltip); Floating under Flying Fortress; Sea with Baray. A\n'
+    + 'unit inside the city on another kind is refused.' },
+  // `COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`, by the square its summon
+  // targeted (cospell_summon_square), whose placement the arm refuses on terrain 2 for a unit that
+  // neither flies, walks on water nor sails, and on terrain 8 ($0053CAAC, $0053CAEE). Custom
+  // attribute 3 is Tangling Root, whose `UnitCalc.CAS!NOTANGLINGROOT!` block halts as a support gap.
+  earthElementalSquare: { tooltip: 'Only for an Earth Elemental summoned during the combat (see '
+    + 'Combat\nSummoned tooltip).\nThe kind of the square its summon targeted:\n'
+    + 'Grass: +4 resistance.\n'
+    + 'Floating: grants Lightning Resist (see ability tooltip).\n'
+    + 'Ice: grants Cold Immunity (see ability tooltip).\n'
+    + 'Rock or Rock 2: +3 defense.\n'
+    + 'Desert: grants Non-Corporeal (see ability tooltip).\n'
+    + 'Swamp: −2 defense; grants Merging (see ability tooltip).\n'
+    + 'Sea or Mountain: the summon cannot be cast there.\n'
+    + `Forest or Pine: Tangling Root, not yet supported on ${WARLORD_VERSION_NAME}:\n`
+    + 'a card that states it shows no result.' },
+  // `EnterCombat.CAS!GODSARENOTGAMBLERS!`'s flags, stated (enter_combat_dice), and the resistance
+  // block before `UnitCalcPre.CAS!GODNOTPLAYDICE!`; a summoned unit is not on the combat tile at
+  // entry, and its card's flag is refused (casterTranslateCard, caster_translate.js).
+  godsPlayDicesFlag: { tooltip: 'The dice flag the game option Gods Play Dices gave the unit when '
+    + 'the\ncombat began: its resistance changes by the amount shown.\n'
+    + 'A flag on either card turns Gods Play Dices on.\n'
+    + 'Not for units summoned during the combat.' },
+
+  // The globals frame. Its compiled settings are CoM2's, with Warlord's `MODDING.INI`
+  // (`BlurInvisibilityTotalReduction=40`, VAR_BLURINVISIBILITYTOTALREDUCTION); each script block
+  // that also reads one is named at its entry.
+  rangedCheck: COM2_DESCRIPTIONS.rangedCheck,
+  rangedDist: COM2_DESCRIPTIONS.rangedDist,
+  // The compiled Darkness, and the Night Goblin block before `UnitCalc.CAS!NOTNIGHTGOBLIN!`, which
+  // either side's Darkness enters.
+  darkness: { tooltip: `${COM2_DESCRIPTIONS.darkness.tooltip}\n`
+    + 'Night Goblins of both armies: +10% To hit and +10% To block; does not\n'
+    + 'stack with Eternal Night.' },
+  warpReality: COM2_DESCRIPTIONS.warpReality,
+  defenderBlur: { tooltip: "Cast by the Defender card's army.\n"
+    + 'Each hit scored on its units has a 20% chance to be negated, or 40% with\n'
+    + 'Invisibility.\nDoes not apply to Immolation or Wall of Fire.\n'
+    + `${WARLORD_VERSION_NAME} bug: the hits of its units' counterattacks are negated\n`
+    + 'as well.' },
+  // The compiled Eternal Night of the other holders, and `ETERNALNIGHTCOUNT`, which counts them
+  // (CLAUDE.md, *Rulings*): the Poor Vision block before `UnitCalcPre.CAS!NOETERNALNIGHT!` and
+  // the Night Goblin block.
+  eternalNightOthers: { tooltip: `${COM2_DESCRIPTIONS.eternalNightOthers.tooltip}\n`
+    + 'Above 0, units other than Death, undead and Night Goblin units: −2 ranged\n'
+    + 'strength, unless their wizard holds Eternal Night; Night Goblins: +10% To\n'
+    + 'hit and +10% To block.' },
+  rulerOfUnderworldOther: COM2_DESCRIPTIONS.rulerOfUnderworldOther,
+  // Gods Play Dices aside, the one game option a control states, `SUphillBattle`: the block
+  // before `UnitCalcPre.CAS!NOTUPHILL!`, in a combat of player 0's, for a unit of another player,
+  // card B's (CLAUDE.md, *Rulings*: each card's side is a wizard's).
+  uphillBattle: { tooltip: "The Defender card's army: +10% To hit, +10% To block and +1 "
+    + 'resistance.' },
+  // Goblin Pox, a fixed setting (CLAUDE.md, *Rulings*; goblin_pox_stated): the block before
+  // `UnitCalcPre.CAS!NOGOBLINPOX!`, which either side's slot enters, by the base race.
+  poxHost: { tooltip: "A Poxbearers unit of the Attacker card's army is in the combat: Goblin "
+    + 'Pox.\n'
+    + 'Goblin units of both armies: −1 melee and ranged strength and −1 defense.\n'
+    + 'Other units of both armies: −3 melee and ranged strength, −3 defense and\n'
+    + '−1 resistance.\n'
+    + "Either card's unit being Poxbearers does the same; the two do not stack." },
+
+  // The terrain (CLAUDE.md, *Rulings*: the Warlord terrain and mineral Rulings). The combat tile's
+  // land type: water below Grassland (`IsNonlandTile`, $005DAB2C; casterCreatePreparationContext,
+  // caster_translate.js); `CityTile` ($0053F6D4); the Echo of the Deep test before
+  // `UnitCalcPre.CAS!NOTMARINER!`; and `EnterCombat.CAS!NOSNEAKATTACK!` to
+  // `EnterCombat.CAS!NOTTACTICALSIEGE!`'s map switches, whose rewrites of the city's squares
+  // (`UnitCalc.CAS!NOTSNEAKATTACK!` onward) the city's squares follow (rewrite_refusal).
+  combatTerrain: { tooltip: 'The terrain of the overland square the combat is fought on.\n'
+    + 'Ocean, Shore, Lake and River Mouth: the combat is a water combat; with a\n'
+    + 'city, the matchup is invalid.\n'
+    + "Sorcery Node: Echo of Abyss units get the sea map's bonus (see Sea map\n"
+    + 'tooltip).\n'
+    + "With a city, it decides the kind of the city's squares (see Combat square\n"
+    + 'and Climate tooltips).' },
+  // `CORRUPTTILECOMBAT`, read on the city's squares only by the green volcano's rewrite, before
+  // `UnitCalc.CAS!NOTGREENVOLCANO!`; the corrupted tile's own rewrites skip them.
+  combatCorrupted: { tooltip: "With Climate Frozen on a Volcano or Chaos Node tile, the city's "
+    + 'squares\nstay Rock (see Climate tooltip).' },
+  // `CLIMATE()` in `EnterCombat.CAS`'s map switches: of the rewrites reaching the city's squares,
+  // those before `UnitCalc.CAS!NOTICYMOUNTAIN!`, `UnitCalc.CAS!NOTGREENVOLCANO!` and
+  // `UnitCalc.CAS!NOTWINTERFOREST!` need Frozen (or Ice Age, which no control states); the
+  // others skip the city's squares.
+  climate: { tooltip: "Frozen: the city's squares change (see Combat square tooltip): on a\n"
+    + 'Mountain tile Rock becomes Ice; on a Volcano or Chaos Node tile Rock\n'
+    + 'becomes Grass, unless the tile is corrupted; on a Forest or Nature Node\n'
+    + 'tile Grass becomes Ice.\n'
+    + 'The other climates change no square a result reads.' },
+  // The squares (1, 11) and (1, 12) the scripts read: the Mariner and Echo of the Deep tests up to
+  // `UnitCalcPre.CAS!NOTMARINER!`, the Midget Submarine's (type 361) block up to
+  // `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!`, and its block after `UnitCalc.CAS!NOBEATOFSWIFTNESS!`,
+  // whose torpedo is ranged type 14.
+  seaMap: { tooltip: 'The combat map is a sea map.\n'
+    + 'Mariner units: grants Fire Immunity (see ability tooltip).\n'
+    + 'Echo of Abyss units, here or on a Sorcery Node tile: +10% To block;\n'
+    + 'grants Fire Immunity and Invisibility (see ability tooltips).\n'
+    + 'Midget Submarines: grants Fire Immunity, Lightning Resist, Weapon\n'
+    + 'Immunity, Missile Immunity and Invisibility (see ability tooltips); the\n'
+    + 'unit loses Flying.\n'
+    + 'Without a sea map, a Midget Submarine that is not Non-Corporeal, in\n'
+    + "Wraith Form or under its wizard's Ruler of Underworld: its ranged strength\n"
+    + 'is added to its thrown strength, and becomes 0.' },
+  // `COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`, by the overland square's
+  // `OreType`: the base magic-weapon materials `ApplyMagicWeapons` reads ($00598D88), base
+  // Orihalcon ($005A0E6F), Iron Skin and Immolation, and the base resistance.
+  combatMineral: { tooltip: 'The ore on the overland square the combat is fought on.\n'
+    + 'Only for an Earth Elemental summoned during the combat (see Combat\n'
+    + 'Summoned tooltip):\n'
+    + 'Adamantium: gives Adamantium weapons, which are magical weapons: +10% To\n'
+    + 'hit for melee, thrown, missile and boulder attacks, +2 melee, missile,\n'
+    + 'boulder and thrown strength, and +2 defense.\n'
+    + 'Mithril: gives Mithril weapons, as Adamantium with +1 in place of +2.\n'
+    + 'Orihalcon: gives Orihalcon: +2 magical ranged strength and +1 resistance.\n'
+    + 'Iron: grants Iron Skin (see Iron Skin tooltip).\n'
+    + 'Coal: grants Immolation (see Immolation tooltip).\n'
+    + 'Nightshade: +3 resistance. Crysx: +2 resistance. Quork: +1 resistance.' },
+
+  // The summon, CoM2's compiled `CombatSummonUnit`, and its square (combat_summon,
+  // native/caster/requests.c): the placement arm reads the kind the card states, not a water
+  // combat's map; an Earth Elemental's `COSpell.CAS` block follows the summon.
+  combatSummoned: { tooltip: 'Only for a roster unit that a combat summon creates.\n'
+    + "The unit was summoned during the combat: the card's Level, Weapon and Armor\n"
+    + 'are ignored.\n'
+    + "The unit is a Fantastic unit of its summon's realm, with magical weapons.\n"
+    + 'Spells that can be cast only overland have no effect on the unit.\n'
+    + "It was summoned on a square of its Combat square's kind, or for an Earth\n"
+    + "Elemental its summon square's (see their tooltips)." },
+  lesserDemon: COM2_DESCRIPTIONS.lesserDemon,
+
+  // The combat city, the strategic defender's (CLAUDE.md, *Rulings*). City walls, Wall of
+  // Darkness and the Overland defender are CoM2's; `EnterCombat.CAS`'s Disrupt for the city's
+  // defenders (before `EnterCombat.CAS!NOTMANTHEWALL!`) changes spell charges only.
+  cityWalls: COM2_DESCRIPTIONS.cityWalls,
+  strategicDefender: COM2_DESCRIPTIONS.strategicDefender,
+  // The compiled Wall of Fire, and the block before `UnitCalcPre.CAS!NOWALLOFFIRE!` for the city's
+  // defenders not persistently Fantastic: the calculated magic flag, which `ApplyMagicWeapons`'s
+  // To Hit test does not read, and ranged types 1..29.
+  wallOfFire: { tooltip: `${COM2_DESCRIPTIONS.wallOfFire.tooltip}\n`
+    + "Normal units of the city's army (including those made undead or\n"
+    + 'Fantastic, except by Apotheosis): +1 melee, missile, boulder and thrown\n'
+    + 'strength, the melee bonus even at melee strength 0; gives magical\n'
+    + 'weapons.' },
+  // The compiled Flying Fortress, and `GenerateCombatCity`'s floating squares ($0053FB2D).
+  flyingFortress: { tooltip: `${COM2_DESCRIPTIONS.flyingFortress.tooltip}\n`
+    + "The city's squares are Floating (see Combat square tooltip)." },
+  // The compiled Cloud of Shadow, and `UnitCalc.CAS!NOTDEFENDER!`'s block for the strategic
+  // attacker's units.
+  cloudOfShadow: { tooltip: `${COM2_DESCRIPTIONS.cloudOfShadow.tooltip}\n`
+    + "The attacking army's units: −10% To block." },
+  // The tactical siege blocks after `UnitCalc.CAS!NOTFIRSTTURN!` and `UnitCalc.CAS!NOHERO!`, for
+  // the strategic defender's units, inside the city where they test the square (city_square_read);
+  // `UnitCalcPre.CAS!NOTTACTICALCOMBAT!`'s Moats and Hillfort blocks run only before
+  // `EnterCombat.CAS`, and the click's recalculation rebuilds what they store.
+  hillfort: { tooltip: "Units of the city's army inside the city: grants Missile Immunity (see\n"
+    + 'ability tooltip).' },
+  // Moats with City walls None halts as a support gap (native_prepare_unit, native/caster/
+  // prepare.c); a Ruling or a refusal for it awaits the user's decision (F956).
+  fortification: { tooltip: "Units of the city's army inside the city: grants Large Shield, or "
+    + 'Missile\nImmunity to a unit with Large Shield (see ability tooltips).\n'
+    + `With City walls None: not yet supported on ${WARLORD_VERSION_NAME}: a card\n`
+    + 'that marks it shows no result.' },
+  // The block before `UnitCalc.CAS!NOTDEFENDER!` and the flood before `UnitCalc.CAS!NOBARAY!`,
+  // sea where no Ice Age is held, as no control states one.
+  baray: { tooltip: "Units of the city's army: grants Water Walking, and inside the city also\n"
+    + 'Fire Immunity (see ability tooltips).\n'
+    + "The city's squares are flooded to Sea (see Combat square tooltip)." },
+  hiveNetwork: { tooltip: "Units of the city's army: grants Merging (see ability tooltip)." },
+  // The strategic attacker's Gospel of Evangelism: the block before `UnitCalcPre.CAS!NOTGOSPEL!`,
+  // `2*unrest` and `%I(0.4*unrest)`, truncated toward zero.
+  gospelOfEvangelism: { tooltip: "Held by the attacking army's wizard.\n"
+    + "Units of the city's army: −2% To hit per point of City unrest, and −N\n"
+    + 'resistance, where N is 40% of the unrest, rounded toward zero; a negative\n'
+    + 'unrest gives bonuses instead.\n'
+    + 'To hit does not drop below 10%.' },
+  // `EnterCombat.CAS!NOWETMODIFY!` to `EnterCombat.CAS!NOTSIEGE!`'s store of the strategic
+  // defender's `CGPLAGUE`, and the block before `UnitCalcPre.CAS!NOPLAGUE!`.
+  pestilence: { tooltip: "Units of the city's army: −3 melee and ranged strength, −3 defense, −6\n"
+    + 'resistance and −10% To hit.\n'
+    + 'To hit does not drop below 10%.' },
+  // `CITYRACE(C)`, read by `UnitCalcPre.CAS!NOTSPECIALIST!`'s block alone, Lord Liberator's being
+  // unreachable; `CDUNREST`, read by the Gospel block alone.
+  cityRace: { tooltip: "The city's race (see Lord Protector tooltip)." },
+  cityUnrest: { tooltip: "The city's unrest (see Gospel of Evangelism tooltip)." },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
 // otherwise.
@@ -3386,7 +3619,6 @@ for (const key of Object.keys(WARLORD_DESCRIPTIONS)) {
 // Warlord's rows once the page publishes Warlord results (`casterSupportTable`,
 // caster_translate.js): each ported row with its description, halting on one with none, and each
 // unported row with TOOLTIPS.md's not-yet-supported line.
-const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
 function warlordDescribedRows() {
   if (!casterSupportTable(V_WARLORD).page) return WARLORD_CONTROLS;
   return WARLORD_CONTROLS.map(row => {
