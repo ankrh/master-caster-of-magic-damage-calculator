@@ -96,4 +96,6 @@ Section: Purpose and scope, the paragraph beginning "In Warlord (user, 2026-11-2
 Change: addition
 Text:
 Archmage, Archmage's Tutition and Tattoo Magic are not offered (user, 2026-11-28): the clicks
-they change are too few to need the controls.
+they change are too few to need the controls. Nor is a creation city that is its owner's
+fortress: on a click's path only the Archmage retort's block reads it
+(`CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block).

@@ -278,7 +278,6 @@ const ENCHANTMENT_DEFS = [
   { key: 'creationCity', type: 'bool', group: 'Enchantments' },
   { key: 'creationCityRace', type: 'select', options: WARLORD_PLAYABLE_RACES,
     group: 'Enchantments' },
-  { key: 'creationFortress', type: 'bool', group: 'Enchantments' },
   { key: 'creationFamine', type: 'bool', group: 'Enchantments' },
   ...WARLORD_CREATION_BUILDINGS.map(([key]) => ({ key, type: 'bool', group: 'Enchantments' })),
   ...WARLORD_CREATION_ENCHANTMENTS.filter(([, , , role]) => role === 'enchantment')

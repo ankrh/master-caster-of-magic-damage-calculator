@@ -427,7 +427,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // The outcomes the card states for its unit's creation draws (CreateUnit_CAS,
   // native/caster/scripts_warlord.c), each only where the city that built it makes that draw.
   if(in->chaos_rift_warp>3)HALT("The preparation input names no Chaos Rift warp.");
-  if((in->pillar_lucky||in->chaos_rift_warp||in->city_fortress||in->city_famine)&&!in->city)
+  if((in->pillar_lucky||in->chaos_rift_warp||in->city_famine)&&!in->city)
     HALT("The preparation input states a city that built a unit no city built.");
   g->pillar_lucky=in->pillar_lucky;
   g->chaos_rift_warp=in->chaos_rift_warp;
@@ -470,7 +470,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
   for(int k=0;k<2;k++)g->city_placed[k]=0;
-  if(in->city_fortress||in->city_famine||in->pillar_lucky||in->chaos_rift_warp)
+  if(in->city_famine||in->pillar_lucky||in->chaos_rift_warp)
     HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");
   g->pillar_lucky=0;
   g->chaos_rift_warp=0;
@@ -529,11 +529,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
       "ruling:the city's enchantments");
   }
 #if BUILD == WARLORD
-  // In Warlord the city's population, its food and whether it is its owner's fortress
+  // In Warlord the city's population and its food
   // (Calculator/caster_translate.js, conventions): 1000,
   // the least of a city that is no outpost, so that `POPUNITS`, `Population div 1000`, is 1
   // (`Reference docs/Caster binary/F929.evidence.md` T13); `Custom[CDFOOD]` 0 where it
-  // starves and 2, twice `POPUNITS`, otherwise; its owner's `FortressCity` where it is the fortress.
+  // starves and 2, twice `POPUNITS`, otherwise. It is no wizard's fortress: no `FortressCity` is
+  // stated, so `ISFORTRESS` (F929.evidence.md T14, T16) is false.
   PUT_STATED(c,Population,CREATION_CITY_POPULATION,CAUSE_CONVENTION,
     "convention:the city that built the unit is no outpost");
   PUT_STATED_AT(c,Custom,CAS_CDFOOD-1,in->city_famine?0:2,CAUSE_CARD,
@@ -541,8 +542,6 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     :CARD_SOURCE(in->card,"the creation city feeds its population"));
   if(in->city_owner<0||in->city_owner>=CASTER_PLAYERS)
     HALT("The preparation input names no owner of the city that built the unit.");
-  if(in->city_fortress)PUT_STATED(&g->Wizards[in->city_owner],FortressCity,1,CAUSE_CARD,
-    CARD_SOURCE(in->card,"Creation city is the fortress"));
 #endif
   PUT_STATED_AT(&g->GD,PlaneSizeX,in->city_plane-1,in->plane_size_x,CAUSE_CONVENTION,
     "convention:the city's plane");

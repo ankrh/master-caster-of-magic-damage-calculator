@@ -2366,7 +2366,6 @@ const WARLORD_PORTED = Object.freeze({
   naturalSelection: { kind: 'wizardGlobal', index: 44 },
   creationCity: { kind: 'creationCity', role: 'built' },
   creationCityRace: { kind: 'creationCity', role: 'race' },
-  creationFortress: { kind: 'creationCity', role: 'fortress' },
   creationFamine: { kind: 'creationCity', role: 'famine' },
   ...Object.fromEntries(WARLORD_CREATION_BUILDINGS.map(([key, , index]) =>
     [key, { kind: 'creationCity', role: 'building', index }])),
@@ -2499,7 +2498,6 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['armorcladReform', 'Armorclad'], ['magitekScience', 'Magitek Science'],
     // The city that built the unit (`CreateUnit.CAS`).
     ['creationCity', 'Built in a city'], ['creationCityRace', 'Creation city race'],
-    ['creationFortress', 'Creation city is the fortress'],
     ['creationFamine', 'Creation city famine'],
     ...WARLORD_CREATION_BUILDINGS.map(([key, label]) => [key, label]),
     ...WARLORD_CREATION_ENCHANTMENTS.map(([key, label]) => [key, label]),
@@ -3173,10 +3171,6 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Goblin: loses a fifth of its melee and ranged strength and half its HP,\n'
     + 'each rounded down; −10% To block and +2 figures.\n'
     + 'A unit that requires a building forbidden to the race cannot be built.' },
-  // `ISFORTRESS(C)`, read only by `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block, after its test of
-  // the Archmage retort (10) and Archmage's Tutition (333), which the wizard does not hold.
-  creationFortress: { tooltip: "Changes no calculated number: only the Archmage retort's grant "
-    + 'reads\nit, and that retort is not offered.' },
   // `CreateUnit.CAS!HASEVILPRESENCE!` block: `BASETURN()` is 1 and `POPUNITS` 1, and the city's
   // food 0 where it starves; the stat floor ($005A67C4) bounds the melee strength.
   creationFamine: { tooltip: '−1 melee strength and −2 defense.' },

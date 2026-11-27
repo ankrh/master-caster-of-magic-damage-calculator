@@ -60,8 +60,8 @@
 //     creation rows mark, and their prerequisites (`buildings.ini`'s `Requirement1` and
 //     `Requirement2` of 1..100, transitively; user, 2026-11-27), each present at 1, then refreshed (`refreshreplacedbuildings`); the city
 //     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
-//     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
-//     `FortressCity` 1 where Creation city is the fortress is; each ore on as many squares of its
+//     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; no
+//     `FortressCity`; each ore on as many squares of its
 //     range, its own included, as its control states, each worked by no other city; and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
 //     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
@@ -580,8 +580,7 @@ function creationCityOf(card, side, fields) {
   if (a.creationChaosRift && a.creationChaosRift !== 'none') draws.push(RIFT_FACES[a.creationChaosRift]);
   return { owner: PLAYER[side], race, ...BUILD_CITY_TILE, buildings, enchantments,
     plane_size: BUILD_PLANE_SIZE, ores, draws,
-    fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } },
-    fortress: !!a.creationFortress };
+    fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } } };
 }
 
 // Warlord's stores `UnitCalcPre.CAS` makes only in the unit owner's turn, which the project
@@ -843,12 +842,6 @@ function specOf(state, side) {
     for (let k = 0; k < Number(g[field] || 0); k++) hold(first + k, 'global_enchantments', index);
   }
   if (g.rulerOfUnderworldOther) hold(2, 'global_enchantments', GE.kingOfUnderworld);
-  // Warlord's creation city as its owner's fortress, `FortressCity` 1 (`creationCityOf`).
-  if (mine.city && mine.city.fortress) {
-    if (!players.has(mine.city.owner)) players.set(mine.city.owner, { retorts: {}, global_enchantments: {} });
-    const w = players.get(mine.city.owner);
-    w.fields = { ...(w.fields || {}), FortressCity: 1 };
-  }
   const wizards = Object.fromEntries([...players].map(([p, w]) => [String(p), w]));
   const game = { Maxwizards: Math.max(1, ...players.keys()) };
   if (VERSION === WARLORD) game.CurrentTurn = 1;
@@ -948,10 +941,7 @@ function specOf(state, side) {
     if (square) units[target] = { ...units[target], square };
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
-  if (mine.city) {
-    const { fortress, ...city } = mine.city;
-    spec.build_city = city;
-  }
+  if (mine.city) spec.build_city = mine.city;
   if (mine.summon.spell) spec.summoned_damage = mine.unit.damage;
   const abilities = state[side].abilities;
   const received = [[1, Number(abilities.enchantment_holyBonus || 0)],

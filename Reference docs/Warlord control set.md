@@ -165,7 +165,7 @@ permanently Fantastic target (F293).
 | Engineer present (replaces `mechanicalExpert`'s outcome) | ally | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the type list there |
 | Frozen, Trapped, Buried | state: base `EncFrozen` (Flying off, compiled), base `EncTrapped` (`UnitCalc.CAS!NOEPIPHANY!` block), combat `EncBuried` (−10 To Defend, `UnitCalc.CAS!NOTFRENZY!` block) | drawn by Freezing Rain, trap tiles, Cracks Call (`SpellCracksCall.CAS`), whose damage is Damage Taken: D8 |
 | Clairvoyance | wizardGlobal 26 → `U.forester` | F366: `$005A18AA` (`Units.RecalculateUnits.pas`:1852–1855); only favored terrain reads it (D2) |
-| Air Support Doctrine drone | existing Combat Summoned on roster type 364, summon [380] | F364: `COSpell.CAS!NOTEARTHELEMENTAL!` … `!NOBEAMCANNON!` blocks; clears Fantastic and grants by research, retorts and the fortress city (`HQ`), which D1's inputs state |
+| Air Support Doctrine drone | existing Combat Summoned on roster type 364, summon [380] | F364: `COSpell.CAS!NOTEARTHELEMENTAL!` … `!NOBEAMCANNON!` blocks; clears Fantastic and grants by research, retorts and the fortress city (`HQ`), which no input states |
 | Earth Elemental combat summon | globals: the combat tile's mineral (none, Adamantium, Mithril, Orihalcon, Iron, Coal, Nightshade, Crysx, Quork); per card: the square kind it was summoned on (F920, user 2026-11-21) | `COSpell.CAS!NOTBUDDING!` block |
 | Tattoo Magic researched | research 347 | layer of overland casts. Not offered (user, 2026-11-28; D3) |
 | Aether Surge | per card: own side holds it, `CGAetherSurge` slot 1 (F920, user 2026-11-21) | `UnitCalc.CAS~"all friendly units gain +10 Max MP :"`: +10 maximum MP to every in-combat unit of the side, which Supreme Light's mana test then reads (`$005A714B`) |
@@ -231,6 +231,10 @@ research, so the port's reads of them always take the arm without them. The clic
   and Apotheosis's `RemoveNormalUniteffects` ($005C4353..$005C4537) clears them only from the
   overland layer, so they survive it. Without Tattoo Magic they are cleared, and the
   recast after the conversion is refused on the now-Fantastic unit.
+
+Creation city is the fortress is retired with them (user, 2026-11-28): on a click's path only the
+Archmage block reads the creation city's `ISFORTRESS`, so the creation city is no wizard's
+fortress.
 
 **D4. Breakthrough (F334).** Warlord saved states hold `melee`/`meleeDef`/`none`; the checkbox
 retires them. CoM2 decided "no saved-state migrations". Same for Warlord, or a migration.

@@ -582,9 +582,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - combat_mineral and summon_square_kind: in Warlord, the ore on the combat tile's overland
 //   square (`Ore…`, 0 none), and the kind of the tactical square (`CT…`) the card's Earth Elemental
 //   summon targeted, 0 on any other card (the Warlord terrain Ruling). CoM2 states neither.
-// - city_fortress, city_famine, pillar_lucky and chaos_rift_warp: in Warlord, of the city that
-//   built the unit: whether it is its owner's fortress (`FortressCity`, which `ISFORTRESS` reads,
-//   F929.evidence.md T14, T16), whether it starves (its `Custom[CDFOOD]` below twice `POPUNITS`),
+// - city_famine, pillar_lucky and chaos_rift_warp: in Warlord, of the city that built the unit:
+//   whether it starves (its `Custom[CDFOOD]` below twice `POPUNITS`),
 //   and the outcomes the card states for `CreateUnit.CAS`'s two draws: whether Pillar of Faith's
 //   `RND(5)` made the unit Lucky, and the warp Chaos Rift's `RND(30)` stored, 0 none, 1 Attack,
 //   2 Defense and 3 Resistance. CoM2 states none of them.
@@ -739,7 +738,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('combat_terrain', 'int8', { min: -1, max: 16 }), flag('combat_corrupted'),
     at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
     at('combat_mineral', 'uint8', { max: 12 }), at('summon_square_kind', 'uint8', { max: 12 }),
-    flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
+    flag('city_famine'), flag('pillar_lucky'),
     at('chaos_rift_warp', 'uint8', { max: 3 }), at('dice', 'uint8', { max: 4 }),
     at('poxbearers', 'uint8', { count: 2, max: 1 }),
     flag('ally_lucky_star'), at('ally_goblins', 'uint8', { max: 99 }), flag('ally_warboss'),

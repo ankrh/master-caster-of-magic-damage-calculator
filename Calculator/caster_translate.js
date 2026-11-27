@@ -97,7 +97,7 @@
 //   - in Warlord a card marked Built in a city was built by `Newunitfromcity` in the city its
 //     creation-city controls state (casterCreationCity), city 1, owned by the card's side, at
 //     (20, 10) on a plane of 60 by 40 tiles, of population 1000, which it feeds
-//     (`Custom[CDFOOD]` 2) unless it starves (0), its owner's fortress where a control states so,
+//     (`Custom[CDFOOD]` 2) unless it starves (0), no wizard's fortress,
 //     and with the ore tiles of its counts in its range; it has since moved to the combat square.
 //     A card not so marked was built by no city. The game is on turn 1, its `GD.CurrentTurn`, the
 //     turn the stated events began on;
@@ -953,7 +953,7 @@ function casterCityBuild(state, version, template, werewolf, summon, section, si
     enchantment_values: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
     tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
       y: 1, ore: 0, corrupted: false, city_count: 0 })),
-    city_fortress: false, city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
+    city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
   if (template === null && !section) return none;
   const fantastic = template === null ? !!state.identity.baseFantastic
     : !!unitTypes[template].fields.Fantastic;
@@ -1142,12 +1142,11 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
   const owner = CASTER_CARD_UNIT[side];
   const enemy = 1 - owner;
   const tiles = [];
-  const out = { city_fortress: false, city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
+  const out = { city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
   for (const row of rows) {
     if (!marked(row) || row.role === 'built') continue;
     const v = value(row);
-    if (row.role === 'fortress') out.city_fortress = true;
-    else if (row.role === 'famine') out.city_famine = true;
+    if (row.role === 'famine') out.city_famine = true;
     else if (row.role === 'building') {
       const k = blocked(row.index);
       if (k === undefined) build(row.index);
