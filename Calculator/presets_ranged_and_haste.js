@@ -568,7 +568,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceChampionMeleeWarlord: {
-    desc: 'Champion melee (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0',
+    desc: 'Champion melee (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { hp:10 },
@@ -582,7 +582,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownWarlord: {
-    desc: 'Ultra Elite thrown (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0',
+    desc: 'Ultra Elite thrown (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { hp:10 },
@@ -596,7 +596,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseWarlord: {
-    desc: 'Champion defense (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg',
+    desc: 'Champion defense (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:10, hitChance:70, hp:10 },
     b: { atk:0, def:0, toBlkMod:70, hp:30, level:'elite', abilities: { warlordRetort: true, crusade: true } },
@@ -610,7 +610,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   experienceUltraEliteToHitWarlord: {
-    desc: 'Ultra Elite to-hit (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55',
+    desc: 'Ultra Elite to-hit (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:10, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { atk:0, def:0, hp:20 },
@@ -627,11 +627,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 15.102, sdRegDmgToB: 1.448 },
   },
   experienceChampionHpWarlord: {
-    desc: 'Champion HP (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2',
+    desc: 'Champion HP (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2; the regular-damage accumulator is uncapped, 11.086. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:20, hitChance:70, hp:10 },
     b: { atk:0, def:0, hp:1, level:'elite', abilities: { warlordRetort: true, crusade: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 11.086, sdRegDmgToB: 1.473 },
   },
 
   // --- The level ladder's four base-record gates ---
@@ -650,7 +650,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   levelRangedGateZeroStrengthWarlord: {
-    desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion (Elite with the Warlord retort and Crusade) 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0.',
+    desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion (Elite with the Warlord retort and Crusade) 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
       level:'elite', hitChance:70, hp:10,

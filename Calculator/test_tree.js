@@ -17,7 +17,7 @@ const TEST_TREE = [
       { name: 'Cause Fear', keys: ['fearBasic', 'fearCounterRollsRecordFigures', 'cloakOfFearCastMoM131', 'fearDefenderNoop', 'fearDeathImmune', 'fearMagicImmune', 'fearNotRanged', 'fearDefenderFixedFirstStrike'] },
       { name: 'Chaos Channels', keys: ['ccDefense131', 'ccFlightCastMoM131', 'ccFlightRefusedOnInnateFlyerMoM131', 'ccSecondOutcomeRefusedMoM131', 'ccFireBreathRefusedOnMissileUnitMoM131', 'ccDefenseOverridesBlackChannelsMoM', 'ccFireBreathBasic', 'ccFireBreathAfterLevelMoM', 'ccFireBreathReplacesThrown', 'ccFireBreathVsFireImmunity', 'ccBypassWeaponImmunity', 'ccNodeAuraChaos'] },
       { name: 'Chaos Surge', keys: ['chaosSurgeMeleeMoM', 'chaosSurgeRangedMoM', 'chaosSurgeThrownMoM', 'chaosSurgeDoomGazeMoM', 'chaosSurgeNoResistanceMoM', 'chaosSurgeStackingMoM', 'chaosSurgeChaosChannelsBreathMoM', 'chaosSurgeChaosChannelsArmorMoM'] },
-      { name: 'Charm of Life', keys: ['charmOfLifeHpLow', 'charmOfLifeHpHigh', 'charmOfLifeReadsLiveHpCoM2'] },
+      { name: 'Charm of Life', keys: ['charmOfLifeHpLow', 'charmOfLifeHpHigh', 'charmOfLifeReadsLiveHpCoM2', 'charmOfLifeHpWarlord'] },
       { name: 'City walls', keys: ['hiddenWallCrusher131', 'cityWallDamagedWallSquareCoM2', 'cityWallDamagedInnerSquareCoM2', 'wallOfDarknessRangedRefusedCoM2', 'wallOfDarknessIllusionImmunityCoM2', 'cityWallIntact131', 'cityWallGateMelee131', 'cityWallDamaged131', 'cityWallInnerSquareRanged131', 'cityWallInnerSquareRangedCP160', 'cityWallInnerSquareMeleeRefused131', 'cityWallBothInside131', 'cityWallUnwalledCity131', 'cityWallCounterattack131', 'cityWallIllusion131', 'cityWallOfFireFlyingAttacker131', 'cityWallOfDarknessRanged131', 'cityWallOfDarknessIllusionImmunityCP160'] },
       { name: 'Click', keys: ['adjacentShotChosenMoM131', 'adjacentMeleeChosenMoM131', 'adjacentMissileImmunityMeleeMoM131', 'flierOutOfReachMoM131', 'flierMeleeByShooterMoM131', 'waterWalkingRefused131', 'navalCityRefused131', 'cityPositionsAlone131', 'cityPositionsInnerMeleeNoPairCoM2', 'sailingCityRefusedCoM2'] },
       { name: 'Combined gaze', keys: ['combinedStoningDeathGaze', 'combinedStoningDeathGazeUnclipped'] },
@@ -45,7 +45,7 @@ const TEST_TREE = [
       { name: 'Guardian Wind', keys: ['guardianWindBlocksMissile', 'gliderGuardianWindPresenceWarlord', 'otherTemplateNoGuardianWindWarlord'] },
       { name: 'Haste', keys: ['hasteMeleeDoubles', 'hasteRangedDoubles', 'hasteMagicRangedDoublesNoCaster', 'hasteThrownDoubles', 'hasteGazeNotDoubled', 'hasteCounterDoublesMoM', 'hasteFirstStrikeSecondConcurrent'] },
       { name: 'Heavenly Light', keys: ['heavenlyLightTrueLightMoM131', 'heavenlyLightRangedCoM2', 'heavenlyLightNotBreathCoM2', 'heavenlyLightDefenderCoM2', 'heavenlyLightTailRefusedByApotheosisWarlord', 'heavenlyLightTailReachesSpiritLinkedFantasticWarlord', 'heavenlyLightRangedTailRefusedByApotheosisWarlord', 'heavenlyLightRangedTailReachesSpiritLinkedFantasticWarlord', 'heavenlyLightMeleeCoM', 'heavenlyLightToHitNeedsBareWeaponCoM', 'heavenlyLightMissileCoM', 'heavenlyLightBreathStrengthNoToHitCoM', 'heavenlyLightMagicWeaponCoM', 'heavenlyLightTypeCutoffCoM', 'heavenlyLightCustomFantasticCutoffCoM'] },
-      { name: 'Holy Arms', keys: ['holyArmsEligibleMoM131', 'holyArmsRefusedFantasticMoM131', 'holyArmsEligibleCP160', 'holyArmsRefusedFantasticCP160', 'holyArmsEligibleCoM', 'holyArmsTypeCutoffCoM', 'holyArmsEligibleCoM2', 'holyArmsRefusedFantasticCoM2', 'holyArmsCombatSummonedCustomCoM2'] },
+      { name: 'Holy Arms', keys: ['holyArmsEligibleMoM131', 'holyArmsRefusedFantasticMoM131', 'holyArmsEligibleCP160', 'holyArmsRefusedFantasticCP160', 'holyArmsEligibleCoM', 'holyArmsTypeCutoffCoM', 'holyArmsEligibleCoM2', 'holyArmsRefusedFantasticCoM2', 'holyArmsCombatSummonedCustomCoM2', 'holyArmsToHitWarlord', 'holyArmsFantasticUnaffectedWarlord'] },
       { name: 'High Prayer', keys: ['highPrayerMeleeAtk', 'highPrayerDefense', 'highPrayerResistance', 'highPrayerEnemyPenaltyRemovedCP160', 'highPrayerToHit', 'highPrayerToBlock', 'highPrayerMeleeNotRanged', 'highPrayerCombined'] },
       { name: 'Holy Armor', keys: ['holyArmorDef', 'holyArmorVsRanged', 'holyArmorStacksWithStoneSkin'] },
       { name: 'Holy Bonus', keys: ['holyBonusMeleeAtk', 'holyBonusDef', 'holyBonusRes', 'holyBonusRangedMoM', 'receivedHolyExternalMoM131', 'receivedHolyProviderDominatesMoM131', 'receivedHolyExternalDominatesMoM131', 'receivedHolyExternalCP160', 'receivedHolyExternalDominatesCP160'] },
@@ -195,6 +195,10 @@ const TEST_TREE = [
         keys: ['chaosSurgeBreathCoM2', 'chaosSurgeMeleeCoM2', 'chaosSurgeNonChaosNoBonusCoM2', 'chaosSurgeRangedCoM2', 'chaosSurgeReachesChaosChannelsUndeadCoM2', 'chaosSurgeResistanceCoM2', 'chaosSurgeStackingCoM2'],
       },
       {
+        name: 'Clairvoyance (Warlord)',
+        keys: ['clairvoyanceForestToHitWarlord'],
+      },
+      {
         name: 'Colossal Strength',
         keys: ['colossalStrengthMeleeWarlord', 'colossalStrengthPhysicalRangedWarlord', 'colossalStrengthThrownWarlord', 'colossalStrengthMagicRangedNoBonusWarlord', 'colossalStrengthScalesBuffedMeleeWarlord', 'colossalStrengthScalesAfterRustWarlord', 'colossalStrengthScalesBuffedRangedWarlord'],
       },
@@ -256,7 +260,7 @@ const TEST_TREE = [
       },
       {
         name: 'Great Unbinding',
-        keys: ['greatUnbindingToHitWarlord', 'greatUnbindingToBlockWarlord', 'greatUnbindingResistanceWarlord', 'greatUnbindingNonFantasticUnaffectedWarlord', 'greatUnbindingSpiritLinkExemptWarlord', 'greatUnbindingLiveFantasticWarlord', 'greatUnbindingUndeadFlagWarlord'],
+        keys: ['greatUnbindingToHitWarlord', 'greatUnbindingToBlockWarlord', 'greatUnbindingResistanceWarlord', 'greatUnbindingNonFantasticUnaffectedWarlord', 'greatUnbindingSpiritLinkExemptWarlord', 'greatUnbindingLiveFantasticWarlord', 'greatUnbindingUndeadFlagWarlord', 'greatUnbindingOwnHolderExemptWarlord'],
       },
       {
         name: 'Guardian',
@@ -372,7 +376,7 @@ const TEST_TREE = [
       },
       {
         name: 'Reinforce Magic',
-        keys: ['reinforceMagicResistanceCoM2', 'reinforceMagicMagicRangedCoM2', 'reinforceMagicMissileNoBonusCoM2', 'reinforceMagicFocusConvertedCoM2'],
+        keys: ['reinforceMagicResistanceCoM2', 'reinforceMagicMagicRangedCoM2', 'reinforceMagicMissileNoBonusCoM2', 'reinforceMagicFocusConvertedCoM2', 'reinforceMagicResistanceWarlord'],
       },
       {
         name: 'Resolution sequences',
@@ -400,7 +404,7 @@ const TEST_TREE = [
       },
       {
         name: 'Soul Flay',
-        keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayAfterApotheosisWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
+        keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayWarlordRetortWarlord', 'soulFlayAfterApotheosisWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
       },
       {
         name: 'Spell Ward',

@@ -2214,12 +2214,19 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]`: Zombie Mastery (3),
 //     which `UnitCalcPre.CAS!NOTNATURELINK!` reads, Inner Power (33),
 //     `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s, and Angelic Guardians (45),
-//     `UnitCalc.CAS!NOTZEAL!`'s;
+//     `UnitCalc.CAS!NOTZEAL!`'s; and Holy Arms (20), Charm of Life (22), Clairvoyance (26) and
+//     Reinforce Magic (29), which only the compiled recalculation reads, as CoM2's
+//     (`Units.RecalculateUnits.pas`), Clairvoyance's Forester then read by the favored-terrain
+//     block before `UnitCalc.CAS!TACTICIANEFFECT!`;
 //   - perSide, `index` as wizardGlobal: Eternal Night (1), whose holders `ETERNALNIGHTCOUNT`
 //     counts with the other holders the globals state (`UnitCalcPre.CAS!NOTUPHILL!`,
-//     `UnitCalcPre.CAS!NOBLOODANDIRON!`, `UnitCalc.CAS!NOANGELICGUARDIAN!`);
+//     `UnitCalcPre.CAS!NOBLOODANDIRON!`, `UnitCalc.CAS!NOANGELICGUARDIAN!`); and Great Unbinding
+//     (50), which `UnitCalcPre.CAS!NOETERNALNIGHT!`'s block and `EnterCombat.CAS`'s Confusion
+//     block read of the unit's wizard and of `OPPONENT` (CLAUDE.md, *Rulings*);
 //   - retort, `index` the owning wizard's `Retorts[index]`: Specialist (3),
-//     `UnitCalcPre.CAS!NOGOBLINPOX!`'s, and Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s;
+//     `UnitCalcPre.CAS!NOGOBLINPOX!`'s, Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s,
+//     and Warlord (4), which the compiled level reads, as CoM2's, and the theoretical level that
+//     Soul Flay reads (`UnitCalcPre.CAS~"IF (RETORT(W,Warlord)>0) THEN { THEORECTICALLEVEL"`);
 //   - wizardData, `index` and `value`: the owning wizard's `Custom[index]` is `value`, the
 //     Outlander wizard's `WDMuggleWizard` (7) 1, as `EnterGame.CAS` stores it
 //     (`EnterGame.CAS~"SETWIZARDDATA(0,WDMuggleWizard,1);"`);
@@ -2341,6 +2348,12 @@ const WARLORD_PORTED = Object.freeze({
   allyWarboss: { kind: 'ally', member: 'ally_warboss' },
   mechanicalExpert: { kind: 'ally', member: 'ally_engineer' },
   innerPower: { kind: 'wizardGlobal', index: 33 },
+  holyArms: { kind: 'wizardGlobal', index: 20 },
+  charmOfLife: { kind: 'wizardGlobal', index: 22 },
+  clairvoyance: { kind: 'wizardGlobal', index: 26 },
+  reinforceMagic: { kind: 'wizardGlobal', index: 29 },
+  warlordRetort: { kind: 'retort', index: 4 },
+  greatUnbinding: { kind: 'perSide', index: 50 },
   specialist: { kind: 'retort', index: 3 },
   tactician: { kind: 'retort', index: 6, otherCard: true },
   gaiaMastery: { kind: 'research', index: 320 },
@@ -2752,10 +2765,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Soul Flay [268], group 14 (`UnitCalcPre.CAS!NOSOULFLAY!-11 "FLAY=THEORECTICALLEVEL;"`), by the
   // level `UnitCalcPre.CAS~": Theorectical Level of unit :"` computes before the compiled level
   // changes: the stored level (`UnitEXPToLevel`, 1 for a Fantastic unit), at least 4 under
-  // Heroism, and 1 more for Crusade, whatever the unit.
+  // Heroism, and 1 more each for the Warlord retort and Crusade, whatever the unit.
   soulFlay: { tooltip: '−1 melee and ranged strength, −2 defense and −2 resistance per level.\n'
     + 'Its level: Normal 1 to Elite 4 (Fantastic units 1), at least 4 with\n'
-    + 'Heroism, and 1 more with Crusade.' },
+    + 'Heroism, and 1 more each with the Warlord retort and Crusade.' },
   // Trapped: trapped_refusal and the trap block
   // (`UnitCalc.CAS!NOTRAP!-9 "SETSTAT(U,SCombatMaxMoves,0,0);"`), whose calculated Sailing the
   // Sailing-and-city deviation reads (click_plan, native/caster/click.c). Rangers, Hunters and Tricksters cast Install Trap (`SpellAbility` 283).
@@ -3117,6 +3130,32 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Regeneration and Supreme Light regeneration change no click.
   stateOfRot: { tooltip: 'Units of the other army, unless undead, under Apotheosis or of a '
     + 'wizard\nthat also holds State of Rot: grants No Healing (see ability tooltip).' },
+  // Great Unbinding [50], the other card's holder read as `OPPONENT` (CLAUDE.md, *Rulings*):
+  // `UnitCalcPre.CAS!NOETERNALNIGHT!` block, by the calculated Fantastic and the `EncUndead`,
+  // Chaos Channels, `EncNecromancy`, `EncRevenant` and `EncVampirism` flags, before the compiled
+  // To-hit floor ($005A6620). `EnterCombat.CAS`'s Confusion is taken as not drawn.
+  greatUnbinding: { tooltip: 'Fantastic units of the other army, including those made undead or\n'
+    + 'Fantastic, unless they have Spirit Link or their wizard also holds\n'
+    + 'Great Unbinding: −20% To hit, −20% To block and −2 resistance.\n'
+    + 'To hit does not drop below 10%.' },
+  // Holy Arms [20]: the compiled grant ($005A1088) on a unit not persistently Fantastic, which
+  // Apotheosis makes it earlier in the recalculation ($0059A3E3) and Spirit Link clears
+  // (`OLSpell.CAS!NOTSENTIENTGRANTING!` block).
+  holyArms: { tooltipBefore: 'Valid targets: normal units, including those made undead or '
+    + 'Fantastic\n(except by Apotheosis), and Fantastic units with Spirit Link.',
+  grants: ['holyWeapon'] },
+  // Charm of Life [22] and Reinforce Magic [29]: the compiled recalculation's ($005A2405,
+  // $005A1F8D), as CoM2's; no Warlord script reads them.
+  charmOfLife: COM2_DESCRIPTIONS.charmOfLife,
+  reinforceMagic: COM2_DESCRIPTIONS.reinforceMagic,
+  // Clairvoyance [26]: the compiled Forester ($005A1921), which only the favored-terrain block
+  // before `UnitCalc.CAS!TACTICIANEFFECT!` reads.
+  clairvoyance: { grants: ['forester'] },
+  // The compiled Warlord retort ($0059A2A5) on a unit not persistently Fantastic, as Crusade's,
+  // and Soul Flay's theoretical level
+  // (`UnitCalcPre.CAS~"IF (RETORT(W,Warlord)>0) THEN { THEORECTICALLEVEL"`).
+  warlordRetort: { tooltip: '+1 level for normal units, including those made undead or Fantastic\n'
+    + '(except by Apotheosis).' },
   // The compiled Guardian ($005A49B2), as CoM2's.
   guardian: { tooltip: `${COM2_DESCRIPTIONS.guardian.tooltip}\n`
     + 'Needed for Lord Protector (see Lord Protector tooltip).' },

@@ -1008,6 +1008,13 @@ definePresets({
     b: { def:3, toBlkMod:70, res:5, hp:10, abilities: { soulFlay: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.583 },
   },
+  soulFlayWarlordRetortWarlord: {
+    desc: 'Soul Flay (Warlord) on a Recruit attacker whose wizard has the Warlord retort: the theoretical level adds 1 for the retort (`UnitCalcPre.CAS~"IF (RETORT(W,Warlord)>0) THEN { THEORECTICALLEVEL"`), so the flay is 2: melee 5 − 2 = 3, and the compiled retort raises the level to Regular ($0059A2A5), whose level bonus is +1: 4, 100% hit vs def 0 → 4.0 (soulFlayMeleeRecruitWarlord, without the retort, pins 4.0 by 5 − 1). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { atk:5, hitChance:70, hp:10, abilities: { soulFlay: true, warlordRetort: true } },
+    b: { def:0, toBlkMod:70, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
 
   soulFlayAfterApotheosisWarlord: {
     desc: 'Soul Flay after Apotheosis: the combat curse is admitted on the unit Apotheosis has made Fantastic, as the game\'s own admission admits it (tools/caster_records_compare.js agrees). Apotheosis\' cast leaves the unit at level 1, so no Elite bonus is added; the Soul Flay block (UnitCalcPre.CAS!NOSOULFLAY!) takes melee 4 to 3, and Apotheosis\' step of the recalculation raises it to 6: 6 dice at 100% vs def 0, 6.0. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
@@ -1156,63 +1163,108 @@ definePresets({
 
   // --- Great Unbinding (Warlord Sorcery global: −20% To Hit / −20% To Defend / −2 Resistance on opponent Fantastic, Undead, Revenant, Vampirism and Chaos Channels units; a Spirit Linked unit is exempt) ---
   greatUnbindingToHitWarlord: {
-    desc: 'Great Unbinding (Warlord) on a fantastic attacker: To Hit 100% − 20% = 80%. melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (without Great Unbinding, 100% → 10.0)',
+    desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a fantastic attacker: To Hit 100% − 20% = 80%. melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (without Great Unbinding, 100% → 10.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { greatUnbinding: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
+    a: { figs:1, atk:10, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   greatUnbindingToBlockWarlord: {
-    desc: 'Great Unbinding (Warlord) on a fantastic defender: To Block 100% − 20% = 80%. atk 10 (100% hit) vs def 10 blocking at 80% → ~2 leak through (without Great Unbinding, def 10 at 100% blocks all → 0.0)',
+    desc: 'Great Unbinding (Warlord), held by the attacker\'s wizard, on a fantastic defender: To Block 100% − 20% = 80%. atk 10 (100% hit) vs def 10 blocking at 80% → ~2 leak through (without Great Unbinding, def 10 at 100% blocks all → 0.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:20 },
-    b: { def:10, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { greatUnbinding: true } },
+    a: { figs:1, atk:10, hitChance:70, hp:20, abilities: { greatUnbinding: true } },
+    b: { def:10, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.265 },
   },
   greatUnbindingResistanceWarlord: {
-    desc: 'Great Unbinding (Warlord) on a fantastic defender: resistance 5 − 2 = 3. Death Touch 0 vs res 3 → pFail (10−3)/10 = 0.7 × 10 hp = 7.0 (without Great Unbinding, res 5 → 0.5 → 5.0)',
+    desc: 'Great Unbinding (Warlord), held by the attacker\'s wizard, on a fantastic defender: resistance 5 − 2 = 3. Death Touch 0 vs res 3 → pFail (10−3)/10 = 0.7 × 10 hp = 7.0 (without Great Unbinding, res 5 → 0.5 → 5.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
-    b: { def:4, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { greatUnbinding: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.582 },
+    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0, greatUnbinding: true } },
+    b: { def:4, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.582, regDmgToB: 7.002, sdRegDmgToB: 4.583 },
   },
   greatUnbindingNonFantasticUnaffectedWarlord: {
-    desc: 'Great Unbinding (Warlord) on a non-fantastic attacker carrying none of the other eligibility flags (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+14 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncVampirism,0)>0)"`): no effect. melee 10 (1 fig, 100% hit) vs def 0 → 10.0 (a normal unit keeps full To Hit)',
+    desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a non-fantastic attacker carrying none of the other eligibility flags (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+14 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncVampirism,0)>0)"`): no effect. melee 10 (1 fig, 100% hit) vs def 0 → 10.0 (a normal unit keeps full To Hit). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { greatUnbinding: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
+    a: { figs:1, atk:10, hitChance:70, hp:10 },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Great Unbinding does not reach a non-fantastic unit, so the one feature the fixture adds cannot move the melee 10.',
-      'a.ability.greatUnbinding':
+      'b.ability.greatUnbinding':
         'Keep, and the absence is the rule under test. Great Unbinding requires one of the script\'s eligibility terms — live Fantastic, Undead, Revenant, Vampirism or a Chaos Channels flag (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+14 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncVampirism,0)>0)"`) — and this fixture states `unitType: \'normal\'` with none of those abilities, so the block\'s three writes never run. The discriminator is a.unitType, which cannot be an ablation candidate here because it is already stated at the value the sweep would ablate it to, and a field equal to its default is skipped (tools/preset_vacuity_sweep.js). greatUnbindingToHitWarlord differs only in a.unitType \'fantastic_chaos\' and pins 8.000 against this 10.000.',
     },
   },
   greatUnbindingSpiritLinkExemptWarlord: {
-    desc: 'Great Unbinding (Warlord) on a Spirit Linked fantastic attacker: exempt outright. `UnitCalcPre.CAS!NOETERNALNIGHT!+3 "IF (HASGLOBAL(W,GEGreatUnbinding)) %OR (GETENCHANTMENTFLAG(U,EncSpiritLink,0)>0) THEN { GOTO"` leaves the block on `GETENCHANTMENTFLAG(U,EncSpiritLink,0)>0`, so To Hit stays 100%: melee 10 (1 fig) vs def 0 → 10.0 (greatUnbindingToHitWarlord, the same fixture without Spirit Link, pins 8.0)',
+    desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a Spirit Linked fantastic attacker: exempt outright. `UnitCalcPre.CAS!NOETERNALNIGHT!+3 "IF (HASGLOBAL(W,GEGreatUnbinding)) %OR (GETENCHANTMENTFLAG(U,EncSpiritLink,0)>0) THEN { GOTO"` leaves the block on `GETENCHANTMENTFLAG(U,EncSpiritLink,0)>0`, so To Hit stays 100%: melee 10 (1 fig) vs def 0 → 10.0 (greatUnbindingToHitWarlord, the same fixture without Spirit Link, pins 8.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { greatUnbinding: true, spiritLink: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
+    a: { figs:1, atk:10, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { spiritLink: true } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.greatUnbinding':
+      'b.ability.greatUnbinding':
         'Keep. Ablating it cannot move the 10.0 precisely because Spirit Link already exempts the unit — that is the claim under test. It is the effect the exemption blocks; without it there is nothing for Spirit Link to exempt the unit from, and the discriminating fixture is greatUnbindingToHitWarlord, identical but for Spirit Link, which pins 8.0.',
     },
   },
   greatUnbindingLiveFantasticWarlord: {
-    desc: 'Great Unbinding (Warlord) on a Sanctified Clergy attacker with a non-fantastic base: `FANTASTIC(U)` at `UnitCalcPre.CAS!NOETERNALNIGHT!+7 "IF FANTASTIC(U)"` is a live read, and the Sanctify block earlier in region b has already made a non-hero Clergy fantastic, so the gate admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (a base-Fantastic gate would read 10.0)',
+    desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a Sanctified Clergy attacker with a non-fantastic base: `FANTASTIC(U)` at `UnitCalcPre.CAS!NOETERNALNIGHT!+7 "IF FANTASTIC(U)"` is a live read, and the Sanctify block earlier in region b has already made a non-hero Clergy fantastic, so the gate admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (a base-Fantastic gate would read 10.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { customAttribute: 'clergy', greatUnbinding: true, sanctify: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
+    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { customAttribute: 'clergy', sanctify: true } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   greatUnbindingUndeadFlagWarlord: {
-    desc: 'Great Unbinding (Warlord) on a non-fantastic Undead attacker: the script\'s eligibility disjunction reads `GETENCHANTMENTFLAG(U,EncUndead,0)>0` beside `FANTASTIC(U)` (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+8 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncUndead,0)>0)"`), and the Undead realm write lands in region c, after this region-b block — so the flag, not the live Fantastic state, is what admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (greatUnbindingNonFantasticUnaffectedWarlord, the same fixture without Undead, pins 10.0)',
+    desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a non-fantastic Undead attacker: the script\'s eligibility disjunction reads `GETENCHANTMENTFLAG(U,EncUndead,0)>0` beside `FANTASTIC(U)` (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+8 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncUndead,0)>0)"`), and the Undead realm write lands in region c, after this region-b block — so the flag, not the live Fantastic state, is what admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (greatUnbindingNonFantasticUnaffectedWarlord, the same fixture without Undead, pins 10.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { greatUnbinding: true, undead: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
+    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { undead: true } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
+  },
+
+  greatUnbindingOwnHolderExemptWarlord: {
+    desc: 'Great Unbinding (Warlord) held by both wizards: the fantastic attacker\'s own wizard holds it, which exempts it (`UnitCalcPre.CAS!NOETERNALNIGHT!+3 "IF (HASGLOBAL(W,GEGreatUnbinding)) %OR"`), so To Hit stays 100%: melee 10 (1 fig) vs def 0 → 10.0 (greatUnbindingToHitWarlord, without the attacker\'s holder, pins 8.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { figs:1, atk:10, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { greatUnbinding: true } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+
+  // --- The owning wizard's compiled global enchantments and the Warlord retort ---
+  holyArmsToHitWarlord: {
+    desc: 'Holy Arms (Warlord) grants a normal unit Holy Weapon ($005A1088), +10% To Hit ($005A1142): melee 10 (1 fig) at 30% + 10% = 40% vs def 0 → 4.0 (without Holy Arms, 3.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { figs:1, atk:10, hp:10, abilities: { holyArms: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
+  },
+  holyArmsFantasticUnaffectedWarlord: {
+    desc: 'Holy Arms (Warlord) skips a unit whose persistent record is Fantastic ($005A10B6): melee 10 (1 fig) at 30% vs def 0 → 3.0 (holyArmsToHitWarlord, on a normal unit, pins 4.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { figs:1, atk:10, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { holyArms: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
+  },
+  charmOfLifeHpWarlord: {
+    desc: 'Charm of Life (Warlord) adds a quarter of the HP, at least 1 ($005A2437..$005A24F8): hp 8 + 2 = 10, so 9 melee at 100% vs def 0 → 9.0 (without Charm of Life the 8 HP cap it at 8.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { atk:9, hitChance:70, hp:10 },
+    b: { def:0, hp:8, abilities: { charmOfLife: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
+  },
+  reinforceMagicResistanceWarlord: {
+    desc: 'Reinforce Magic (Warlord) gives +2 resistance ($005A1FBF): Death Gaze vs res 5 + 2 = 7 → 3.0 (reinforceMagicResistanceCoM2 is the same card in CoM2). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { hp:10, abilities: { deathGaze: 0 } },
+    b: { res:5, hp:10, abilities: { reinforceMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583 },
+  },
+  clairvoyanceForestToHitWarlord: {
+    desc: 'Clairvoyance (Warlord) grants Forester ($005A194F), which the favored-terrain block reads on a Forest square (`UnitCalc.CAS!TACTICIANEFFECT!-10 "IF ( ( (GETSTAT(U,AForester,0)>0) %AND TREE )"`): +5% To Hit, so melee 10 (1 fig) at 35% vs def 0 → 3.5 (without Clairvoyance, 3.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    version: V_WARLORD,
+    a: { figs:1, atk:10, hp:10, abilities: { clairvoyance: true, combatSquare: '3' } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.508 },
   },
 
   // --- Natural Selection (Warlord Nature global: recruitment bonuses from city resources) ---

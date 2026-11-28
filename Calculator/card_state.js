@@ -18,7 +18,7 @@
 // The enchantments whose control sits on one side's panel but whose effect the opposing side
 // reads. They travel in `globals.perSide`, keyed by the side that owns them.
 const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven', 'rulerOfUnderworld',
-  'stateOfRot', 'ownTrueLight'];
+  'stateOfRot', 'ownTrueLight', 'greatUnbinding'];
 
 // The battlefield-wide fields every globals object states: the version, then the registry's
 // globals (`GLOBAL_FIELDS`, `fields.js`).
