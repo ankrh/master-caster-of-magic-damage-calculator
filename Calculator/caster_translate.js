@@ -431,8 +431,9 @@ function casterCustomSection(state, version) {
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
 // stores (native/caster/spelleffect.c), Blood Lust, Destiny and Wraith Form among them, the other
-// overland conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and the
-// stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
+// overland conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and
+// Undead earlier's stage, the Undead marker's or Animated earlier's, which casts nothing), and the
+// combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
 // Surge and Discipline cast in combat; Exaltation, through its arm's `Combatheal`; Frozen, Ice
 // Bolt through its SpellGroup 4 arm's `ApplyDamageSpell`, whose damage is not dealt; and the curses
@@ -462,8 +463,8 @@ function casterCustomSection(state, version) {
 // creation city's grants (casterCreationCity), and the four levels of experience; the click, on
 // the shared routines, whose closing `RecalculateUnits` runs Warlord's `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
-// its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
-// marker and Animated earlier as their stages, and the statement Frozen as its own
+// its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, Undead earlier as
+// its stage, and the statement Frozen as its own
 // (run_statement); its Combat Summoned
 // and Lesser Demon controls, Construct Catapult's summon by an off-card Mechaniacs unit among them,
 // but for the summons `unportedSummons` names (Budding and Air Support Doctrine, left unsupported
@@ -478,8 +479,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'discipline', 'heroism', 'enchantment_flying', 'enchantment_waterWalking', 'windWalking',
       'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
-      'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
-      'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
+      'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undeadEarlier', 'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
       'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
       'webbed', 'frozen', 'buried', 'darkness', 'warpReality', 'defenderBlur', 'exaltation']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
@@ -832,8 +832,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   warpDefense: 'warpDefense', vertigo: 'vertigo', weakness: 'weakness', blackSleep: 'blackSleep',
   shatter: 'shatter', mislead: 'misfortuneAura',
   ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',
-  ccFlight: 'chaosChannelsFlight', undead: 'undead', animatedEarlierWay: 'animated',
-  bloodLust: 'bloodLust', destiny: 'destiny', wraithForm: 'wraithForm',
+  ccFlight: 'chaosChannelsFlight', bloodLust: 'bloodLust', destiny: 'destiny', wraithForm: 'wraithForm',
   raiseDead: 'raiseDead', animated: 'animateDead', prayer: 'prayer', highPrayer: 'highPrayer',
   blazingMarch: 'blazingMarch', supremeLight: 'supremeLight', breakthrough: 'breakthrough',
   massInvisibility: 'massInvisibility', blackPrayer: 'blackPrayer', terror: 'terror',
@@ -866,10 +865,10 @@ const CASTER_STATEMENTS = Object.freeze({ frozen: 1 });
 const CASTER_DRAWN_OUTCOMES = Object.freeze({ warpAttack: 6, warpDefense: 7, warpResist: 8,
   ccDefense: 35, ccFlight: 34, ccFireBreath: 33 });
 
-// The C code of the request `key`'s write cause (CASTER_REQUEST_CAUSES): its position in
-// CASTER_WRITE_CAUSES, from 1.
-function casterRequestCause(key) {
-  const code = CASTER_WRITE_CAUSES.findIndex(cause => cause.key === CASTER_REQUEST_CAUSES[key]) + 1;
+// The C code of the write cause `name` (CASTER_WRITE_CAUSES), the request `key`'s by default
+// (CASTER_REQUEST_CAUSES): its position in CASTER_WRITE_CAUSES, from 1.
+function casterRequestCause(key, name = CASTER_REQUEST_CAUSES[key]) {
+  const code = CASTER_WRITE_CAUSES.findIndex(cause => cause.key === name) + 1;
   if (!code) throw new Error(`Preparation: the request '${key}' names no write cause.`);
   return code;
 }
@@ -892,9 +891,14 @@ for (const [name, requests, vars, scriptRolls] of [['CoM2', COM2_REQUESTS, COM2_
   }
 }
 
-// The ways of Animated earlier, by the value of its control, as CasterRequest's
-// `animated_earlier`.
-const CASTER_ANIMATED_EARLIER_WAYS = Object.freeze({ necromancy: 1, animateDead: 2 });
+// The stages Undead earlier states, by the value of its control (CLAUDE.md, *Rulings*): the Undead
+// marker's raising, CasterRequest's `undead_marker`, with the Undead cause; and Animated earlier's
+// two ways, its `animated_earlier`, with the Animated cause (CASTER_WRITE_CAUSES).
+const CASTER_UNDEAD_EARLIER_STAGES = Object.freeze({
+  raised: Object.freeze({ marker: true, way: 0, cause: 'undead' }),
+  necromancy: Object.freeze({ marker: false, way: 1, cause: 'animated' }),
+  animateDead: Object.freeze({ marker: false, way: 2, cause: 'animated' }),
+});
 
 // The side CasterRequest states for a marked global of the addressing `addresses`
 // (COM2_GLOBAL_ADDRESSES): -1 for one card A's side casts, -2 for one card B's side casts.
@@ -906,12 +910,12 @@ const CASTER_SIDE_GLOBAL_SIDES = Object.freeze({ a: -1, b: -2 });
 // The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (CASTER_GLOBAL_SIDES), as
 // a CasterRequest, with its control's value `value`: a control whose value names the layer the
 // spell was cast in (CoM2 Discipline, CLAUDE.md, *Rulings*) states a combat cast by `combat`, and
-// Animated earlier's names its way. A Warlord `statement` row states its statement
-// (CASTER_STATEMENTS).
+// Undead earlier's names its stage (CASTER_UNDEAD_EARLIER_STAGES). A Warlord `statement` row
+// states its statement (CASTER_STATEMENTS).
 function casterRequest(row, side, value) {
-  const way = row.animated ? CASTER_ANIMATED_EARLIER_WAYS[value] : 0;
-  if (way === undefined) {
-    throw new Error(`Preparation: ${row.key} ${JSON.stringify(value)} names no way of Animated `
+  const stage = row.undeadEarlier ? CASTER_UNDEAD_EARLIER_STAGES[value] : null;
+  if (stage === undefined) {
+    throw new Error(`Preparation: ${row.key} ${JSON.stringify(value)} names no stage of Undead `
       + 'earlier.');
   }
   const global = row.addresses === SIDE_GLOBAL_ADDRESSES ? CASTER_SIDE_GLOBAL_SIDES[side]
@@ -922,7 +926,8 @@ function casterRequest(row, side, value) {
   }
   return { spell: row.spell, side: global === undefined ? CASTER_CARD_UNIT[side] : global,
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
-    undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
+    undead_marker: !!stage && stage.marker, animated_earlier: stage ? stage.way : 0,
+    cause: casterRequestCause(row.key, stage ? stage.cause : undefined),
     combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0,
     unit_cast: !!row.unitCast, statement };
 }
@@ -1440,8 +1445,7 @@ function casterCardSummon(state, version, roster, type, unsupported) {
 }
 
 // The card `state`'s marked requests on `side` that the table of `version` executes, each with
-// its request-list index. On a card that marks both Animated earlier and the Undead marker, the
-// marker is ignored (CLAUDE.md, *Rulings*).
+// its request-list index.
 function casterCardRequests(state, version, side) {
   const table = casterSupportTable(version);
   const marked = key => table.requests.includes(key)
@@ -1449,8 +1453,7 @@ function casterCardRequests(state, version, side) {
   const { requests } = casterVersionData(version);
   return requests.map((row, index) => ({ row, index }))
     .filter(({ row }) => !COM2_GLOBAL_ADDRESSES.includes(row.addresses)
-      && row.addresses !== SIDE_GLOBAL_ADDRESSES && marked(row.key)
-      && !(row.marker && requests.some(other => other.animated && marked(other.key))))
+      && row.addresses !== SIDE_GLOBAL_ADDRESSES && marked(row.key))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, side, state.abilities[row.key]) }));
 }

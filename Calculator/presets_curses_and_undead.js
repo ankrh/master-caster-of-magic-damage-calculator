@@ -408,7 +408,7 @@ definePresets({
     spellWardChaos: true,
     version: V_COM2,
     a: { atk:12, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true } },
+    b: { atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.undead':
@@ -422,7 +422,7 @@ definePresets({
     spellWardDeath: true,
     version: V_COM2,
     a: { atk:12, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    b: { atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised', raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.raiseDead':
@@ -436,7 +436,7 @@ definePresets({
     spellWardLife: true,
     version: V_COM2,
     a: { atk:8, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { undead: true } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { undeadEarlier: 'raised' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
     vacuity: {
       'combat.spellWardLife':
@@ -452,7 +452,7 @@ definePresets({
   nodeAuraChaosReachesChaosChannelsUndeadCoM2: {
     desc: 'The node block at $005A25F0 dispatches its Chaos arm through IsChaosUnit(i) at $005A272B, so a Chaos-Channelled unit that the Undead normalization ($0059FBD0) re-tagged Death still takes the Chaos aura through the helper\'s `ChaosChannel(u) and EncUndead` arm. The CoM2 aura adds +2 melee when the base record has an attack: atk 5 -> 7, 100% To Hit against Defense 0 -> 7.000. Reading the scalar realm alone sees Death, the aura passes the unit by, and the card deals 5.000.',
     version: V_COM2,
-    a: { atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true } },
+    a: { atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised' } },
     b: { hp:10 },
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
@@ -464,7 +464,7 @@ definePresets({
   nodeAuraNatureStaysScalarUnderUndeadCoM2: {
     desc: 'The node block\'s Nature arm is `case 1: U.race = 16` at $005A26E9, a scalar compare with no classifier, so a Nature unit that the Undead normalization ($0059FBD0) re-tagged Death takes no Nature aura: atk 5 stays 5, 100% To Hit against Defense 0 -> 5.000. A recovery clause on this arm would make it 7.000.',
     version: V_COM2,
-    a: { atk:5, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { undead: true } },
+    a: { atk:5, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { undeadEarlier: 'raised' } },
     b: { hp:10 },
     nodeAura: 'nature',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
@@ -1441,7 +1441,7 @@ definePresets({
   chaosSurgeReachesChaosChannelsUndeadCoM2: {
     desc: 'Chaos Surge (CoM2) still pays a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block gates on `IsChaosUnit(i)` at $005A1274, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the Chaos realm the Chaos Channels armor arm wrote and the Undead normalization ($0059FBD0) then overwrote is recovered by the second arm. One copy is +3 melee in CoM2: atk 5 -> 8, 100% To Hit against Defense 0 -> 8.000. Reading the scalar realm alone sees Death, the surge pays nothing, and the card deals 5.000.',
     version: V_COM2,
-    a: { atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true } },
+    a: { atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised' } },
     b: { hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
@@ -1526,7 +1526,7 @@ definePresets({
     desc: 'Undead status grants no Poison Immunity in CoM2 (CoM v5.45 removed it): poison 3 (−1 CoM save) vs res 5 → 3×0.6=1.8, + physical 1 atk 100% vs def 0 → 1.0, total 2.8. If undead still granted Poison Immunity this would be just 1.0.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { poison: 3 } },
-    b: { def:0, res:5, hp:10, abilities: { undead: true } },
+    b: { def:0, res:5, hp:10, abilities: { undeadEarlier: 'raised' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.849 },
     vacuity: {
       'b.ability.undead':
@@ -2567,13 +2567,13 @@ definePresets({
     desc: 'Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
     version: V_WARLORD,
     a: { atk: 5, hp: 10 },
-    b: { atk: 5, def: 5, hp: 10, abilities: { undead: true, blackSleep: true } },
+    b: { atk: 5, def: 5, hp: 10, abilities: { undeadEarlier: 'raised', blackSleep: true } },
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
   },
   vertigoRefusedByCalculatedUndeadCoM2: {
     desc: 'Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
     version: V_COM2,
-    a: { atk: 10, hp: 10, abilities: { undead: true, vertigo: true } },
+    a: { atk: 10, hp: 10, abilities: { undeadEarlier: 'raised', vertigo: true } },
     b: { def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
   },

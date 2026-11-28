@@ -388,7 +388,7 @@ function com2SpellCastingLeaf(spell, where) {
 // version's request list entry (`casterVersionData`, caster_translate.js), with the spell its
 // version's `spells.ini` states: a combat enchantment when its spell's `spelltypegroup` is 10, a
 // curse when it addresses the enemy, otherwise in the leaf its spell's spellbooks name; a row
-// casting no spell (Animated earlier, a card statement) is a condition. A creation-city row is in
+// casting no spell (Undead earlier, a card statement) is a condition. A creation-city row is in
 // the Creation city section (`creationCityLeaf`). Halts on a def no place takes.
 function enchantmentPlace(abil, version) {
   const realm = abil.realm || null;

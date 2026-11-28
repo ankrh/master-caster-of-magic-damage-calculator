@@ -646,6 +646,62 @@ function migratedSavedMoats(blob) {
   return migrated;
 }
 
+// The saved page state `blob` with the CoM2 and Warlord Undead marker (`undead`) and Animated
+// earlier (`animatedEarlierWay`), the controls before Undead earlier (`undeadEarlier`) stated
+// both, stated by the Undead earlier option meaning the same: Animated earlier's way where it
+// names one, else Raised Undead where the marker is ticked, which beside a way was ignored
+// (CLAUDE.md, *Rulings*). Every part renames Animated earlier, which every version's matrix and
+// held values could carry; the marker is read only in a CoM2 or Warlord state, on each card and
+// in each side's matrix rows, where a box with no Undead earlier row merges its Undead row into
+// it: Raised Undead where that row is enabled and ticked and no enabled Animated earlier row
+// names a way, else the Animated earlier row, else the Undead row's own state. Any other
+// value is left for the restore's checks, and so is a part that is not a saved object.
+function migratedSavedUndeadEarlier(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const modern = blob.version === 'com2_1.05.11' || blob.version === 'com2_warlord_1.5.12.9';
+  const way = value => (value === undefined || value === 'none' ? null : value);
+  const abilities = (rows, marker) => {
+    if (!isObject(rows) || !('animatedEarlierWay' in rows || (marker && 'undead' in rows))) {
+      return rows;
+    }
+    const { animatedEarlierWay, ...rest } = rows;
+    const next = marker ? (({ undead, ...kept }) => kept)(rest) : rest;
+    const stated = way(animatedEarlierWay)
+      ?? (marker && rows.undead === true ? 'raised' : null);
+    return stated === null ? next : { ...next, undeadEarlier: stated };
+  };
+  const card = (part, marker) => (isObject(part) && isObject(part.abilities)
+    ? { ...part, abilities: abilities(part.abilities, marker) } : part);
+  const migrated = { ...blob };
+  for (const side of ['a', 'b']) if (side in blob) migrated[side] = card(blob[side], modern);
+  if (isObject(blob.held)) {
+    migrated.held = { ...blob.held };
+    for (const side of ['a', 'b']) {
+      if (side in blob.held) migrated.held[side] = card(blob.held[side], false);
+    }
+  }
+  if (isObject(blob.matrix)) {
+    migrated.matrix = { ...blob.matrix };
+    for (const box of ['a', 'b']) {
+      const rows = blob.matrix[box];
+      if (!Array.isArray(rows)) continue;
+      const keyed = key => rows.find(row => isObject(row) && row.key === key);
+      const animated = keyed('animatedEarlierWay');
+      const undead = modern && !keyed('undeadEarlier') ? keyed('undead') : undefined;
+      if (!animated && !undead) continue;
+      const marked = row => !!row && row.enabled === true;
+      const raised = marked(undead) && undead.value === true
+        && !(marked(animated) && way(animated.value) !== null);
+      const stated = raised ? { ...undead, key: 'undeadEarlier', value: 'raised' }
+        : animated ? { ...animated, key: 'undeadEarlier' }
+          : { ...undead, key: 'undeadEarlier', value: undead.value === true ? 'raised' : 'none' };
+      migrated.matrix[box] = rows.filter(row => row !== undead && row !== animated)
+        .concat([stated]);
+    }
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

@@ -814,7 +814,7 @@ definePresets({
   warpRealityChaosChannelsUndeadExemptCoM2: {
     desc: 'Warp Reality (CoM2) still exempts a Chaos-Channelled attacker that a later Undead conversion re-tagged Death. The block is `(ownCG or oppCG) and (not IsChaosUnit(i))` at $005A3E33, and the helper\'s second arm, `ChaosChannel(u) and EncUndead` at $00594FE4, recovers the Chaos realm the Undead normalization ($0059FBD0) overwrote - so the -20% is never charged and 1 atk keeps the unmodified 30% To Hit against Defense 0 -> 0.300. Reading the scalar realm alone sees Death, charges the penalty, and gives 1 atk at 10% -> 0.100.',
     version: V_COM2,
-    a: { atk:1, hp:10, abilities: { ccDefense: true, undead: true } },
+    a: { atk:1, hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised' } },
     b: { hp:10 },
     warpReality: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
@@ -1064,7 +1064,7 @@ definePresets({
     desc: 'Raise Dead (CoM2) is refused on an Undead unit: `GetReviveTargets` lists a Raise Dead target ($89) only where the calculated `Fantastic` is 0 ($005BF255..$005BF2BB, F856.1.evidence.md), and the Undead marker\'s stage has made the unit Fantastic ($0059FBD0). So the unit stays Undead, and Exorcise −4 takes the created-undead −3 its gate reads off `EnchantmentFlags[EncUndead]` ($005B2A85, Combat.ApplyAttack.pas): Resistance 7 − 4 − 3 = 0, which no roll passes, so one 10-HP figure is banished as irrecoverable damage, plus the 1 physical hit at 100% against Defense 0: 11.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
-    b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
+    b: { figs:2, def:0, res:7, hp:10, abilities: { undeadEarlier: 'raised', raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
     vacuity: {
       'b.ability.raiseDead':
@@ -1075,7 +1075,7 @@ definePresets({
     desc: 'The Warlord card of raiseDeadRefusedOnUndeadCoM2: `GetReviveTargets` lists a Raise Dead target only where the calculated `Fantastic` is 0 ($005BF255..$005BF2BB, F856.1.evidence.md), and the Undead marker\'s stage has made the unit Fantastic, so Raise Dead is refused. The unit stays Undead, and Exorcise -4 takes the created-undead -3: Resistance 7 - 4 - 3 = 0, which no roll passes, so one 10-HP figure is banished as irrecoverable damage, plus the 1 physical hit at 100% against Defense 0: 11.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
-    b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
+    b: { figs:2, def:0, res:7, hp:10, abilities: { undeadEarlier: 'raised', raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   raiseDeadHealedToDamageTakenCoM: {
@@ -1100,7 +1100,7 @@ definePresets({
     desc: 'Mystic Surge (CoM2) leaves an Undead unit Undead for Exorcise: the created-undead −3 is gated on `EnchantmentFlags[EncUndead]` alone ($005B2A85, Combat.ApplyAttack.pas), which nothing in Mystic Surge clears, whatever race it writes. Mystic Surge\'s −2 Resistance and Exorcise −4 − 3 leave Resistance 7 at −2, which no roll passes, so one 10-HP figure is banished as irrecoverable damage; its +2 Defense blocks the 1 physical hit at 100% unless both dice fail, 0.7² = 0.49: 10.490. Without Undead the penalty goes and Resistance 1 fails 90% of the time, 9.490; without Mystic Surge, 11.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
-    b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, mysticSurge: true } },
+    b: { figs:2, def:0, res:7, hp:10, abilities: { undeadEarlier: 'raised', mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.490, sdDmgToB: 0.500, regDmgToB: 0.490, sdRegDmgToB: 0.500, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
 

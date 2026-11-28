@@ -1475,7 +1475,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // Melee Fear reads the attacker's persistent Death Immunity ($005B1D1C).
   fear: { tooltip: 'In melee, each opposing figure makes a resistance check vs Death at −3;\n'
     + 'each failure keeps that figure from attacking.\n'
-    + `${COM2_VERSION_NAME} bug: Death Immunity from Animate Dead, Animated earlier by\n`
+    + `${COM2_VERSION_NAME} bug: Death Immunity from Animate Dead, Undead earlier by\n`
     + 'Animate Dead or Blood Lust does not block Cause Fear.' },
   longRange: { tooltip: "The unit's missile and boulder attacks lose at most 10% To hit to "
     + 'distance.' },
@@ -1489,10 +1489,10 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Fire.\n'
     + 'Blocks Warp Creature, Vertigo, Weakness, Black Sleep, Shatter, Mislead,\n'
     + 'Mind Storm and Frozen.\n'
-    + 'Blocks Animate Dead, Animated earlier and the Undead marker.' },
+    + 'Blocks Animate Dead and Undead earlier.' },
   deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and Cause '
     + 'Fear.\nBlocks Black Sleep and Mislead.\n'
-    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+    + 'Blocks Undead earlier by Raised Undead or Necromancy.' },
   missileImmunity: { tooltip: '100 defense against missile attacks.' },
   merging: { tooltip: 'Blocks Wall of Fire.\nBlocks Buried.' },
   // Doom: `DoomDamagePercentage` (50) of each figure's strength, truncated ($005B2E83..$005B2EAF).
@@ -1503,7 +1503,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   negateFirstStrike: { tooltip: 'Blocks First Strike.' },
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
   nonCorporeal: { tooltip: 'Can take part in water combat.\nBlocks Web, Frozen and Buried.\n'
-    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+    + 'Blocks Undead earlier by Raised Undead or Necromancy.' },
   // First Strike's gate: `FirstStrikeCap` (999) of HP left on the front figure ($005B3B00).
   firstStrike: { tooltip: 'When the unit attacks in melee, it strikes before the counterattack,\n'
     + 'and figures it kills do not counterattack.' },
@@ -1636,18 +1636,16 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Grants Supernatural (see ability tooltip).\n'
     + 'Spells marked here that need a normal unit have no effect.' },
 
-  undead: { tooltip: 'Valid targets: units not Combat Summoned.\n'
-    + 'The unit was raised undead after an earlier combat: a Fantastic Death unit.\n'
-    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
-    + '(see ability tooltips).' },
-  animatedEarlierWay: { tooltip: 'Valid targets: units not Combat Summoned.\n'
-    + 'An earlier combat animated the unit, which survived it: Necromancy at that\n'
-    + "combat's end, or this army's Animate Dead.\n"
+  undeadEarlier: { tooltip: 'Valid targets: units not Combat Summoned.\n'
+    + 'An earlier combat made the unit undead, and the unit survived it:\n'
+    + "Raised Undead after that combat, Necromancy animating it at that combat's\n"
+    + "end, or this army's Animate Dead.\n"
     + 'The unit is undead: a Fantastic Death unit.\n'
-    + '+1 melee, ranged, thrown and breath strength.\n'
-    + '+1 defense and +10% To hit.\n'
-    + 'Grants Weapon Immunity, Cold Immunity, Death Immunity, Illusion Immunity\n'
-    + 'and No Healing (see ability tooltips).' },
+    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
+    + '(see ability tooltips).\n'
+    + 'Necromancy and Animate Dead: +1 melee, ranged, thrown and breath strength,\n'
+    + '+1 defense and +10% To hit, and grant Weapon Immunity (see ability\n'
+    + 'tooltip).' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
     + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.\n' + COM2_CHAOS_UNDEAD_LINE },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
@@ -1928,18 +1926,16 @@ const COM2_CONTROLS = Object.freeze([
     // *Rulings*): `CombatSpellEffect`'s arm for it, whose `SpellCracksCall.CAS` stores the
     // combat-layer `EncBuried` (Caster binary/F856.3.evidence.md, F950.evidence.md).
     ['buried', 'Buried'],
-    // Animated earlier states which of its two ways an earlier combat animated the unit
-    // (CLAUDE.md, *Rulings*).
-    ['animatedEarlierWay', 'Animated earlier'],
+    // Undead earlier states how an earlier combat made the unit undead: the Undead marker's
+    // raising or one of Animated earlier's two ways (CLAUDE.md, *Rulings*), a statement of the
+    // card, not of the roster record (a card that states an already-converted unit).
+    ['undeadEarlier', 'Undead earlier'],
     // The Water Walking and Wind Walking spells (`spells.ini` [8], [63]), group-1 unit
     // enchantments cast overland: the recalculation sets `Waterwalking` and `windwalking` from
     // their enchantments (`RecalculateUnits` $0059E6A1..$0059E7B6, `Units.RecalculateUnits.pas`),
     // the fields the abilities above state.
     ['enchantment_waterWalking', 'Water Walking'], ['windWalking', 'Wind Walking'],
   ].map(([key, label]) => ({ key, label, kind: 'request' })),
-  // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
-  // a card that states an already-converted unit), as in the DOS versions.
-  { key: 'undead', label: 'Undead', kind: 'mutation' },
   ...[
     ['holyArms', 'Holy Arms', 20], ['charmOfLife', 'Charm of Life', 22],
     ['crusade', 'Crusade', 18], ['survivalInstinct', 'Survival Instinct', 24],
@@ -2028,9 +2024,10 @@ for (const key of Object.keys(COM2_DESCRIPTIONS)) {
 // (`defenderGlobal`), card B's side's, which casts it (the globals frame's Blur). Whether a request
 // is an overland or a combat cast is its spell's (`IsOverlandSpell`, native/caster/spelltargeting.c).
 // - The conversions (`conversion`) are admitted in their rows' order, the order CLAUDE.md's
-//   *Rulings* give CoM2's: the Chaos Channels outcomes, the Undead marker (`marker`, a card
-//   statement rather than a cast), Animated earlier (`animated`, likewise), Blood Lust and Destiny
-//   in the overland stages, then Raise Dead and Animate Dead, the combat stage's.
+//   *Rulings* give CoM2's: the Chaos Channels outcomes, Undead earlier (`undeadEarlier`, a card
+//   statement rather than a cast: the Undead marker's stage or one of Animated earlier's, which
+//   its value names, so at most one of the two runs), Blood Lust and Destiny in the overland
+//   stages, then Raise Dead and Animate Dead, the combat stage's.
 // - A combat global (`SpellGroup` 10) is stored for the side whose half-turn casts it
 //   (`CombatSpellEffect`, F856.3.evidence.md), its caster's: an army's own for a beneficial one,
 //   and the enemy's for a curse (Black Prayer, Terror), which the recalculation reads as the
@@ -2063,8 +2060,7 @@ const COM2_GLOBAL_ADDRESSES = Object.freeze(['global', 'defenderGlobal']);
 const SIDE_GLOBAL_ADDRESSES = 'sideGlobal';
 const COM2_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
-  ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
-  ['animatedEarlierWay', 0, 'own', 'animated'],
+  ['ccFlight', 93, 'own', 'conversion'], ['undeadEarlier', 0, 'own', 'undeadEarlier'],
   ['bloodLust', 179, 'own', 'conversion'], ['destiny', 229, 'own', 'conversion'],
   ['raiseDead', 137, 'own', 'conversion'], ['animated', 195, 'own', 'conversion'],
   ['enchantment_magicImmunity', 69, 'own'], ['guardianWind', 44, 'own'],
@@ -2096,17 +2092,17 @@ function modernRequestList(name, controls, rows) {
   const list = Object.freeze(rows.map(({ key, spell, addresses, role }) => {
     const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
     const place = global ? 'globals' : 'panel';
-    const kind = global ? 'globalRequest' : role === 'marker' ? 'mutation' : 'request';
+    const kind = global ? 'globalRequest' : 'request';
     if (!controls.some(row => row.key === key && row.kind === kind)) {
       throw new Error(`Control tables: the ${name} request list names '${key}', which the ${name} `
         + `${place} does not offer.`);
     }
-    const conversion = ['conversion', 'marker', 'animated'].includes(role);
+    const conversion = ['conversion', 'undeadEarlier'].includes(role);
     if (role === 'roll' && addresses !== 'enemy') {
       throw new Error(`Control tables: the ${name} request '${key}' rolls but is no curse.`);
     }
     return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
-      marker: role === 'marker', animated: role === 'animated', unitCast: role === 'unit',
+      undeadEarlier: role === 'undeadEarlier', unitCast: role === 'unit',
       statement: role === 'statement' });
   }));
   for (const row of controls) {
@@ -2138,9 +2134,9 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 // its overland requests, each a spell `IsOverlandSpell` admits (native/caster/spelltargeting.c),
 // cast on the card's own unit, then its combat requests, each cast in combat only.
 // - The conversions are admitted in their rows' order, the order CLAUDE.md's *Rulings* give
-//   Warlord's: in the overland stages the Chaos Channels outcomes, the Undead marker, Animated
-//   earlier, Spirit Link, Rebuild, Vampirism and Apotheosis, and in the combat stage Revenant,
-//   Raise Dead and Animate Dead.
+//   Warlord's: in the overland stages the Chaos Channels outcomes, Undead earlier (the Undead
+//   marker or Animated earlier, as CoM2's), Spirit Link, Rebuild, Vampirism and Apotheosis, and in
+//   the combat stage Revenant, Raise Dead and Animate Dead.
 // - The rows that are no conversion are in the cast-order Ruling's groups (CLAUDE.md, *Rulings*:
 //   within a stage, the requests are assumed cast in three groups): those that benefit the unit's
 //   own side and the globals frame's, then the curses that make no resistance roll, then those that
@@ -2169,8 +2165,8 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 //   reaches before any resistance roll (native/caster/combat_spells.c).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
-  ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
-  ['animatedEarlierWay', 0, 'own', 'animated'], ['spiritLink', 344, 'own', 'conversion'],
+  ['ccFlight', 93, 'own', 'conversion'], ['undeadEarlier', 0, 'own', 'undeadEarlier'],
+  ['spiritLink', 344, 'own', 'conversion'],
   ['rebuild', 338, 'own', 'conversion'], ['vampirism', 257, 'own', 'conversion'],
   ['apotheosis', 229, 'own', 'conversion'], ['revenant', 256, 'own', 'conversion'],
   ['raiseDead', 137, 'own', 'conversion'], ['animated', 195, 'own', 'conversion'],
@@ -2462,8 +2458,7 @@ const WARLORD_PORTED = Object.freeze({
   lesserDemon: { kind: 'summon' },
   earthElementalSquare: { kind: 'summonSquare' },
   ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses, role }) => [key,
-    { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest'
-      : role === 'marker' ? 'mutation' : 'request' }])),
+    { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest' : 'request' }])),
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));
@@ -2509,8 +2504,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['transport', 'Transport'], ['wallCrusher', 'Wall Crusher'], ['noHealing', 'No Healing'],
     ['innateWindWalking', 'Wind Walking'], ['innateDarkForce', 'Dark Force'],
     // The card's statements of the unit.
-    ['undead', 'Undead'], ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
-    ['animatedEarlierWay', 'Animated earlier'], ['frozen', 'Frozen'],
+    ['undeadEarlier', 'Undead earlier'], ['combatSummoned', 'Combat Summoned'],
+    ['lesserDemon', 'Lesser Demon'], ['frozen', 'Frozen'],
     ['buried', 'Buried'],
     // What the side's other units supply.
     ['enchantment_resistanceToAll', 'Received res. to all'],
@@ -2699,13 +2694,13 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // The auras, as CoM2's.
   holyBonus: COM2_DESCRIPTIONS.holyBonus,
   resistanceToAll: COM2_DESCRIPTIONS.resistanceToAll,
-  // Melee Fear reads the attacker's persistent Death Immunity ($005B1D1C); Animate Dead, Animated
+  // Melee Fear reads the attacker's persistent Death Immunity ($005B1D1C); Animate Dead, Undead
   // earlier by Animate Dead, Vampirism, Revenant and Necropolis store `EncUndead`, whose Death
   // Immunity the compiled Undead block stores on the calculated record ($0059FBF4), and Divine
   // Protection's is `UnitCalcPre.CAS!NODIVINEPROTECT!` block's calculated store.
   fear: { tooltip: 'In melee, each opposing figure makes a resistance check vs Death at −3;\n'
     + 'each failure keeps that figure from attacking.\n'
-    + `${WARLORD_VERSION_NAME} bug: Death Immunity from Animate Dead, Animated earlier\n`
+    + `${WARLORD_VERSION_NAME} bug: Death Immunity from Animate Dead, Undead earlier\n`
     + 'by Animate Dead, Vampirism, Revenant, Divine Protection or a Necropolis\n'
     + 'does not block Cause Fear.' },
   // The curses' and conversions' refusals are the target screen's (`ValidUnitSpellTarget`'s tail,
@@ -2720,16 +2715,16 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Fire.\n'
     + 'Blocks Weakness, Mind Storm, Soul Flay, Warp: Resist, Warp: Attack, Warp:\n'
     + 'Defense, Vertigo, Black Sleep, Shatter, Liability, Rust and Conjuring Pact.\n'
-    + 'Blocks Animate Dead, Animated earlier and the Undead marker.' },
+    + 'Blocks Animate Dead and Undead earlier.' },
   deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and Cause '
     + 'Fear.\nBlocks Black Sleep and Liability.\n'
-    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+    + 'Blocks Undead earlier by Raised Undead or Necromancy.' },
   illusionImmunity: { tooltip: "Blocks Illusion.\nThe unit's attacks ignore Invisibility and "
     + 'Blur, and it can make ranged\nattacks through Wall of Darkness.\n'
     + 'Blocks Mind Storm, Vertigo and Liability.' },
   nonCorporeal: { tooltip: 'Can take part in water combat.\n'
     + 'Blocks Web, Frozen and Buried.\n'
-    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+    + 'Blocks Undead earlier by Raised Undead or Necromancy.' },
   flying: { tooltip: 'Opponents that neither fly nor have a thrown, breath or gaze attack\n'
     + 'cannot melee the unit.\nCan take part in water combat.\nBlocks Wall of Fire.\n'
     + 'Blocks Buried.' },
@@ -3054,14 +3049,13 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   eyeOfHeaven: { tooltip: "This army's units: True Sight (see True Sight tooltip).\n"
     + "The other army's units lose Stoning Gaze, Death Gaze and Doom Gaze." },
 
-  // The conversions. Chaos Channels, the Undead marker, Animated earlier and the returns are
+  // The conversions. Chaos Channels, Undead earlier and the returns are
   // CoM2's compiled stores; `OLSpell.CAS!NOTCHAOSCHANNELS!` block copies a Chaos Channels outcome
   // to the base layer, and no Warlord script on the click's path changes what they write.
   ccDefense: COM2_DESCRIPTIONS.ccDefense,
   ccFireBreath: COM2_DESCRIPTIONS.ccFireBreath,
   ccFlight: COM2_DESCRIPTIONS.ccFlight,
-  undead: COM2_DESCRIPTIONS.undead,
-  animatedEarlierWay: COM2_DESCRIPTIONS.animatedEarlierWay,
+  undeadEarlier: COM2_DESCRIPTIONS.undeadEarlier,
   raiseDead: COM2_DESCRIPTIONS.raiseDead,
   animated: COM2_DESCRIPTIONS.animated,
   // Spirit Link [344]: `OLSpell.CAS!NOTSENTIENTGRANTING!` block's base stores;
@@ -3944,7 +3938,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // The control type of each panel kind that fixes one: a marked bit is a checkbox, and a received
 // side maximum is the number it joins. Absent, a row takes its def's type: a CoM2 ability's
 // `UNITS.INI` value (`unitsIni`), a cast's checkbox or the select of its ways (`request`: CoM2's
-// Discipline and Animated earlier), and a paused version's row (`unportedPanel`).
+// Discipline and Undead earlier), and a paused version's row (`unportedPanel`).
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool', wizardData: 'bool',
   research: 'bool',

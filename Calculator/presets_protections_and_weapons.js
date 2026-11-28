@@ -1774,7 +1774,7 @@ definePresets({
     desc: 'Fiery Fury\'s Chaos write applies to every base-fantastic unit and carries no undead test (UnitCalcPre.CAS!NOTHERO!+3..+9 "IF (GETENCHANTMENTFLAG(U,EncFieryFury,0)=0) THEN { GOTO" "} ELSE {"); the undead exclusion comes later, from the compiled aggregate Undead normalization that forces race := 20 (Units.RecalculateUnits.pas, $0059FBD0..$0059FD93). So the Undead flag, not the Death realm, is what keeps this unit off the Chaos realm and out of Chaos Surge: atk stays 1 → E[dmg]=1.0. Dropping only the Undead flag gives 4.0, matching the sibling fieryFuryFantasticChaosConversion, so the pair brackets the rule.',
     version: V_WARLORD,
     chaosSurge: 1,
-    a: { atk:1, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { fieryFury: true, undead: true } },
+    a: { atk:1, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { fieryFury: true, undeadEarlier: 'raised' } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {

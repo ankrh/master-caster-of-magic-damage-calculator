@@ -22,7 +22,7 @@
 // curses included, its mutation, wizard globals, retort, received bonuses, ally and summon rows,
 // and on a custom side its innate abilities and DOS special flags; in CoM2, whose panel rows are all
 // of one kind, a row the roster record states is a custom side's innate ability and the others are
-// the card's own, a select row (Discipline, Animated earlier) a mark per value; in the globals, the global
+// the card's own, a select row (Discipline, Undead earlier) a mark per value; in the globals, the global
 // requests and settings, each select setting by value, each number setting NUM_GLOBALS names by
 // value, and each side's City position by value. A side is a non-hero roster unit or a custom
 // unit with random numbers, a Level the support table ports, Weapon and Damage Taken. A CoM2
@@ -150,7 +150,7 @@ const FOCUS_SETS = {
     'armorPiercing', 'destruction', 'exorcise', 'doom', 'fireImmunity', 'stoningImmunity',
     'deathImmunity', 'poisonImmunity', 'magicImmunity', 'weaponImmunity', 'missileImmunity',
     'illusionImmunity', 'lifeSteal', 'poison', 'stoningTouch', 'deathTouch', 'deathGaze',
-    'stoningGaze', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear', 'webbed',
+    'stoningGaze', 'undeadEarlier', 'haste', 'enchantment_immolation', 'enchantment_fear', 'webbed',
     'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm', 'terror',
     'lionheart', 'exaltation', 'raiseDead', 'animated', 'bloodLust', 'cityWalls', 'wallOfFire',
     'invisibility', 'trueSight', 'lucky', 'destiny', 'charmOfLife', 'illusion', 'innateDarkForce',

@@ -439,14 +439,14 @@ function runCasterCombatSummonChecks(read, version) {
   "a Demon marked Lesser Demon alone is the Demon Lord's summon, as if Combat Summoned were "
     + 'marked');
   const warriors = prepare('casterSummonRequests', 'Berserkers', 'Phantom Warrior', {},
-    { abilities: { combatSummoned: true, undead: true, haste: true, ironSkin: true,
+    { abilities: { combatSummoned: true, undeadEarlier: 'raised', haste: true, ironSkin: true,
       endurance: true } });
   const pw = warriors.prepared.b;
   assertEqual(JSON.stringify([pw.requests.map(outcome => [outcome.key, outcome.stored,
     !!outcome.ruledOut]), pw.state.BaseUnits[1].combatmovesleft, pw.state.Units[1].combatmaxmoves,
   pw.state.Units[1].defense, warriors.marks.map(mark => mark.control)]),
-  '[[["undead",false,true],["haste",true,false],["ironSkin",true,false],'
-    + '["endurance",false,true]],8,8,5,["undead","endurance"]]',
+  '[[["undeadEarlier",false,true],["haste",true,false],["ironSkin",true,false],'
+    + '["endurance",false,true]],8,8,5,["undeadEarlier","endurance"]]',
   "a summoned unit's Haste and Iron Skin are combat casts, as Caster.exe's leave them, and the "
     + 'Undead marker and Endurance, which cannot be cast in combat, are ruled out');
   const water = prepare('casterSummonWater', 'Earth Elemental', 'Trireme',

@@ -698,7 +698,7 @@ definePresets({
     desc: 'Exorcise (like Dispel Evil) hits created-undead with an additional -3: Exorcise 0 vs an undead (fantastic_death) defender Res 5 → effRes 5-3=2 → pFail 0.8 × 10 = 8.0. A non-undead fantastic defender would be effRes 5 → 0.5 × 10 = 5.0.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: 0 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { undead: true } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { undeadEarlier: 'raised' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   // --- Destruction (CoM2/Warlord touch: one roll per attacking figure, whole-unit outcome) ---
@@ -1382,7 +1382,7 @@ definePresets({
   greatUnbindingUndeadFlagWarlord: {
     desc: 'Great Unbinding (Warlord), held by the defender\'s wizard, on a non-fantastic Undead attacker: the script\'s eligibility disjunction reads `GETENCHANTMENTFLAG(U,EncUndead,0)>0` beside `FANTASTIC(U)` (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+8 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncUndead,0)>0)"`), and the Undead realm write lands in region c, after this region-b block — so the flag, not the live Fantastic state, is what admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (greatUnbindingNonFantasticUnaffectedWarlord, the same fixture without Undead, pins 10.0). tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { undead: true } },
+    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { undeadEarlier: 'raised' } },
     b: { def:0, toBlkMod:70, hp:20, abilities: { greatUnbinding: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },

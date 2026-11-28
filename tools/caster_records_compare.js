@@ -154,9 +154,9 @@
 //     first, then its combat-stage conversions in the list's order (Warlord's Revenant, a combat
 //     cast, on a summoned unit too; the returns, Raise Dead and Animate Dead), then the requests
 //     in the list's order, among them, once such a conversion stored, each overland request that
-//     can be cast in combat again as a combat cast. The Undead
-//     marker and Animated earlier are the oracle's stated stages; on a card marking both, the
-//     marker is ignored (the Rulings). The raising's tests of the Undead marker and of
+//     can be cast in combat again as a combat cast. Undead
+//     earlier is the oracle's stated stage its value names, the Undead marker's or one of Animated
+//     earlier's (the Rulings). The raising's tests of the Undead marker and of
 //     Animated earlier's Necromancy way read the unit at that stage without the requests that are
 //     no conversion: a trial spec, overland only, with the conversions before it, whose
 //     calculated record `raisingRefusal` reads; a stage it refuses is not run. In Warlord a card
@@ -408,7 +408,7 @@ const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77], buried: [0, 1
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
 // The card statements among the innate ability controls, which state no `UNITS.INI` key.
-const CARD_STATEMENTS = new Set(['undead', 'combatSummoned', 'lesserDemon', 'demonNoGrant']);
+const CARD_STATEMENTS = new Set(['combatSummoned', 'lesserDemon', 'demonNoGrant']);
 const WEREWOLF_TEMPLATE = 168;
 const SP_LYCANTHROPY = 173;
 // Raise Dead and Animate Dead, the combat stage's returns.
@@ -781,7 +781,6 @@ function requestsOf(state, side, target, player0) {
   const out = [];
   const spells = R.INI['spells.ini'];
   const other = 1 - PLAYER[side];
-  const way = state[side].abilities.animatedEarlierWay;
   for (const [index, row] of R.REQUESTS.entries()) {
     // A Warlord `sideGlobal` row (True Light, Eye of Heaven) is cast by the side of each card that
     // marks it, card a's first, in both cards' specs (CLAUDE.md, *Rulings*).
@@ -798,12 +797,11 @@ function requestsOf(state, side, target, player0) {
     const global = ['global', 'defenderGlobal'].includes(row.addresses);
     const value = global ? state.globals[row.key] : state[side].abilities[row.key];
     if (!marked(value)) continue;
-    // On a card that marks Animated earlier, the Undead marker is ignored (CLAUDE.md, Rulings).
-    if (row.marker && marked(way)) continue;
     const entry = { key: row.key, index, side: global ? null : side, conversion: row.conversion };
-    if (row.marker || row.animated) {
-      const kind = row.marker ? 'undead_marker'
-        : value === 'necromancy' ? 'animated_necromancy' : 'animated_dead';
+    if (row.undeadEarlier) {
+      const kind = { raised: 'undead_marker', necromancy: 'animated_necromancy',
+        animateDead: 'animated_dead' }[value];
+      if (!kind) throw new Error(`requestsOf: Undead earlier ${JSON.stringify(value)} names no stage.`);
       out.push({ ...entry, stated: true, untargeted: true,
         request: { kind, spell: 0, stage: 'overland', caster: PLAYER[side], target } });
       continue;
@@ -1256,7 +1254,8 @@ function compareCasts(portRequests, requests, casts, dropped) {
     const portText = !port ? 'not reached' : port.stored ? 'stored'
       : port.ruledOut ? 'ruled out' : `refused at $${port.refused.toString(16).toUpperCase()}`;
     // A conversion ruled out on a summoned unit is refused by the port's own admission, which
-    // names a summoned unit (CLAUDE.md, Rulings: the Undead marker and Animated earlier).
+    // names a summoned unit (CLAUDE.md, Rulings: the Undead marker and Animated earlier, which
+    // Undead earlier states).
     const ok = !!port && (why === RULED_OUT ? !!port.ruledOut || (!!r.conversion && !port.stored)
       : !!port.stored === !!stored);
     return { what: `request ${r.key}${r.side ? ` on ${r.side}` : ' (global)'}`, port: portText,

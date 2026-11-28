@@ -970,7 +970,7 @@ definePresets({
   trueSightAdmittedBesideCalculatedUndeadWarlord: {
     desc: 'The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (the Undead normalization, $0059FBD0), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and the True Sight block of `UnitCalc.CAS` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undeadEarlier: 'raised' } },
     b: { atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
@@ -2225,7 +2225,7 @@ definePresets({
     desc: 'Blazing Eyes (CoM2) still reaches a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block at $005A1E16 gates on `IsChaosUnit(i)`, which is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the second arm recovers the Chaos realm the Chaos Channels armor arm wrote and the Undead normalization ($0059FBD0) overwrote. The conjured Doom Gaze 3 is the card\'s only attack, for 3 exact damage -> 3.000. Reading the scalar realm alone sees Death, conjures no gaze, and gives 0.000; `IsChaosUnit` tests no Fantastic flag either.',
     version: V_COM2,
     blazingEyes: 1,
-    a: { hp:10, abilities: { ccDefense: true, undead: true } },
+    a: { hp:10, abilities: { ccDefense: true, undeadEarlier: 'raised' } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {

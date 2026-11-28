@@ -129,3 +129,64 @@ Text:
   of the city's replaced buildings marks City Walls present while Fortification stands
   (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
   so no city with Moats lacks walls. The reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings (the staged-admission Ruling, "In CoM2 the conversions are, in this order")
+Change: deletion
+Text:
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker,
+  Animated earlier, Blood Lust and Destiny in the overland stages, and Raise Dead and Animate Dead,
+
+Document: CLAUDE.md
+Section: Rulings (the staged-admission Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker or
+  Animated earlier, whichever the Undead earlier control states, Blood Lust and Destiny in the
+  overland stages, and Raise Dead and Animate Dead,
+
+Document: CLAUDE.md
+Section: Rulings (the staged-admission Ruling, "In Warlord the conversions are, in this order")
+Change: deletion
+Text:
+  In Warlord the conversions are, in this order, the Chaos Channels outcomes, the Undead marker,
+  Animated earlier, Spirit Link, Rebuild, Vampirism and Apotheosis in the overland stages, and
+
+Document: CLAUDE.md
+Section: Rulings (the staged-admission Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  In Warlord the conversions are, in this order, the Chaos Channels outcomes, the Undead marker or
+  Animated earlier, whichever the Undead earlier control states, Spirit Link, Rebuild, Vampirism
+  and Apotheosis in the overland stages, and
+
+Document: CLAUDE.md
+Section: Rulings (the Animated earlier Ruling, "In CoM2 and Warlord the Animated earlier control states")
+Change: deletion
+Text:
+  In CoM2 and Warlord the Animated earlier control states a unit that an earlier combat animated and that
+  survived it, and which of two ways (user, 2026-10-27). Its Necromancy outcome states a unit
+
+Document: CLAUDE.md
+Section: Rulings (the Animated earlier Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  In CoM2 and Warlord the card's Undead earlier control states either the Undead marker (its
+  Raised Undead option) or Animated earlier (its Necromancy and Animate Dead options), so a card
+  states at most one of them (user, 2026-11-28). There Animated earlier states a unit that an
+  earlier combat animated and that survived it, and which of two ways (user, 2026-10-27). Its
+  Necromancy outcome states a unit
+
+Document: CLAUDE.md
+Section: Rulings (the Animated earlier Ruling, "In CoM 1, CoM2 and Warlord, on a card that marks both")
+Change: deletion
+Text:
+  In CoM 1, CoM2 and Warlord, on a card that marks both the Animated earlier control and the Undead marker,
+  the marker is ignored: the animated unit is Undead (user, 2026-10-27).
+
+Document: CLAUDE.md
+Section: Rulings (the Animated earlier Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  In CoM 1, on a card that marks both the Animated earlier control and the Undead marker, the
+  marker is ignored: the animated unit is Undead (user, 2026-10-27).
