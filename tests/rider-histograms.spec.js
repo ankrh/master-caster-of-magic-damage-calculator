@@ -25,7 +25,8 @@ const {
 
 // The shipped MoM 1.31 fixtures these checks restate, each restated for the modern record: its
 // To hit as `hitChance`, its attacks as `modernAttacks`, and the DOS special block's riders as the
-// abilities that carry them, each with its own value.
+// abilities that carry them, each with its own value; a ranged distance below 3 as 3, which the
+// modern versions' control offers for it.
 const MODERN_RESTATEMENTS = {
   stoningHighRes: { a: { atk: 1, hitChance: 70, hp: 10, abilities: { stoningTouch: -3 } },
     b: { def: 0, res: 13, hp: 10 } },
@@ -41,7 +42,7 @@ const MODERN_RESTATEMENTS = {
     b: { def: 0, res: 5, hp: 10 } },
   poisonRanged: { a: { hitChance: 70, hp: 10,
     modernAttacks: { ranged: { strength: 1, type: 'missile' } }, abilities: { poison: 2 } },
-  b: { res: 5, hp: 10 } },
+  b: { res: 5, hp: 10 }, rangedDist: 3 },
 };
 
 // Applies a shipped fixture, or with `version` its cards and globals restated under that version
