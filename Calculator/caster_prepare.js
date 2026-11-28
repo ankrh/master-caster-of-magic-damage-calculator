@@ -61,6 +61,19 @@ function casterNativeRun(source, version, { trace = false, onHalt = null, decode
     ...(trace ? nativeLog(wasm) : {}) };
 }
 
+// The persistent record (`BaseUnits`) of the card's unit as its creation from the preparation
+// input `source` of `version` leaves it (native_create_unit, native/caster/prepare.c), each member
+// as nativeReadMember reads it. A halt throws its error (nativeCall).
+function casterNativeCreatedUnit(source, version) {
+  const wasm = nativeEngineRoutines(version);
+  const bytes = casterNativePreparationBytes(source);
+  new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
+  nativeCall(wasm, 'native_create_unit', [0]);
+  const { offset, member } = nativeMemberAt(CASTER_NATIVE_ENGINE_STATE, 'BaseUnits');
+  return nativeReadStruct(new DataView(wasm.memory.buffer),
+    wasm.native_prep_state() + offset + source.card * member.struct.size, member.struct);
+}
+
 // The reason a Combat Summoned card's summon could not be cast, by the address of the placement
 // test that refused it on the last square of its side (`ValidCombatSpellTarget`'s arm 2,
 // native/caster/combat_spells.c).

@@ -29,19 +29,18 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F982** | Warlord creation completion judged by the native `CreateUnit_CAS`, not a JS copy. Category: other. |
-| 8 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
-| 9 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
-| 10 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
-| 11 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
-| 12 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
-| 13 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
-| 14 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
-| 15 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 16 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 17 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 18 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 19 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 7 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
+| 8 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
+| 9 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
+| 10 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
+| 11 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
+| 12 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 13 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
+| 14 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 15 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 16 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 17 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 18 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
 
 ### Later: heroes
 
@@ -174,19 +173,6 @@ where the computer's path differs, for the user to see. Leads from the F974 and 
 - F981: MoM 1.31 `0x889E4` `[0x889E4,0x89431)` and its table `[0x89431,0x89448)`, with `0x886A0`
   `[0x886A0,0x889DB)` and `0x89505` `[0x89505,0x8972C)`: who stores actions `0x66` and `0x67`,
   and whether arm `0x66` (`0x88D57`) can make a ranged exchange at distance with no ranged attack.
-
-### F982 — the Warlord creation completion by the native port
-
-Approved 2026-11-28 by the user in conversation. Category: **other**. F967 and F978 choose the
-creation city's completion for a stated Weapon or Armor (CLAUDE.md, the city-build Ruling) with
-JavaScript that restates `CreateUnit.CAS` beside its native port (`warlordCreationGrant`,
-`warlordOreEffects` and the Built-in-a-city tests in `Calculator/caster_translate.js`; the
-independent copy in `tools/caster_records_compare.js` is the oracle's and stays). Judge each
-candidate completion by running `CreateUnit_CAS` (`native/caster/scripts_warlord.c`) on it and
-comparing what it stored, so one source decides the grant and "changes nothing else the click
-reads"; this also lifts F978's conservative rule that any other marked creation control blocks
-ticking Built in a city. Delete the JavaScript restatement. Fixture expectations do not change
-except where the conservative rule had marked a Weapon no effect.
 
 ### F971–F972 — the node aura and a node combat tile
 

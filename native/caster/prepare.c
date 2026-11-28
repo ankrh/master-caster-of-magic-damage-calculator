@@ -156,11 +156,9 @@ static void apply_card_damage(CasterEngineState *g,int64_t u,int64_t damage,int 
   RecalculateUnits(g,1,-1,-1,-1);
 }
 
-__attribute__((export_name("native_prepare_unit")))
-void native_prepare_unit(int32_t traced){
-  trace_begin(traced);
-  CasterEngineState *g=&prep_state;
-  const CasterPreparation *in=&prep_input;
+// The engine state the translation states, before the card's unit exists: the records, the
+// request outcomes, the combat city's replaced buildings and a custom card's row.
+static void prepare_engine_state(CasterEngineState *g,const CasterPreparation *in){
   engine_state_new(g,in);
   request_outcomes_clear(g,in);
   g->summon_site=0;
@@ -176,6 +174,54 @@ void native_prepare_unit(int32_t traced){
   // the walls the refresh leaves.
   if(in->combat_city)refreshreplacedbuildings(g,2);
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
+}
+
+// The card's unit `u`, not a summoned one, as its creation leaves it: built by the stated city,
+// whose production step `CityProductionProgress` refreshes its replaced buildings ($005F59BB)
+// before `ProductionCompleted` builds the unit (F938.evidence.md, *The callers and the loader*),
+// and since moved to the combat square; or else made by `NewUnit` there. A non-Werewolves card's
+// experience is then stated (state_card_experience); a Werewolves card's is stated after its
+// conversion (werewolf_conversion).
+static void create_card_unit(CasterEngineState *g,const CasterPreparation *in,int64_t u){
+  if(in->city){
+    refreshreplacedbuildings(g,1);
+    Newunitfromcity(g,1,in->type,0);
+  }else NewUnit(g,in->type,in->card,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
+  if(g->GD.Maxunits!=u)HALT("create_card_unit: the card's unit is not its own slot.");
+  // A unit the stated city built has since moved to the combat square (conventions).
+  if(in->city){
+    Rec_BaseUnits *b=base_unit(g,u);
+    PUT_STATED(b,plane,COMBAT_PLANE,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+    PUT_STATED(b,overlandx,COMBAT_X,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+    PUT_STATED(b,overlandy,COMBAT_Y,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+  }
+  if(!in->werewolf)state_card_experience(g,in,u);
+}
+
+// The card's unit as its creation leaves it (create_card_unit), with no stage after it: the
+// record the translation reads to choose the creation city's completion for a stated Weapon or
+// Armor (casterCreationCompletion, Calculator/caster_translate.js; CLAUDE.md, *Rulings*: the
+// city-build Ruling).
+__attribute__((export_name("native_create_unit")))
+void native_create_unit(int32_t traced){
+  trace_begin(traced);
+  CasterEngineState *g=&prep_state;
+  const CasterPreparation *in=&prep_input;
+  prepare_engine_state(g,in);
+  if(card_summoned_in_combat(in))HALT("native_create_unit: the summon creates the card's unit.");
+  create_card_unit(g,in,(int64_t)in->card+1);
+  trace_end();
+}
+
+__attribute__((export_name("native_prepare_unit")))
+void native_prepare_unit(int32_t traced){
+  trace_begin(traced);
+  CasterEngineState *g=&prep_state;
+  const CasterPreparation *in=&prep_input;
+  prepare_engine_state(g,in);
   // The card's unit: card a's is unit 1 and card b's unit 2 (conventions).
   const int64_t u=(int64_t)in->card+1;
   if(card_summoned_in_combat(in)){
@@ -194,26 +240,7 @@ void native_prepare_unit(int32_t traced){
     trace_end();
     return;
   }
-  // The stated city's production step: `CityProductionProgress` refreshes its replaced buildings
-  // ($005F59BB) before `ProductionCompleted` builds the unit (F938.evidence.md, *The callers and
-  // the loader*).
-  if(in->city){
-    refreshreplacedbuildings(g,1);
-    Newunitfromcity(g,1,in->type,0);
-  }else NewUnit(g,in->type,in->card,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
-  if(g->GD.Maxunits!=u)HALT("native_prepare_unit: the card's unit is not its own slot.");
-  // A unit the stated city built has since moved to the combat square (conventions).
-  if(in->city){
-    Rec_BaseUnits *b=base_unit(g,u);
-    PUT_STATED(b,plane,COMBAT_PLANE,CAUSE_CONVENTION,
-      "convention:the unit moved from the city to the combat square");
-    PUT_STATED(b,overlandx,COMBAT_X,CAUSE_CONVENTION,
-      "convention:the unit moved from the city to the combat square");
-    PUT_STATED(b,overlandy,COMBAT_Y,CAUSE_CONVENTION,
-      "convention:the unit moved from the city to the combat square");
-  }
-  // A Werewolves card's experience is stated after its conversion (werewolf_conversion).
-  if(!in->werewolf)state_card_experience(g,in,u);
+  create_card_unit(g,in,u);
 #if BUILD == WARLORD
   // The stores a script makes only in the unit owner's turn and that later turns keep, made in an
   // earlier turn of the owner, before the overland stages (CLAUDE.md, *Rulings*).

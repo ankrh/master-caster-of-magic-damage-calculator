@@ -1130,9 +1130,9 @@ const COM2_CONDITION_TOOLTIPS = Object.freeze({
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.",
 });
 // Warlord 1.5.12.9's Weapon and Armor, the grants of the city that built the unit (CLAUDE.md,
-// *Rulings*: the city-build Ruling; casterCreationCity, caster_translate.js): `CreateUnit.CAS`'s
-// Magic, Mithril and Adamantium weapons and Orihalcon, which the compiled `ApplyMagicWeapons` and
-// Orihalcon block read as in CoM2, with `MODDING.INI`'s `MagicWeaponBonusHit` 10, as CoM2's. The
+// *Rulings*: the city-build Ruling; casterCreationCompletion, caster_translate.js):
+// `CreateUnit.CAS`'s Magic, Mithril and Adamantium weapons and Orihalcon, which the compiled
+// `ApplyMagicWeapons` and Orihalcon block read as in CoM2, with `MODDING.INI`'s `MagicWeaponBonusHit` 10, as CoM2's. The
 // translation completes the city, Built in a city and ores in range among it; the grant has no
 // effect on a unit no city builds, under Evil Presence, which skips the Magic Perimeter and
 // Sorcerer's Stone or Alchemist's Guild blocks, where the marked buildings (Lava Smelter and Tree

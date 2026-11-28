@@ -54,7 +54,8 @@
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
 //     unit is `NewUnit`'s. A combat city beside it is city 2;
 //   - in Warlord a card marked Built in a city, or stating a Weapon or Armor other than Normal
-//     that a city's completion grants with no other change (`implicitBlocked`), of a unit no
+//     that a city's completion grants and whose creation in it, run by the game beside one by no
+//     city, leaves the unit's persistent record otherwise alike (`creationTrials`), of a unit no
 //     summon, Lycanthropy or Fantastic
 //     row makes (a custom card's row: its section's `Race`, no required building), was built by
 //     `Newunitfromcity` in a city of the card's player at (20, 10) on plane 1 of 60 by 40 tiles
@@ -452,10 +453,6 @@ const WEAPON_COMPLETIONS = [{}, { perimeter: true }, { stone: true }, { guild: t
 const COMPLETION_ORES = [ORE_MITHRIL, ORE_ADAMANTIUM, ORE_ORIHALCON];
 const ORE = { wildGame: 1, nightshade: 2, iron: 6, coal: 7, silver: 8, gold: 9, gems: 10, crysx: 11,
   quork: 12 };
-// Settlers, the generic unit `CreateUnit.CAS` leaves unconverted, and the Midget Submarine, which
-// it gives Invisibility.
-const SETTLERS_TYPE = 44;
-const SUBMARINE_TYPE = 361;
 
 // Members not compared: the name string, and the record head.
 const IGNORED = new Set(['head', 'name']);
@@ -571,7 +568,7 @@ function unitOf(card, side) {
     city = creationCityOf(card, side, fields || { race: section.keys.Race,
       custom: { 19: section.keys.Custom19 || 0 }, ranged: section.keys.Ranged,
       rangedtype: section.keys.RangedType, thrown: section.keys.Thrown,
-      firebreath: section.keys.Firebreath }, unit.type);
+      firebreath: section.keys.Firebreath });
     if (city.skip) return city;
     if (city.unbuilt) city = null;
     else unit.built = true;
@@ -586,14 +583,13 @@ function unitOf(card, side) {
 
 // The Warlord city that built the unit of card `card` on `side`, of template fields `fields` (see
 // the header), as the preparation oracle's "build_city", or { skip }.
-function creationCityOf(card, side, fields, type) {
+function creationCityOf(card, side, fields) {
   const rows = R.CONTROL_TABLES[VERSION].filter(row => row.kind === 'creationCity');
   const a = card.abilities;
   const race = (fields.race || 0) === RC_GENERIC ? Number(a.creationCityRace) : fields.race || 0;
-  // Built in a city unmarked: the city the completion would tick it for, or none where a city
-  // that built the unit would change something else the click reads (`implicitBlocked`).
+  // Built in a city unmarked: the city the completion would tick it for, `implicit`, which the
+  // game's own creation then keeps only where it changes nothing else (creationTrials).
   const implicit = !a.creationCity;
-  if (implicit && implicitBlocked(card, rows, fields, type)) return { unbuilt: true };
   const table = R.INI['buildings.ini'];
   const buildings = {};
   const build = b => {
@@ -711,29 +707,8 @@ function creationCityOf(card, side, fields, type) {
     if (completion.c.guild) Object.keys(guildBuildings).forEach(b => { buildings[b] = 1; });
   }
   return { owner: PLAYER[side], race, ...BUILD_CITY_TILE, buildings, enchantments,
-    plane_size: BUILD_PLANE_SIZE, ores, draws,
+    plane_size: BUILD_PLANE_SIZE, ores, draws, implicit,
     fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } } };
-}
-
-// Whether a city that built the unit of card `card` (template fields `fields`, type `type`)
-// would change anything else the click reads, by this instrument's reading of `CreateUnit.CAS`:
-// a marked creation row other than an ore, a generic unit's conversion, the Midget Submarine's
-// Invisibility, the Mechanical unit's Artificer, Heat Power Engine and Armorclad blocks,
-// Enlightenment's or Military Drilling's Discipline, or Rocketry on a missile, boulder, thrown or
-// Fire Breath attack.
-function implicitBlocked(card, rows, fields, type) {
-  const a = card.abilities;
-  if (rows.some(row => row.role !== 'ore' && row.role !== 'race' && row.role !== 'built'
-    && a[row.key] !== undefined && a[row.key] !== false && a[row.key] !== 0
-    && a[row.key] !== 'none')) return true;
-  if ((fields.race || 0) === RC_GENERIC && type !== SETTLERS_TYPE) return true;
-  if (type === SUBMARINE_TYPE) return true;
-  if ((fields.custom || {})[19] === 1
-    && (a.artificer === true || a.heatPowerEngine === true || a.armorcladReform === true)) return true;
-  if (a.enlightenment === true || a.militaryDrilling === true) return true;
-  const ranged = Number(fields.ranged || 0) > 0 && Number(fields.rangedtype) < 30;
-  return a.rocketry === true && (ranged || Number(fields.thrown || 0) > 0
-    || Number(fields.firebreath || 0) > 0);
 }
 
 // Warlord's stores `UnitCalcPre.CAS` makes only in the unit owner's turn, which the project
@@ -1118,7 +1093,8 @@ function specOf(state, side) {
     if (square) units[target] = { ...units[target], square };
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
-  if (mine.city) spec.build_city = mine.city;
+  const { implicit = false, ...built } = mine.city || {};
+  if (mine.city) spec.build_city = built;
   if (mine.summon.spell) spec.summoned_damage = mine.unit.damage;
   const abilities = state[side].abilities;
   const received = [[1, Number(abilities.enchantment_holyBonus || 0)],
@@ -1142,7 +1118,38 @@ function specOf(state, side) {
     }
   }
   return { spec, requests: entries, ruledOut, slot: mine.summon.spell ? units.length : target,
-    trials: raisingTrials(spec, entries, target) };
+    trials: raisingTrials(spec, entries, target), implicitCity: implicit };
+}
+
+// The creation trials of a spec `m` whose city its Built in a city leaves unmarked (`implicitCity`;
+// the city-build Ruling): the spec overland only, with no combat, no requests and no damage, once
+// with that city and once with none, whose unit's persistent records the game's creation leaves
+// (`creationChanges`) decide whether the city is kept.
+function creationTrials(m) {
+  const { combat, city, difficulty, ...rest } = m.spec;
+  const master = VERSION === WARLORD
+    ? { master: { ...m.spec.master, OVERLANDACTIVEPLAYER: combat.attacker } } : {};
+  const trial = { ...rest, ...master, units: m.spec.units.map(u => ({ ...u, damage: 0 })),
+    requests: [] };
+  return [{ spec: trial, requests: [] }, { spec: unbuiltSpec(trial, m.slot), requests: [] }];
+}
+
+// The spec `spec` with its unit `slot` built by no city.
+function unbuiltSpec(spec, slot) {
+  const { build_city: built, ...rest } = spec;
+  return { ...rest, units: spec.units.map((u, k) => (k === slot ? { ...u, built: false } : u)) };
+}
+
+// The members of the game's persistent records `p` and `q` (the oracle's "base") that differ,
+// but the grant's flags: base `EncMagic`, `EncMithril`, `EncAdamant`, `EncOrihalcon` (1..4) and
+// `EncTransmuteEquipment` (69), which `CreateUnit.CAS` stores from the last two alone.
+function creationChanges(p, q) {
+  const flags = record => Object.fromEntries(Object.entries(record.EnchantmentFlags || {})
+    .filter(([k]) => ![1, 2, 3, 4, 69].includes(Number(k))));
+  const names = new Set([...Object.keys(p), ...Object.keys(q)]);
+  return [...names].filter(name => (name === 'EnchantmentFlags'
+    ? JSON.stringify(flags(p)) !== JSON.stringify(flags(q))
+    : JSON.stringify(p[name]) !== JSON.stringify(q[name])));
 }
 
 // The raising trials of the stated stages that read one (CLAUDE.md, Rulings: the CoM2 Undead
@@ -1368,6 +1375,19 @@ function compareFixtures(realm, names, bare = []) {
     if (bad) { skip(bad.skip, name); continue; }
     jobs.push({ name, prepared, made: made.map(m => ({ ...m,
       dropped: m.ruledOut.map(r => ({ ...r, why: RULED_OUT })) })) });
+  }
+  // The creation trials (creationTrials): a city the Built in a city control leaves unmarked is
+  // kept only where the game's creation in it changes nothing but the grant.
+  const creations = jobs.flatMap(job => job.made.filter(m => m.implicitCity)
+    .map(m => ({ m, runs: creationTrials(m) })));
+  const creationOut = runWithDraws(creations.flatMap(c => c.runs));
+  for (const { m, runs } of creations) {
+    const [withCity, without] = runs.map(run => creationOut.get(run));
+    const error = withCity.error || without.error;
+    if (error) throw new Error(`a creation trial halts: ${error.split('\n')[0]}`);
+    if (!creationChanges(withCity.units[m.slot].base, without.units[m.slot].base).length) continue;
+    m.spec = unbuiltSpec(m.spec, m.slot);
+    m.trials = raisingTrials(m.spec, m.requests, m.slot);
   }
   // The raising trials (raisingTrials): a stated stage the raising refuses is not run.
   const trials = jobs.flatMap(job => job.made.flatMap(m => m.trials.map(t => ({ m, t }))));

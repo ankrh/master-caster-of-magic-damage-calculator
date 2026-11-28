@@ -238,9 +238,11 @@ fortress.
 
 The card's Weapon and Armor state the creation city's weapon grants (user, 2026-11-28; CLAUDE.md,
 the city-build Ruling): the Magic Perimeter, Sorcerer's Stone and Alchemist's Guild controls and the
-Alchemist retort are retired, and `casterCreationCity` (`Calculator/caster_translate.js`) completes
-the city, Built in a city and ores in range among it, with the fewest additions that grant the
-stated weapons and Orihalcon and change nothing else the click reads; a Weapon or Armor none
+Alchemist retort are retired, and the translation (`casterCreationCity`,
+`casterCreationCompletion`, `Calculator/caster_translate.js`) completes the city, Built in a city
+and ores in range among it, with the fewest additions under which the port's `CreateUnit_CAS`
+(`native_create_unit`) grants the stated weapons and Orihalcon and leaves the unit's persistent
+record otherwise as the stated city's (or no city's) creation leaves it; a Weapon or Armor none
 grants has no effect. The retired inputs are read on a click's path
 only by `CreateUnit.CAS`'s weapon blocks, so completions with the same grant leave the same unit.
 
