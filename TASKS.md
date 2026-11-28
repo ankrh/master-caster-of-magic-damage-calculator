@@ -37,6 +37,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 14 | **F968** | Warlord Werewolves. Category: faithfulness. |
 | 15 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
 | 16 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 17 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -191,6 +192,15 @@ the exchange: the defender's marginal from `dam` and `dam3` together, the attack
 each capped as CLAUDE.md *Architecture* caps a phase. Under First Strike's admitted path `dam` is
 dealt before `dam2` is computed, and keeps its own record. The page titles the record as the DOS
 card titles its exchange (`phaseTitle`, `Calculator/card_labels.js`).
+
+### F970 — CoM2 Holy Arms and Destiny
+
+Approved 2026-11-28 by the user in conversation. Category: **documentation**. CoM2's Holy Arms
+description (`COM2_GROUP15_TARGETS_LINE`, `Calculator/control_tables.js`) says it reaches units
+"made … Fantastic". Destiny sets the persistent Fantastic flag (`$0059A3E3`), and Holy Arms' test
+reads it (`$005A1088`, `native/caster/recalculate.c`), so a unit under Destiny is probably not
+reached. Re-derive which conversions the test excludes, confirm with
+`tools/caster_attack_compare.js`, and correct the line and any description sharing it.
 
 ### F961 — remaining line-number citations
 
