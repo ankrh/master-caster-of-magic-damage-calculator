@@ -28,20 +28,22 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
-| 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 11 | **F965** | Warlord holder counts: Chaos Surge, Chaos Embrace, Hurricane. Category: faithfulness. |
-| 12 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
-| 13 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
-| 14 | **F968** | Warlord Werewolves. Category: faithfulness. |
-| 15 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
-| 16 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
-| 17 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
-| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 21 | **H1** | Contact Seravy about the Blur bug. |
-| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 7 | **F965** | Warlord holder counts: Chaos Surge, Chaos Embrace, Hurricane. Category: faithfulness. |
+| 8 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
+| 9 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
+| 10 | **F968** | Warlord Werewolves. Category: faithfulness. |
+| 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
+| 12 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
+| 13 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
+| 14 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 15 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
+| 16 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 17 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 18 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 19 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 20 | **H1** | Contact Seravy about the Blur bug. |
+| 21 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
@@ -188,6 +190,21 @@ the exchange: the defender's marginal from `dam` and `dam3` together, the attack
 each capped as CLAUDE.md *Architecture* caps a phase. Under First Strike's admitted path `dam` is
 dealt before `dam2` is computed, and keeps its own record. The page titles the record as the DOS
 card titles its exchange (`phaseTitle`, `Calculator/card_labels.js`).
+
+### F971–F972 — the node aura and a node combat tile
+
+Approved 2026-11-28 by the user in conversation. Warlord accepts a Combat tile terrain of one
+realm's node beside a Node aura of another realm or none. A node's tiles include its centre, and
+node centres are at least distance 4 apart (`Reference docs/Caster binary/F459.11.evidence.md`,
+T6/T7), so no node's centre is inside another's aura. Not established: that a node land type stands
+only on a node centre (`MODDING.INI` `SeaNodeAfter` allows nodes on sea), and that the centre's
+land type matches its `Nodetype`.
+- F971 (**binary reconstruction**): reconstruct where `GenerateNewGame` (and any later writer)
+  stores a node centre's land type, and whether a node land type can stand off a centre or on a
+  centre of another realm.
+- F972 (**faithfulness**): where F971 establishes it, refuse a matchup whose node-type Combat tile
+  terrain's realm differs from the Node aura, with a reason naming both controls (user,
+  2026-11-28: refuse once proved). Needs F971.
 
 ### F970 — CoM2 Holy Arms and Destiny
 
