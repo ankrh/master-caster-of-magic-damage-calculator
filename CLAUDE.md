@@ -89,6 +89,9 @@ stop the unit acting, so the attack is not made. Confusion, Possession, Creature
 Whispering Echo only move a unit to the other side, and Tactical Retreat, Tactical Recall and
 Strategic Recall take it out of the combat, which the cards state by where the unit is placed.
 Plague is not offered: only hero equipment grants it.
+Trapped is not offered (user, 2026-11-28): the trap's damage before the click is the card's
+Damage Taken, its loss of Flying is stated by the Web control, and its loss of movement only
+stops the unit acting, so the attack is not made.
 Lord Liberator is not offered (user, 2026-11-24): no input states the strategic attacker's
 research of it, so `UnitCalcPre.CAS!NOTGOSPEL!`'s test of it always skips its block.
 Archmage, Archmage's Tutition and Tattoo Magic are not offered (user, 2026-11-28): the clicks
@@ -167,12 +170,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   no freeze reaches such a unit (Freezing Rain,
   `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`; Fairy Dust and Ice Comet,
   `COSpell.CAS!NOTRUST!` onward), as the draw's own test would refuse it (user, 2026-11-21).
-- In Warlord a card's Trapped control states that a trap the other side laid caught the unit
-  before the click (user, 2026-11-20, `Reference docs/Warlord control set.md` D8); its damage is
-  part of the card's Damage Taken. It is refused where the trap's own tests skip the unit
-  (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`). Trapped, Frozen and
-  Buried are stated in that order, among the other side's curses on the unit that make no
-  resistance roll.
+  Frozen and Buried are stated in that order, among the other side's curses on the unit that
+  make no resistance roll.
 - In Warlord a card's Buried control states that the other side cast Cracks Call (`spells.ini`
   [11]) on the unit in the combat and that it buried the unit (user, 2026-11-20,
   `Reference docs/Warlord control set.md` D8). It is a combat request, cast as the engine casts

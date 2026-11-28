@@ -547,7 +547,7 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   spell drawn at random, the enchantment its outcome stores, which the effect's draw is taken to
 //   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0, whether an off-card
 //   unit of its caster's side casts it (a Warlord `unit` row, WARLORD_REQUEST_ROWS), and for a
-//   Warlord `statement` row which state it states, 1 Frozen, 2 Trapped and 3 Buried
+//   Warlord `statement` row which state it states, 1 Frozen
 //   (CASTER_STATEMENTS, `caster_translate.js`), else 0. A request's key
 //   stays in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon, nature_conjunction and chaos_conjunction: whether each of those events is

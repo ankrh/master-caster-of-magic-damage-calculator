@@ -2154,12 +2154,11 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 //   casterOrderedRequests, caster_translate.js).
 // - A `statement` row is no cast, spell 0: it states a state the other side left on the unit before
 //   the click, by a draw whose damage is the card's Damage Taken (`Reference docs/Warlord control
-//   set.md`, D8): Trapped, a trap square's draw (CLAUDE.md, *Rulings*: `CombatEndTurn.CAS`'s `RND`
-//   draws), and Frozen (CLAUDE.md, *Rulings*: the Warlord Frozen control), whose Freezing Rain
-//   draw `CombatEndTurn.CAS` makes after the trap's. It addresses the enemy, and is made among the
-//   curses that make no resistance roll, in the half-turn of the other side's curses on the unit
-//   (run_statement, native/caster/requests.c).
-// - Buried is the other side's Cracks Call [11], a combat cast after those two statements
+//   set.md`, D8): Frozen (CLAUDE.md, *Rulings*: the Warlord Frozen control), a Freezing Rain draw
+//   `CombatEndTurn.CAS` makes. It addresses the enemy, and is made among the curses that make no
+//   resistance roll, in the half-turn of the other side's curses on the unit (run_statement,
+//   native/caster/requests.c).
+// - Buried is the other side's Cracks Call [11], a combat cast after that statement
 //   (CLAUDE.md, *Rulings*: the Warlord Buried control), whose `CombatSpellEffect` arm the dispatch
 //   reaches before any resistance roll (native/caster/combat_spells.c).
 const WARLORD_REQUEST_ROWS = Object.freeze([
@@ -2195,8 +2194,7 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['hierophany', 239, 'enemy', 'roll'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
   ['webbed', 5, 'enemy'], ['weakness', 162, 'enemy'], ['temporalTwist', 273, 'enemy'],
-  ['soulFlay', 268, 'enemy'], ['trapped', 0, 'enemy', 'statement'],
-  ['frozen', 0, 'enemy', 'statement'], ['buried', 11, 'enemy'],
+  ['soulFlay', 268, 'enemy'], ['frozen', 0, 'enemy', 'statement'], ['buried', 11, 'enemy'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['blackSleep', 165, 'enemy', 'roll'], ['shatter', 272, 'enemy', 'roll'],
@@ -2495,7 +2493,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['innateWindWalking', 'Wind Walking'], ['innateDarkForce', 'Dark Force'],
     // The card's statements of the unit.
     ['undead', 'Undead'], ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
-    ['animatedEarlierWay', 'Animated earlier'], ['frozen', 'Frozen'], ['trapped', 'Trapped'],
+    ['animatedEarlierWay', 'Animated earlier'], ['frozen', 'Frozen'],
     ['buried', 'Buried'],
     // What the side's other units supply.
     ['enchantment_resistanceToAll', 'Received res. to all'],
@@ -2706,11 +2704,11 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Blur, and it can make ranged\nattacks through Wall of Darkness.\n'
     + 'Blocks Mind Storm, Vertigo and Liability.' },
   nonCorporeal: { tooltip: 'Can take part in water combat.\n'
-    + 'Blocks Web, Trapped, Frozen and Buried.\n'
+    + 'Blocks Web, Frozen and Buried.\n'
     + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
   flying: { tooltip: 'Opponents that neither fly nor have a thrown, breath or gaze attack\n'
     + 'cannot melee the unit.\nCan take part in water combat.\nBlocks Wall of Fire.\n'
-    + 'Blocks Trapped and Buried.' },
+    + 'Blocks Buried.' },
   immolation: { tooltip: "Each of the unit's melee attacks also makes a strength-10 attack at "
     + '30%\nTo hit on every opposing figure; no figure takes more than its HP.' },
   // `BlurInvisibilityTotalReduction=40` (`MODDING.INI`; `ApplyAttack`, $005B2FA1).
@@ -2799,12 +2797,6 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   soulFlay: { tooltip: '−1 melee and ranged strength, −2 defense and −2 resistance per level.\n'
     + 'Its level: Normal 1 to Elite 4 (Fantastic units 1), at least 4 with\n'
     + 'Heroism, and 1 more each with the Warlord retort and Crusade.' },
-  // Trapped: trapped_refusal and the trap block
-  // (`UnitCalc.CAS!NOTRAP!-9 "SETSTAT(U,SCombatMaxMoves,0,0);"`), whose calculated Sailing the
-  // Sailing-and-city deviation reads (click_plan, native/caster/click.c). Rangers, Hunters and Tricksters cast Install Trap (`SpellAbility` 283).
-  trapped: { tooltip: 'Valid targets: units other than Rangers, Hunters and Tricksters.\n'
-    + 'Cannot attack.\nThe unit loses Flying.\n'
-    + 'Grants Sailing off a sea square (see ability tooltip).' },
   frozen: { tooltip: 'Cannot attack.\nThe unit loses Flying.' },
   // Buried: Cracks Call's target screen (ValidCombatSpellTarget's arm 5, native/caster/
   // combat_spells.c) and its script's draw, which buries no unit of defense below 1

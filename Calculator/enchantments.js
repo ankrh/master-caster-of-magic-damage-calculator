@@ -239,8 +239,6 @@ const ENCHANTMENT_DEFS = [
   // Warlord: the dice flag Gods Play Dices' hash stored on the unit (CLAUDE.md, *Rulings*).
   { key: 'godsPlayDicesFlag', type: 'select', options: [['none', 'None'], ['dice1', '−1'],
     ['dice2', '−2'], ['dice3', '+1'], ['dice4', '+2']], group: 'Enchantments' },
-  // Warlord: states a draw or an off-click event left on the unit (CLAUDE.md, *Rulings*).
-  { key: 'trapped', type: 'bool', group: 'Enchantments' },
   // Warlord: what the side's other units on the combat square supply.
   { key: 'luckyStarAlly', type: 'bool', group: 'Enchantments', realm: 'arcane' },
   { key: 'allyGoblins', type: 'num', min: 0, max: 99, group: 'Enchantments' },

@@ -1745,23 +1745,6 @@ definePresets({
     b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, frozen: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  trappedAttackerRefusedWarlord: {
-    summary: 'A trapped attacker cannot attack.',
-    desc: 'Warlord Trapped on the attacker: a trap the other side laid left it Trapped before the click, a draw stated by its control (CLAUDE.md, *Rulings*: `CombatEndTurn.CAS`\'s `RND` draws) and made where card B\'s side\'s curses on it are, in its half-turn: the trap\'s base `EncTrapped` and `SEnabler` 4 (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`). `UnitCalc.CAS`\'s trap block then leaves it no combat moves (`UnitCalc.CAS!NOEPIPHANY!` to `UnitCalc.CAS!NOTRAP!`), so the `CombatEndTurn` that starts its half-turn gives it none ($005BC096) and `CombatUI` refuses to click with it ($006D3A22): zero damage to both sides.',
-    version: V_WARLORD,
-    aUnitName: 'Barbarian Spearmen',
-    a: { abilities: { trapped: true } },
-    bUnitName: 'Barbarian Spearmen',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
-  trappedFlierRefusedWarlord: {
-    desc: 'Warlord Trapped is refused on a flying unit: the trap skips it (`CombatEndTurn.CAS~"IF (GETSTAT(U,AFlying,0)>0) THEN { GOTO"`), so the Draconian Spearmen keep their Flight, and the melee of the ground attacker, which has no thrown, breath or gaze attack, is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides.',
-    version: V_WARLORD,
-    aUnitName: 'High Men Spearmen',
-    bUnitName: 'Draconian Spearmen',
-    b: { abilities: { trapped: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
   buriedAttackerRefusedWarlord: {
     summary: 'A buried attacker cannot attack.',
     desc: 'Warlord Buried on the attacker: card B\'s side casts Cracks Call [11] in its half-turn. `CombatSpellEffect`\'s arm for it ($005CB71F..$005CB7AA, F856.3.evidence.md) runs `SpellCracksCall.CAS`, whose `RANDOMA` is taken as drawn below four times the unit\'s defense and whose damage is the card\'s Damage Taken (CLAUDE.md, *Rulings*: the Warlord Buried control), and which stores the combat-layer base `EncBuried` (`SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"`). The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves a buried unit of that side no moves ($005BC262..$005BC2B6), so `CombatUI` refuses to click with the unit ($006D3A22): zero damage to both sides. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',

@@ -83,15 +83,11 @@ protocol's own admission and effect. A request may also be:
         on its records at this stage, the Magic Immunity test with no waiver (see below).
     "experience": the unit's "experience" statement, after a Werewolves card's conversion.
     "statement": Warlord's "statement" of a state the other side left on the unit (CLAUDE.md,
-        Rulings: the Warlord Frozen control and `CombatEndTurn.CAS`'s `RND` draws), cast where a
-        curse of the "caster" is: CONVENTION refused, where the unit is not `incombat`, at the
-        first of the draw's own tests, read here on the records, that skips it, and otherwise its
-        stores on `BaseUnits`, then `RecalculateUnits(True, -1, -1, -1)`. "frozen": refused on a
-        calculated Cold Immune, Non-Corporeal or `EncImmolation` unit; Freezing Rain's
-        `EnchantmentFlags[EncFrozen]`. "trapped": refused on a calculated flying or Non-Corporeal
-        unit, an Install Trap caster (`Spellability` 283), a base `unittype` the trap skips, and
-        where no draw leaves damage (`defense` at least `max(10, 5 * combatmaxmoves)` and
-        `defendchance` at least 99); the trap's `EnchantmentFlags[EncTrapped]` and `SEnabler` 4.
+        Rulings: the Warlord Frozen control), cast where a curse of the "caster" is: CONVENTION
+        refused, where the unit is not `incombat`, at the first of the draw's own tests, read here
+        on the records, that skips it, and otherwise its stores on `BaseUnits`, then
+        `RecalculateUnits(True, -1, -1, -1)`. "frozen": refused on a calculated Cold Immune,
+        Non-Corporeal or `EncImmolation` unit; Freezing Rain's `EnchantmentFlags[EncFrozen]`.
     "obsolescence_rearmament": Warlord's `OverlandEndTurn.CAS` at an end of the turn of the
         "caster", the unit's owner (CLAUDE.md, Rulings: the Obsolescence Rearmament control), as
         `@Game@Endturn(w)` calls it ($5F1608..$5F1632, F941.evidence.md): `NofReports := 0` where
@@ -214,16 +210,10 @@ SUMMON_PLACED = 0x5CBFC6
 RAISE_DEAD_PLACED = 0x5CD2C8
 ANIMATE_DEAD_PLACED = 0x5CD4FA
 SP_RAISE_DEAD = 137
-# Warlord's statements (MASTER.CAS): `EncImmolation`, `EncFrozen`, `EncTrapped`, `SEnabler`
-# (`custom[SEnabler - 99]`) and Install Trap, and the types the trap skips
-# (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`); and Buried's Cracks Call.
+# Warlord's statement (MASTER.CAS): `EncImmolation` and `EncFrozen`; and Buried's Cracks Call.
 ENC_IMMOLATION = 36
 ENC_FROZEN = 61
-ENC_TRAPPED = 64
-S_ENABLER = 113
-SP_INSTALL_TRAP = 283
 SP_CRACKS_CALL = 11
-TRAP_IMMUNE = (8, 16, 135, 210)
 P_CRACKS_CALL_DESTROY_WALL = 0x708B20   # @Vars@CracksCallDestroyWall (F855.evidence.md)
 # CoM2 Frozen's Ice Bolt: `@Spells@ApplyDamageSpell` from its `DamageSpell` call's argument setup to
 # the instruction after its `Dealdamage` call (F933.evidence.md); its `sp` is `[ebp-8]`.
@@ -649,14 +639,6 @@ class PreparationOracle(co.Oracle):
                        if calc('noncorporeal') else 'Immolation'
                        if calc('EnchantmentFlags').get(ENC_IMMOLATION) else None)
             stores = {'EnchantmentFlags': {ENC_FROZEN: 1}}
-        elif which == 'trapped':
-            attack = max(10, 5 * signed(calc('combatmaxmoves')))
-            refusal = ('flying' if calc('flying') else 'Non-Corporeal' if calc('noncorporeal')
-                       else 'Install Trap caster' if calc('Spellability') == SP_INSTALL_TRAP
-                       else 'trap-immune type' if co.read_field(m, b, 'unittype') in TRAP_IMMUNE
-                       else 'no damage' if signed(calc('defense')) >= attack
-                       and signed(calc('defendchance')) >= 99 else None)
-            stores = {'EnchantmentFlags': {ENC_TRAPPED: 1}, 'custom': {S_ENABLER - 99: 4}}
         else:
             raise SystemExit(f'statement {which!r} is not one of the instrument\'s')
         if refusal:

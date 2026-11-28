@@ -154,7 +154,7 @@
 //     marking Obsolescence Rearmament whose unit no summon made states, after the overland
 //     stages, the oracle's stated stage of `OverlandEndTurn.CAS`'s pass with `W` the card's player
 //     (the Rulings); the script set keeps the lines the port runs of it. A Warlord statement
-//     (Frozen, Trapped) is the oracle's stated "statement" stage, cast by the other player
+//     (Frozen) is the oracle's stated "statement" stage, cast by the other player
 //     where a curse is, in the list's order.
 //     The received holy bonus and resistance to all are the oracle's "received" aura entries,
 //     and the Wind Walking ally, on water, its "island" for the card's side. A Chaos Channels or Warp Creature outcome states its

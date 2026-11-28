@@ -470,12 +470,6 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0xCA500005: () => 'no freeze reaches a unit with Cold Immunity',
   0xCA500006: () => 'no freeze reaches a Non-Corporeal unit',
   0xCA500007: () => 'no freeze reaches a unit with Immolation',
-  0xCA500008: () => 'a trap does not catch a flying unit',
-  0xCA500009: () => 'a trap does not catch a Non-Corporeal unit',
-  0xCA50000A: () => 'a trap does not catch a unit that lays traps',
-  0xCA50000B: () => "a trap does not catch this unit's type",
-  0xCA50000C: () => 'a trap catches a unit only when it deals damage, and this unit blocks every '
-    + 'hit',
   0xCA50000D: () => 'Cracks Call does not bury a unit that merges, flies or is Non-Corporeal',
   0xCA50000E: () => 'Cracks Call buries a unit only by its defense, and this unit\'s is below 1',
   0x0053D165: () => 'Cracks Call cannot be cast on a sea or floating square',

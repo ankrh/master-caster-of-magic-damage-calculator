@@ -464,16 +464,10 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 // cause, and the units are recalculated, as `CombatEndTurn` ($005BBF62) and a cast's tail
 // ($005CBBDC) recalculate them after the draws they make.
 #define STATEMENT_FROZEN 1
-#define STATEMENT_TRAPPED 2
 #define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
 #define SITE_FROZEN_COLD_IMMUNE 0xCA500005u
 #define SITE_FROZEN_NONCORPOREAL 0xCA500006u
 #define SITE_FROZEN_IMMOLATION 0xCA500007u
-#define SITE_TRAP_FLYING 0xCA500008u
-#define SITE_TRAP_NONCORPOREAL 0xCA500009u
-#define SITE_TRAP_INSTALLER 0xCA50000Au
-#define SITE_TRAP_TYPE 0xCA50000Bu
-#define SITE_TRAP_NO_DAMAGE 0xCA50000Cu
 
 // Frozen's refusal of unit `u` (CLAUDE.md, *Rulings*: the Warlord Frozen control): no freeze
 // reaches a unit that is Cold Immune, Non-Corporeal or under Immolation at the click, as the
@@ -488,59 +482,25 @@ static int64_t frozen_refusal(CasterEngineState *g,int64_t u){
   return 0;
 }
 
-// Trapped's refusal of unit `u`: the trap square's tests at the end of the unit's half-turn
-// (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`): a flying or
-// Non-Corporeal unit, an Install Trap caster (`SpellAbility` 283) and the types 8, 16, 135 and 210
-// are skipped, and the trap stores Trapped only after a draw that leaves damage: `ATTACK` rolls, 5
-// times the unit's `SCombatMaxMoves` and at least 10, each a hit where `RND(100)`, 0..99
-// (F929.evidence.md T1: `RND(n)` is 0..n-1), is below 61, then up to `SDefense` blocks, each where
-// a roll is below its `SToDefend` + 1. No draw leaves damage where every hit can be blocked and
-// every block roll blocks: `SDefense` at least `ATTACK` and `SToDefend` at least 99. The square is
-// a trap the other side laid where the unit stands, the kind its card states raised by 12 or 24
-// (`COSpell.CAS~"GETTERRAIN(CBX,CBY,0)+12);"`, `COSpell.CAS~"GETTERRAIN(CBX,CBY,0)+24);"`), which
-// the draw lowers back; every stated kind is 1 or more, so it is a trap square either way.
-// 0 where no test refuses it.
-static int64_t trapped_refusal(CasterEngineState *g,int64_t u){
-  if(script_GETSTAT(g,u,CAS_AFLYING,0)>0)return SITE_TRAP_FLYING;
-  if(script_GETSTAT(g,u,CAS_ANONCORPOREAL,0)>0)return SITE_TRAP_NONCORPOREAL;
-  if(script_GETSTAT(g,u,CAS_SSPELLABILITY,0)==283)return SITE_TRAP_INSTALLER;
-  const int64_t type=script_GETSTAT(g,u,CAS_STYPEID,1);
-  if(type==8||type==16||type==135||type==210)return SITE_TRAP_TYPE;
-  const int64_t attack=Max(10,5*script_GETSTAT(g,u,CAS_SCOMBATMAXMOVES,0));
-  if(script_GETSTAT(g,u,CAS_SDEFENSE,0)>=attack&&script_GETSTAT(g,u,CAS_STODEFEND,0)>=99)
-    return SITE_TRAP_NO_DAMAGE;
-  return 0;
-}
-
 // The statement of request `r` from the stage `stage` on the card's unit, as the comment above
 // says: Frozen's store is Freezing Rain's, base `EncFrozen`
 // (`CombatEndTurn.CAS~"SETENCHANTMENTFLAG(U,EncFrozen,1,FREEZE);"`), which no `CombatEndTurn`
-// before the click clears (its clear, $005BC5FD, is of the combat layer); Trapped's the trap's,
-// base `EncTrapped` and `SEnabler` 4
-// (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`). A unit that takes
-// no part in the combat is refused. Returns whether it stored.
+// before the click clears (its clear, $005BC5FD, is of the combat layer). A unit that takes no
+// part in the combat is refused. Returns whether it stored.
 static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
   const int64_t u=request_target(in,rq);
   Rec_BaseUnits *b=base_unit(g,u);
   int64_t site;
+  if(rq->statement!=STATEMENT_FROZEN)HALT("run_statement: the request states no statement.");
   if(!b->incombat)site=SITE_STATEMENT_NOT_IN_COMBAT;
-  else if(rq->statement==STATEMENT_FROZEN)site=frozen_refusal(g,u);
-  else if(rq->statement==STATEMENT_TRAPPED)site=trapped_refusal(g,u);
-  else HALT("run_statement: the request states no statement.");
+  else site=frozen_refusal(g,u);
   if(site){
     request_outcome(g,r,REQUEST_OUTCOME_REFUSED,site,stage,-1,0);
     return 0;
   }
-  if(rq->statement==STATEMENT_FROZEN)
-    PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCFROZEN-1,1,rq->cause,
-      "control:Frozen (Freezing Rain's EncFrozen store)");
-  else{
-    PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCTRAPPED-1,1,rq->cause,
-      "control:Trapped (the trap's EncTrapped store)");
-    PUT_STATED_AT(b,custom,CAS_SENABLER-100,4,rq->cause,
-      "control:Trapped (the trap's SEnabler store)");
-  }
+  PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCFROZEN-1,1,rq->cause,
+    "control:Frozen (Freezing Rain's EncFrozen store)");
   RecalculateUnits(g,1,-1,-1,-1);
   request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,-1,0);
   return 1;
