@@ -27,6 +27,18 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 4.1 | **F987** | Warlord Chaos Rift: drop "Held, no warp", which stores what None does. Category: other. |
+| 4.2 | **F988** | Warlord Ally Goblins: cap it where the Warboss bonus saturates. Category: other. |
+| 4.3 | **F989** | CoM2 and Warlord Ranged attack distance: cap at 9, and one value for 1–3. Category: other. |
+| 4.4 | **F990** | Warlord creation city: Wild Game, Coal and Iron in range become checkboxes. Category: other. |
+| 4.5 | **F991** | Warlord City race: two options, the defender's home race or another. Category: other. |
+| 4.6 | **F992** | Warlord Gospel of Evangelism and City unrest: one number. Category: other. |
+| 4.7 | **F993** | Warlord Moats folded into the City walls select. Category: other. |
+| 4.8 | **F994** | CoM2 and Warlord Undead marker and Animated earlier: one select. Category: other. |
+| 4.9 | **F995** | CoM2 and Warlord Combat Summoned and Lesser Demon: one control. Category: other. |
+| 4.10 | **F996** | Warlord creation city: the 15 race-unique buildings become one checkbox. Category: other. |
+| 4.11 | **F997** | Warlord creation city: any mark implies Built in a city. Category: other. |
+| 4.12 | **F998** | Warlord Outlander-only research rows imply the Outlander control. Category: other. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
@@ -68,6 +80,33 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `MASTER.CAS` values Warlord changes.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
+
+### F987–F998 — controls that offer only what changes a number
+
+Approved 2026-11-28 by the user in conversation, from the audit of the Warlord controls after the
+terrain change (3d7ba70b). Category: **other**. Each row drops options or merges controls so that
+a control offers only what changes a number, and no combination is only refused. A row that
+changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
+every read before relying on it; the audit's pointers are leads.
+- F987: Chaos Rift's draw face above 3 stores nothing (`CreateUnit_CAS`, Chaos Rift block in
+  `native/caster/scripts_warlord.c`).
+- F988: `GOBLIN` is 3 per Goblin, capped at 20, read only with a Warboss (the
+  `UnitCalc.CAS!NOWARBOSS!` block).
+- F989: `click_squares` admits 1..9 (`native/caster/click.c`); `RangedPenalty` starts at
+  `VAR_RANGEDPENALTYSTARTS` 4 (`native/caster/apply_attack.c`).
+- F990: the three ores' only reads are `ORE>0` in `CreateUnit_CAS`.
+- F991: the combat city's race is read only by the Lord Protector block, against the owner's home
+  race.
+- F992: City unrest is read only by the Gospel of Evangelism block before
+  `UnitCalcPre.CAS!NOTGOSPEL!`; unrest can be negative.
+- F993: Moats with City walls None is refused (`caster_translate.js`).
+- F994: the Undead marker is ignored beside Animated earlier; the Necromancy outcome shares the
+  marker's admission and stores.
+- F995: Lesser Demon alone states the summon, and is refused on all but a roster Demon.
+- F996: each race-unique building is allowed to one race, and `CreateUnit.CAS` applies the first
+  it finds.
+- F997: every other creation mark is refused without Built in a city.
+- F998: the Outlander rows are read inside the Outlander test, some also outside it.
 
 ### F922 — Warlord fixtures from the oracles
 
