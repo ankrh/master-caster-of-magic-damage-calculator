@@ -119,6 +119,11 @@
 //     stood likewise once its placement has stored its square (the oracle's "city_position"). A
 //     corrupted combat tile is skipped:
 //     the oracle states no corruption;
+//   - in Warlord Uphill Battle, `GD.options[35]`, is on where the globals' control names a
+//     strategic side (CLAUDE.md, Rulings). Caster.exe's block gives its bonus, where player 0
+//     fights, to a unit owned by a player above 0 (`UnitCalcPre.CAS~"IF ( (A=0) %OR (D=0) )"`), so
+//     under the cards' player numbers the game states the control only where its side is card b's,
+//     player 1; a case naming card a's side is skipped (uphillBattleSkip);
 //   - in Warlord Gods Play Dices, `GD.options[36]`, is on where either card states a dice flag (the
 //     hashed-outcomes Ruling), and the card's dice control its
 //     unit's outcome of the option's hash at combat entry (the oracle's "hashes" `dice`; the
@@ -841,6 +846,16 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
   return { entries: [...out, ...summon, ...returns, ...combat.map(clone)], ruledOut };
 }
 
+// Why the Warlord globals `g` state an Uphill Battle the game cannot, or null: the side the
+// control names is card a's, player 0, which Caster.exe's block never gives its bonus (see the
+// header).
+function uphillBattleSkip(g) {
+  if (g.uphillBattle === 'none') return null;
+  const named = g.uphillBattle === 'defender' ? g.strategicDefender
+    : g.strategicDefender === 'a' ? 'b' : 'a';
+  return named === 'a' ? "Uphill Battle naming card a's side (player 0)" : null;
+}
+
 // The spec of card `side` of fixture state `state`, with its request list, or { skip }.
 function specOf(state, side) {
   const g = state.globals;
@@ -920,7 +935,10 @@ function specOf(state, side) {
   if (VERSION === WARLORD) game.CurrentTurn = 1;
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
-  for (const row of table) if (row.option !== undefined && g[row.key]) game[`options[${row.option}]`] = 1;
+  for (const row of table) {
+    if (row.option === undefined) continue;
+    if (row.computerSide ? g[row.key] !== 'none' : g[row.key]) game[`options[${row.option}]`] = 1;
+  }
   if (VERSION === WARLORD && godsPlayDices(state)) game[`options[${GODS_PLAY_DICES}]`] = 1;
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
@@ -937,6 +955,8 @@ function specOf(state, side) {
       .filter(w => w.global_enchantments[GE.eternalNight]).length };
   }
   if (!(g.nodeAura in NODE_AURAS)) return { skip: `node aura ${g.nodeAura}` };
+  const uphill = VERSION === WARLORD ? uphillBattleSkip(g) : null;
+  if (uphill) return { skip: uphill };
   if (NODE_AURAS[g.nodeAura]) spec.node_auras = [{ ...TILE, aura: NODE_AURAS[g.nodeAura] }];
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
   const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS).filter(key => g[key]);
@@ -1364,6 +1384,7 @@ function main() {
   }
 }
 
-module.exports = { useRealm, compareFixtures, WARLORD_PORTED_SCRIPTS, battlefieldSquares };
+module.exports = { useRealm, compareFixtures, WARLORD_PORTED_SCRIPTS, battlefieldSquares,
+  uphillBattleSkip };
 
 if (require.main === module) main();

@@ -458,6 +458,13 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // (hurricane_stated, native/caster/scripts_warlord.c).
   if(in->hurricane_holders>2)HALT("The preparation input states more than two Hurricane holders.");
   g->hurricane_holders=in->hurricane_holders;
+  // The strategic side the globals' Uphill Battle names as the computer's (CLAUDE.md, *Rulings*),
+  // which `UnitCalcPre.CAS`'s Uphill Battle block reads (native/caster/scripts_warlord.c); the
+  // option `SUphillBattle` is on exactly where it names one.
+  if(in->uphill_battle>2)HALT("The preparation input names no Uphill Battle side.");
+  if(!in->uphill_battle!=!in->options[CAS_SUPHILLBATTLE-1])
+    HALT("The preparation input states Uphill Battle's option apart from its side.");
+  g->uphill_battle=in->uphill_battle;
   // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
   // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
   // refused (casterPreparedStats, Calculator/caster_card.js).
@@ -493,6 +500,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   if(in->hurricane_holders)
     HALT("The preparation input states a Hurricane holder, which no CoM2 control states.");
   g->hurricane_holders=0;
+  if(in->uphill_battle)
+    HALT("The preparation input states an Uphill Battle side, which no CoM2 control states.");
+  g->uphill_battle=0;
   for(int r=0;r<in->request_count&&r<CASTER_REQUESTS;r++)
     if(in->requests[r].statement)
       HALT("The preparation input states a Warlord statement, which no CoM2 control states.");

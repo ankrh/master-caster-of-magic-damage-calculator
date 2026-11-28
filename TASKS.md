@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 9 | **F973** | Warlord Uphill Battle as a select stating the computer's side (user, 2026-11-28). Category: faithfulness. |
 | 10 | **F974** | MoM 1.31, CP 1.60 and CoM 1: the human's click against the computer's attack path. Category: other. |
 | 11 | **F975** | CoM2 and Warlord: the human's click against the computer's attack path. Category: other. |
 | 12 | **F976** | MoM 1.31 and CoM 1: whether the human-attacker combat-start passes change a number. Category: other. |
@@ -157,16 +156,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### F973 — Warlord Uphill Battle's computer side
-
-Approved 2026-11-28 by the user in conversation. Category: **faithfulness**. The globals' Uphill
-Battle (`uphillBattle`, `Calculator/fields.js`, a checkbox today) becomes a select: None, AI
-attacker, AI defender, as CLAUDE.md's *Rulings* state. Its block
-(`UnitCalcPre.CAS~"IF ( (A=0) %OR (D=0) )"`, ported in `native/caster/scripts_warlord.c`) gives
-its bonus to the units of the named strategic side instead of testing player 0 and each unit's
-owner. Retiring the checkbox's `true` needs a saved-state decision (CLAUDE.md, *Input/output
-contract*).
 
 ### F974–F975 — the human's click against the computer's attack
 

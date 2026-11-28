@@ -80,7 +80,8 @@
 //     set is the one the port executes (caster_records_compare.js's WARLORD_PORTED_SCRIPTS); the
 //     globals' off-card Poxbearers is a live unit of type 358 of player 0 on the combat tile, as
 //     caster_records_compare.js states it; and a case stating Gods Play Dices, a corrupted
-//     tile or an off-card ally unit is skipped;
+//     tile, an off-card ally unit or an Uphill Battle naming card A's side, player 0, which
+//     Caster.exe's block never favours (uphillBattleSkip, caster_records_compare.js), is skipped;
 //   - a card whose unit the port's preparation states made by a combat summon (its `summon`,
 //     casterCardSummon) states it as caster_records_compare.js does (CLAUDE.md, Rulings: in CoM2
 //     and Warlord a Combat Summoned card's unit is created by the summon during the combat): in
@@ -276,6 +277,8 @@ function warlordSkip(state, sa, sb) {
     return "Gods Play Dices' hash (not stated)";
   }
   if (g.combatCorrupted) return 'a corrupted combat tile';
+  const uphill = require('./caster_records_compare').uphillBattleSkip(g);
+  if (uphill) return uphill;
   if (['a', 'b'].some(side => ALLY_CONTROLS.some(key => {
     const v = state[side].abilities[key];
     return v === true || Number(v) > 0;

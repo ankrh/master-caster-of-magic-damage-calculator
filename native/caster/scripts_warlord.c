@@ -531,11 +531,15 @@ NOBERSERK:
   }
 NOCONJURERINGPACT:
   // UnitCalcPre.CAS!NOCONJURERINGPACT!
-  // Uphill Battle: in a combat of player 0's, a unit of another player gains +10% To Hit and To
-  // Defend and +1 resistance.
+  // Uphill Battle: a unit of the computer's side against a human gains +10% To Hit and To Defend
+  // and +1 resistance. The script's test of player 0 and of the unit's owner above 0,
+  // `IF ( (A=0) %OR (D=0) ) %AND (GetStat(U,SOwner,0)>0)`, is replaced by a test that the unit's
+  // owner is the player of the strategic side the globals' Uphill Battle names, `A` or `D`
+  // (CLAUDE.md, *Rulings*: the Uphill Battle control; `uphill_battle`, native/caster/translate.c).
   if(IF_TRUE(script_eq(N(script_SCORINGOPTION(g,CAS_SUPHILLBATTLE)),N(0))))goto NOTUPHILL;
-  if(IF_TRUE(script_AND(script_OR(script_eq(A,N(0)),script_eq(D,N(0))),
-                        script_gt(GS(u,CAS_SOWNER,0),N(0))))){
+  if(g->uphill_battle!=1&&g->uphill_battle!=2)
+    HALT("UnitCalcPre.CAS: Uphill Battle is on, and its control names no strategic side.");
+  if(IF_TRUE(script_eq(GS(u,CAS_SOWNER,0),g->uphill_battle==1?A:D))){
     RAISE(CAS_STOHIT,10,CAUSE_UPHILL_BATTLE);
     RAISE(CAS_STODEFEND,10,CAUSE_UPHILL_BATTLE);
     RAISE(CAS_SRESIST,1,CAUSE_UPHILL_BATTLE);

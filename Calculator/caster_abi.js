@@ -600,6 +600,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - hurricane_holders: in Warlord, the number of `CGHurricane` slots (0 to 2) the globals' Hurricane
 //   holders state (CLAUDE.md, *Rulings*: the storm's Hurricane is stated by the Hurricane holders).
 //   CoM2 states none.
+// - uphill_battle: in Warlord, the strategic side the globals' Uphill Battle names as the
+//   computer's against a human, 0 none, 1 the strategic attacker and 2 the strategic defender
+//   (CLAUDE.md, *Rulings*; CASTER_UPHILL_BATTLE_SIDES, `caster_translate.js`). CoM2 states none.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -643,9 +646,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // and `ally_engineer`, the translation's, which the scripts' loops over the combat tile's units
 // and over every unit visit (ally_units, native/caster/scripts_warlord.c), and
 // `hurricane_holders`, the translation's, which `EnterCombat.CAS`'s Hurricane statement reads
-// (hurricane_stated, native/caster/scripts_warlord.c); and `card`, the
-// card's side's player, which tells a script's read of the other card's wizard from its own
-// (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
+// (hurricane_stated, native/caster/scripts_warlord.c), and `uphill_battle`, the translation's,
+// which `UnitCalcPre.CAS`'s Uphill Battle block reads (native/caster/scripts_warlord.c); and
+// `card`, the card's side's player, which tells a script's read of the other card's wizard from
+// its own (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 22;
@@ -743,6 +747,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('poxbearers', 'uint8', { count: 2, max: 1 }),
     flag('ally_lucky_star'), at('ally_goblins', 'uint8', { max: 99 }), flag('ally_warboss'),
     flag('ally_engineer'), at('hurricane_holders', 'uint8', { max: 2 }),
+    at('uphill_battle', 'uint8', { max: 2 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -822,6 +827,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "whether an off-card engineer of the card's side is in the combat", encode: 'flag' }),
     nativeField('hurricane_holders', 'uint8', {
       about: "the slots of CGHurricane the globals' Hurricane holders state" }),
+    nativeField('uphill_battle', 'uint8', {
+      about: "the strategic side Uphill Battle names as the computer's, 0 none, 1 attacker, 2 defender" }),
     nativeField('card', 'uint8', { about: "the card's side's player, 0 for card a and 1 for b" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);

@@ -43,7 +43,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 // silently losing its restriction is visible here.
 const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
-  'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath', 'uphillBattle',
+  'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath',
   'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
   'gospelOfEvangelism', 'pestilence'];
 
@@ -88,7 +88,7 @@ function globalsWithEveryEnchantmentOn(version) {
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: '2',
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
-    strategicDefender: 'a', heavenlyLight: true, uphillBattle: true,
+    strategicDefender: 'a', heavenlyLight: true, uphillBattle: 'defender',
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
     gospelOfEvangelism: true, pestilence: true, cityRace: '8', cityUnrest: '-3', combatTerrain: '12',
     combatCorrupted: true, combatMineral: '4', climate: '3', seaMap: true,
@@ -330,7 +330,7 @@ function runVersionGateDivergenceChecks(ctx) {
       globalEnchantmentAllowedForVersion('cityUnrest', version) ? '-3' : '0',
       `the City unrest survives exactly where the version has it (${version})`);
     for (const [field, on, off] of [['combatTerrain', '12', '4'], ['combatMineral', '4', '0'],
-      ['climate', '3', '1']]) {
+      ['climate', '3', '1'], ['uphillBattle', 'defender', 'none']]) {
       assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version) ? on : off,
         `the ${field} select survives exactly where the version has it (${version})`);
     }

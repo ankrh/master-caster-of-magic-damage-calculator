@@ -181,8 +181,10 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'nodeAura', type: 'select', frame: 'battlefield',
     options: [['none', 'None'], ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']] },
   { key: 'poxHost', type: 'bool', frame: 'battlefield' },
-  // Warlord: the game options that act on every side (CLAUDE.md, *Rulings*).
-  { key: 'uphillBattle', type: 'bool', frame: 'battlefield' },
+  // Warlord: the game option Uphill Battle, by the strategic side the computer plays against a
+  // human, or none where the option is off (CLAUDE.md, *Rulings*).
+  { key: 'uphillBattle', type: 'select', frame: 'battlefield',
+    options: [['none', 'None'], ['attacker', 'AI attacker'], ['defender', 'AI defender']] },
   // Warlord: the combat tile's terrain, its corruption and mineral, the climate, and whether the
   // tactical map is a sea map (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
   { key: 'combatTerrain', type: 'select', frame: 'battlefield', options: WARLORD_LAND_TYPES },

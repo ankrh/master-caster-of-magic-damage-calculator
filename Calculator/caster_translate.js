@@ -770,7 +770,7 @@ function casterTranslateCard(state, version, side) {
     options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
     square_kind: squareKind,
     summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null), dice,
-    poxbearers: [0, 0], hurricane_holders: 0,
+    poxbearers: [0, 0], hurricane_holders: 0, uphill_battle: 0,
   }, requests, refusals, invalid };
 }
 
@@ -1618,6 +1618,7 @@ function casterContextFromFacts(factsA, factsB, globals) {
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals, factsA, factsB),
     poxbearers: casterPoxbearers(factsA, factsB, globals),
     hurricaneHolders: casterHurricaneHolders(version, globals),
+    uphillBattle: casterUphillBattle(version, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
 }
@@ -1722,12 +1723,17 @@ const CASTER_GODS_PLAY_DICES_OPTION = 36;
 
 // CasterPreparation's `options`, `GD.options[1..100]`, a fixed setting decided from both cards'
 // facts `factsA` and `factsB` (casterContextFacts): each globals row stating a game option
-// (`option`, `control_tables.js`) that the globals mark, and Gods Play Dices where either card
+// (`option`, `control_tables.js`) that the globals mark, or for one stating the computer's side
+// (`computerSide`), that name a side (casterUphillBattle), and Gods Play Dices where either card
 // states a dice flag (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling).
 function casterGameOptions(version, globals, factsA, factsB) {
   const options = new Array(100).fill(0);
   for (const row of controlTable(version).globals.values()) {
     if (row.option === undefined) continue;
+    if (row.computerSide) {
+      if (casterUphillBattle(version, globals)) options[row.option - 1] = 1;
+      continue;
+    }
     if (typeof globals[row.key] !== 'boolean') {
       throw new Error(`Preparation: global ${row.key} is ${JSON.stringify(globals[row.key])}, not `
         + 'a boolean.');
@@ -1736,6 +1742,24 @@ function casterGameOptions(version, globals, factsA, factsB) {
   }
   if (factsA.dice || factsB.dice) options[CASTER_GODS_PLAY_DICES_OPTION - 1] = 1;
   return options;
+}
+
+// CasterPreparation's codes of the strategic side the Uphill Battle control names as the
+// computer's, by their values: 0 none, 1 the strategic attacker and 2 the strategic defender.
+const CASTER_UPHILL_BATTLE_SIDES = Object.freeze(['none', 'attacker', 'defender']);
+
+// CasterPreparation's `uphill_battle`: the strategic side the globals' Uphill Battle names as the
+// computer's against a human (CLAUDE.md, *Rulings*), CASTER_UPHILL_BATTLE_SIDES's code; 0 where
+// the version does not port the control.
+function casterUphillBattle(version, globals) {
+  const row = controlTable(version).globals.get('uphillBattle');
+  if (!row || row.kind !== 'global') return 0;
+  const code = CASTER_UPHILL_BATTLE_SIDES.indexOf(globals.uphillBattle);
+  if (code < 0) {
+    throw new Error(`Preparation: Uphill Battle ${JSON.stringify(globals.uphillBattle)} is none `
+      + `of ${CASTER_UPHILL_BATTLE_SIDES.join(', ')}.`);
+  }
+  return code;
 }
 
 // CasterPreparation's `node_aura` (conventions): the aura the globals state on the combat square,
@@ -1915,6 +1939,7 @@ function casterPreparationInput(state, side, context) {
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
       poxbearers: context.poxbearers[side], hurricane_holders: context.hurricaneHolders,
+      uphill_battle: context.uphillBattle,
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };

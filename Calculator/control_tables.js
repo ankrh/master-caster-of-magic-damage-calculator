@@ -2235,8 +2235,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324), each with `retort`
 //     the Specialist retort (3) the block also requires (`UnitCalcPre.CAS!NOGOBLINPOX!`), which
 //     no other read on the click's path takes;
-//   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
-//     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`); and the combat city's
+//   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), on where the
+//     control names a strategic side, which `SCORINGOPTION` reads, and the side it names, whose
+//     units the block after `UnitCalcPre.CAS!NOCONJURERINGPACT!` gives its bonus (CLAUDE.md,
+//     *Rulings*; casterUphillBattle, caster_translate.js); and the combat city's
 //     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
 //     Pestilence, `CEPestilence` (6) held by the strategic attacker, whose siege test
 //     (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`) stores the defender's `CGPLAGUE`,
@@ -2356,7 +2358,7 @@ const WARLORD_PORTED = Object.freeze({
   radio: { kind: 'research', index: 379 },
   xenopsychology: { kind: 'research', index: 377 },
   xenoveterinary: { kind: 'research', index: 396 },
-  uphillBattle: { kind: 'global', option: 35 },
+  uphillBattle: { kind: 'global', option: 35, computerSide: true },
   godsPlayDicesFlag: { kind: 'dice' },
   poxHost: { kind: 'global' },
   cityWalls: { kind: 'global' },
@@ -3739,10 +3741,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'hit and +10% To block.' },
   rulerOfUnderworldOther: COM2_DESCRIPTIONS.rulerOfUnderworldOther,
   // Gods Play Dices aside, the one game option a control states, `SUphillBattle`: the block
-  // before `UnitCalcPre.CAS!NOTUPHILL!`, in a combat of player 0's, for a unit of another player,
-  // card B's (CLAUDE.md, *Rulings*: each card's side is a wizard's).
-  uphillBattle: { tooltip: "The Defender card's army: +10% To hit, +10% To block and +1 "
-    + 'resistance.' },
+  // before `UnitCalcPre.CAS!NOTUPHILL!`, for the units of the strategic side the control names
+  // (CLAUDE.md, *Rulings*).
+  uphillBattle: { tooltip: 'The strategic side the computer plays against a human, if any.\n'
+    + "That side's army: +10% To hit, +10% To block and +1 resistance." },
   // Goblin Pox, a fixed setting (CLAUDE.md, *Rulings*; goblin_pox_stated): the block before
   // `UnitCalcPre.CAS!NOGOBLINPOX!`, which either side's slot enters, by the base race.
   poxHost: { tooltip: "A Poxbearers unit of the Attacker card's army is in the combat: Goblin "
