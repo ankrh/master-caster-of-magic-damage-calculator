@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 9 | **F963** | Warlord Received holy bonus and Received res. to all. Category: faithfulness. |
 | 10 | **F964** | Warlord combat globals: node aura, Heavenly Light, Chaos Conjunction, Bad Moon, Good Moon, Nature Conjunction. Category: faithfulness. |
 | 11 | **F965** | Warlord holder counts: Chaos Surge, Chaos Embrace, Hurricane. Category: faithfulness. |
 | 12 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
@@ -81,7 +80,7 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 once its input is executed or decided, and confirm against them the fixtures the page began
 computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
 - The pending fixtures wait on an unported input: heroes, Weapon Magic
-  and Adamantium, Received holy bonus, Heavenly Light, Hurricane, Chaos Surge and Chaos Embrace
+  and Adamantium, Heavenly Light, Hurricane, Chaos Surge and Chaos Embrace
   holders, Dishearten Prophecy and Bad Moon. `levelThrownGateHeroCalculatedWarlord` states
   Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
@@ -101,7 +100,6 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F963: Received holy bonus and Received res. to all, as the CoM2 Ruling on them states.
 - F964: node aura, Heavenly Light, Chaos Conjunction, Bad Moon, Good Moon, Nature Conjunction.
 - F965: Chaos Surge, Chaos Embrace and Hurricane holders (`UnitCalc.CAS!NOAETHERSURGE!` block).
 - F966: Spell Ward per realm (the spell-ward deviation) and Dishearten Prophecy

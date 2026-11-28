@@ -367,6 +367,10 @@ const TEST_TREE = [
         keys: ['rallyResistanceWarlord'],
       },
       {
+        name: 'Received auras (Warlord)',
+        keys: ['receivedHolyMeleeWarlord', 'receivedHolyProviderMaxWarlord', 'receivedResistanceToAllWarlord'],
+      },
+      {
         name: 'Spell Ward',
         keys: ['spellWardChaosCoM1', 'spellWardNatureCoM1', 'spellWardSorceryCoM1', 'spellWardLifeCoM1', 'spellWardDeathCoM1', 'spellWardDeathWrongRealmCoM1'],
       },

@@ -615,11 +615,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   luckyStarCreatedMeleeSkipsCompiledAuraWarlord: {
-    desc: 'Melee a script write created does not open the compiled blocks, because their gate reads the permanent record and the script wrote the calculated one. Holy Bonus 3 is `if B.attack > 0` (Units.RecalculateUnits.pas:2530) and `B.attack` is still 0, so it adds nothing to melee — 1 atk at 30% → 0.300. Implementing the ungated script write by widening the melee predicate instead would open every compiled block in the same run and give 1+3 = 4 atk → 1.200. Holy Bonus still reaches Resistance (5+1+3 = 9) and Defense (0+1+3 = 4), which carry no such gate.',
+    desc: 'Melee a script write created does not open the compiled blocks, because their gate reads the permanent record and the script wrote the calculated one. Holy Bonus 3 is `if B.attack > 0` (Units.RecalculateUnits.pas:2530) and `B.attack` is still 0, so it adds nothing to melee — 1 atk at 40% with Lucky Star\'s Lucky → 0.400. Implementing the ungated script write by widening the melee predicate instead would open every compiled block in the same run and give 1+3 = 4 atk → 1.600. Holy Bonus still reaches Defense (0+1+3 = 4) and Resistance, which carry no such gate. The received Holy Bonus 3 enters `BuildAuraTable` as an off-card provider\'s (CLAUDE.md, *Rulings*). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), and tools/caster_records_compare.js agrees on the records.',
     version: V_WARLORD,
     a: { atk:0, hp:10, abilities: { luckyStar: true, holyBonus: 3, enchantment_holyBonus: 3 } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   luckyStarEnchantedUnitWarlord: {
     desc: 'Lucky Star (Warlord) on its enchanted unit: the aura plus the Lucky grant, which is the separate Lucky control. (1+1) atk at base 30% + Lucky 10% To-Hit vs def 0 → E[dmg] = 0.8',

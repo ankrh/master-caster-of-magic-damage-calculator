@@ -2289,6 +2289,9 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     but `EnterCombat.CAS`'s Lava Smelter block (`EnterCombat.CAS~"IF (ISBUILT(C,BLavaSmelter)=1)"`),
 //     on a building no control states; and the Ranged attack and its distance, the click's own
 //     settings (native/caster/click.c);
+//   - receivedBonus, `field` as CoM2's: the off-card units' strongest contribution, which
+//     `BuildAuraTable` enters under the Holy Bonus and Prayermaster kinds (CLAUDE.md, *Rulings*;
+//     native/caster/recalculate.c); no Warlord script reads the aura table or these kinds;
 //   - ally, the off-card units of the card's original side in the combat that the scripts' loops
 //     over the combat tile's units and over every unit visit (CLAUDE.md, *Rulings*: a Warlord
 //     script's loop over the units on the combat tile; ally_units, native/caster/scripts_warlord.c):
@@ -2342,6 +2345,8 @@ const WARLORD_PORTED = Object.freeze({
   flyingFortress: { kind: 'global' },
   rangedCheck: { kind: 'global' },
   rangedDist: { kind: 'global' },
+  enchantment_holyBonus: { kind: 'receivedBonus', field: 'holy_bonus' },
+  enchantment_resistanceToAll: { kind: 'receivedBonus', field: 'resistance_to_all' },
   allyWindWalking: { kind: 'ally', member: 'ally_wind_walking' },
   luckyStarAlly: { kind: 'ally', member: 'ally_lucky_star' },
   allyGoblins: { kind: 'ally', member: 'ally_goblins' },
@@ -2643,10 +2648,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   amplifier: COM2_DESCRIPTIONS.amplifier,
   noHealing: COM2_DESCRIPTIONS.noHealing,
   innateDarkForce: COM2_DESCRIPTIONS.innateDarkForce,
-  // The auras, as CoM2's; Warlord does not port the Received bonus controls.
-  holyBonus: { tooltip: '+X melee and ranged strength, +X defense and +X resistance.\n'
-    + "Only the army's highest value is applied." },
-  resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied." },
+  // The auras, as CoM2's.
+  holyBonus: COM2_DESCRIPTIONS.holyBonus,
+  resistanceToAll: COM2_DESCRIPTIONS.resistanceToAll,
   // Melee Fear reads the attacker's persistent Death Immunity ($005B1D1C); Animate Dead, Animated
   // earlier by Animate Dead, Vampirism, Revenant and Necropolis store `EncUndead`, whose Death
   // Immunity the compiled Undead block stores on the calculated record ($0059FBF4), and Divine
@@ -3583,6 +3587,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Walking ally is CoM2's (`InitIncombatStatus`); the script's one count of it, before
   // `UnitCalc.CAS!NOTSAIL!`, runs only outside combat, where it visits none.
   allyWindWalking: COM2_DESCRIPTIONS.allyWindWalking,
+  // The received auras, as CoM2's (`BuildAuraTable`, native/caster/recalculate.c).
+  enchantment_holyBonus: COM2_DESCRIPTIONS.enchantment_holyBonus,
+  enchantment_resistanceToAll: COM2_DESCRIPTIONS.enchantment_resistanceToAll,
   // The Lucky Star count before `UnitCalcPre.CAS!COMRADENOTSURVIVE!`, read by the block before
   // `UnitCalcPre.CAS!NOLUCKYSTAR!`, which the unit's own Lucky Star also enters.
   luckyStarAlly: { tooltip: 'Another unit of this army in the combat has Lucky Star: +1 melee and\n'

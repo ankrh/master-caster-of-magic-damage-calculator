@@ -971,6 +971,29 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.600, sdDmgToB: 1.200 },
   },
 
+  // --- Received holy bonus and resistance to all (Warlord): the off-card units' strongest contribution enters `BuildAuraTable` (CLAUDE.md, *Rulings*) ---
+  receivedHolyMeleeWarlord: {
+    desc: 'Received holy bonus (Warlord): the stated contribution 3 enters `BuildAuraTable`\'s table under the Holy Bonus kind after its clear (CLAUDE.md, *Rulings*), and the aura adds it to the positive melee (Units.RecalculateUnits.pas:2530): melee 1 becomes 4, at 100% vs def 0, 4.000 (without it, 1.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:20, abilities: { enchantment_holyBonus: 3 } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  receivedHolyProviderMaxWarlord: {
+    desc: 'Received holy bonus (Warlord) beside the unit\'s own Holy bonus: `AddtoAuraTable` keeps the largest value per tile, owner and kind (Units.RecalculateUnits.pas:2753–2767), so the unit\'s own 4 replaces the received 2 rather than adding to it: melee 1 + 4 = 5 at 100% vs def 0, 5.000 (summed, 7.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:20, abilities: { holyBonus: 4, enchantment_holyBonus: 2 } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  receivedResistanceToAllWarlord: {
+    desc: 'Received res. to all (Warlord): the stated contribution 3 enters `BuildAuraTable`\'s table under the Prayermaster kind (CLAUDE.md, *Rulings*), +3 resistance on B. Melee 1 at 100% vs def 0, 1; Poison 3 vs res 5 + 3 = 8 fails at (11 − 8)/10 = 0.3 per point, 0.9: 1.900 (without it, 2.800). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 3 } },
+    b: { def:0, res:5, hp:20, abilities: { enchantment_resistanceToAll: 3 } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.900, sdDmgToB: 0.794 },
+  },
+
   // --- Soul Flay (Warlord Death curse: −1 melee / −1 ranged / −2 armor / −2 resistance per experience level; Recruit counts as level 1) ---
   soulFlayMeleeRecruitWarlord: {
     desc: 'Soul Flay (Warlord) on a Recruit (normal level = level 1): melee 5 − 1 = 4, 100% hit vs def 0 → 4.0 (without Soul Flay it would be 5.0)',
