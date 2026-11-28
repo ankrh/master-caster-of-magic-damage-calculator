@@ -239,8 +239,9 @@ fortress.
 The card's Weapon and Armor state the creation city's weapon grants (user, 2026-11-28; CLAUDE.md,
 the city-build Ruling): the Magic Perimeter, Sorcerer's Stone and Alchemist's Guild controls and the
 Alchemist retort are retired, and `casterCreationCity` (`Calculator/caster_translate.js`) completes
-the city with the first of `WARLORD_CREATION_COMPLETIONS` that grants the stated weapons and
-Orihalcon; a card none grants is an invalid matchup. The retired inputs are read on a click's path
+the city, Built in a city and ores in range among it, with the fewest additions that grant the
+stated weapons and Orihalcon and change nothing else the click reads; a Weapon or Armor none
+grants has no effect. The retired inputs are read on a click's path
 only by `CreateUnit.CAS`'s weapon blocks, so completions with the same grant leave the same unit.
 
 **D4. Breakthrough (F334).** Warlord saved states hold `melee`/`meleeDef`/`none`; the checkbox

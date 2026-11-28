@@ -1297,20 +1297,34 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  weaponBelowLavaSmelterGrantRefusedWarlord: {
-    desc: 'A Dwarf Swordsmen card built in a city with a Lava Smelter states Magic weapons. The Lava Smelter requires the Alchemist\'s Guild (buildings.ini [45] Requirement2=19), so the Sorcerer\'s Stone or Alchemist\'s Guild block runs and its "ORELEVEL=ORELEVEL+1;" makes the weapons at least Mithril (CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"): no completion of the city grants Magic weapons, so the card is refused (CLAUDE.md, *Rulings*: the city-build Ruling), zero damage to both sides. lavaSmelterReplacesAlchemistsGuildWarlord is this pair with Weapon Mithril, 5.006 and 2.102. The refusal is at no engine test, so the instruments hold the card to the rule rather than comparing it with the game.',
+  weaponBelowLavaSmelterGrantNoEffectWarlord: {
+    desc: 'A Dwarf Swordsmen card built in a city with a Lava Smelter states Magic weapons. The Lava Smelter requires the Alchemist\'s Guild (buildings.ini [45] Requirement2=19), so the Sorcerer\'s Stone or Alchemist\'s Guild block runs and its "ORELEVEL=ORELEVEL+1;" makes the weapons at least Mithril (CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"): no completion of the city grants Magic weapons, so the Weapon has no effect (CLAUDE.md, *Rulings*: the city-build Ruling) and the unit keeps the Mithril its city grants. The numbers are lavaSmelterReplacesAlchemistsGuildWarlord\'s, this pair with Weapon Mithril: 5.006 and 2.102; Magic weapons would give 3.767. The records instrument (tools/caster_records_compare.js) agrees, and the attack instrument (tools/caster_attack_compare.js) agrees sampled.',
     version: V_WARLORD,
     aUnitName: 'Dwarf Swordsmen',
     a: { weapon: 'magic', abilities: { creationCity: true, creationLavaSmelter: true } },
     bUnitName: 'Dwarf Swordsmen',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944, regDmgToB: 5.006, sdRegDmgToB: 1.946 },
   },
-  weaponUnderEvilPresenceRefusedWarlord: {
-    desc: 'Evil Presence on the creation city skips the Magic Perimeter block and the Sorcerer\'s Stone or Alchemist\'s Guild block (CreateUnit.CAS~"%AND (CITYENCHANT(C,CEMagicPerimeter)>-1)" and CreateUnit.CAS~"ORELEVEL=0;" blocks), and the Alchemist retort is held by no wizard (CLAUDE.md, *Purpose and scope*), so no completion of the city grants the Magic weapons the card states: the card is refused (CLAUDE.md, *Rulings*: the city-build Ruling), zero damage to both sides. Without Evil Presence the Magic Perimeter completes it: melee 1 at 40% = 0.400. The refusal is at no engine test, so the instruments hold the card to the rule rather than comparing it with the game.',
+  weaponUnderEvilPresenceNoEffectWarlord: {
+    desc: 'Evil Presence on the creation city skips the Magic Perimeter block and the Sorcerer\'s Stone or Alchemist\'s Guild block (CreateUnit.CAS~"%AND (CITYENCHANT(C,CEMagicPerimeter)>-1)" and CreateUnit.CAS~"ORELEVEL=0;" blocks), and the Alchemist retort is held by no wizard (CLAUDE.md, *Purpose and scope*), so no completion of the city grants the Magic weapons the card states: the Weapon has no effect (CLAUDE.md, *Rulings*: the city-build Ruling) and the unit keeps Normal weapons, melee 1 at 30% = 0.300. Without Evil Presence the Magic Perimeter completes it: melee 1 at 40% = 0.400. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, weapon:'magic', hp:10, abilities: { creationCity: true, creationEvilPresence: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  weaponCompletionTicksBuiltWarlord: {
+    desc: 'Weapon Magic on a custom card that leaves Built in a city unmarked (CLAUDE.md, *Rulings*: the city-build Ruling). The grant needs a city that built the unit, so the translation ticks Built in a city: the custom card\'s Barbarian unit is no generic unit and no Mechanical one, its owner holds no research a built unit reads, and no other creation control is marked, so `CreateUnit.CAS` changes nothing else; the city is completed with Magic Perimeter, which stores base `EncMagic` (CreateUnit.CAS~"%AND (CITYENCHANT(C,CEMagicPerimeter)>-1)"). Melee 1 at 30% + 10% = 0.400; Normal weapons give 0.300. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:1, weapon:'magic', hp:10 },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+  },
+  weaponCompletionRaisesOreWarlord: {
+    desc: 'Weapon Adamantium on a custom Barbarian card built in a city with no ore marked (CLAUDE.md, *Rulings*: the city-build Ruling). A Barbarian city cannot have the Alchemist\'s Guild, so Sorcerer\'s Stone alone gives ore level 0 and the translation puts one Adamantium tile in the city\'s range beside it: ore level 2 (CreateUnit.CAS~"IF (OREINRANGE(C,OreAdamantium)>0) %OR ( (LOGISTIC>0) %AND (OWNADAMANTIUM>0) ) THEN { ORELEVEL=2; }"), which stores base `EncMagic` and `EncAdamant`. No Lava Smelter or Natural Selection reads the ore. Melee 1 + 2 at 100% against defense 0 = 3.000, as apotheosisKeepsWeaponMaterialWarlord without Destiny; Normal weapons give 1.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, weapon:'adamantium', abilities: { creationCity: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosThrownHasNoStrengthGateMoM: {
     summary: 'Adamantium weapons add +2 to melee and to a Thrown attack, even a Thrown of strength 0.',

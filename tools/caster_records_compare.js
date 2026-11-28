@@ -53,7 +53,9 @@
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
 //     unit is `NewUnit`'s. A combat city beside it is city 2;
-//   - in Warlord a card marked Built in a city, of a unit no summon, Lycanthropy or Fantastic
+//   - in Warlord a card marked Built in a city, or stating a Weapon or Armor other than Normal
+//     that a city's completion grants with no other change (`implicitBlocked`), of a unit no
+//     summon, Lycanthropy or Fantastic
 //     row makes (a custom card's row: its section's `Race`, no required building), was built by
 //     `Newunitfromcity` in a city of the card's player at (20, 10) on plane 1 of 60 by 40 tiles
 //     (`creationCityOf`): of the unit's race, or a generic unit's of its Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
@@ -65,8 +67,9 @@
 //     range, its own included, as its control states, each worked by no other city; and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
 //     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
-//     none; completed with the Magic Perimeter, Sorcerer's Stone or Alchemist's Guild that give
-//     the card's Weapon and Armor (`WEAPON_COMPLETIONS`, the first that does).
+//     none; completed with the Magic Perimeter, Sorcerer's Stone, Alchemist's Guild and ore tiles
+//     that give the card's Weapon and Armor and leave the other ore blocks' reads as they were
+//     (`creationCityOf`).
 //     `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
 //     as marked, and the two then disagree;
 //   - a Werewolves card's unit is `NewUnit` of High Men Spearmen, converted by its owner's
@@ -444,6 +447,15 @@ const ORE_ADAMANTIUM = 3;
 const WEAPON_COMPLETIONS = [{}, { perimeter: true }, { stone: true }, { guild: true },
   { perimeter: true, stone: true }, { perimeter: true, guild: true }, { stone: true, guild: true },
   { perimeter: true, stone: true, guild: true }];
+// The ores a completion may add, one tile each, and the other ores `CreateUnit.CAS`'s Lava
+// Smelter, Survival Instinct and Natural Selection blocks read (MASTER.CAS `Ore…`).
+const COMPLETION_ORES = [ORE_MITHRIL, ORE_ADAMANTIUM, ORE_ORIHALCON];
+const ORE = { wildGame: 1, nightshade: 2, iron: 6, coal: 7, silver: 8, gold: 9, gems: 10, crysx: 11,
+  quork: 12 };
+// Settlers, the generic unit `CreateUnit.CAS` leaves unconverted, and the Midget Submarine, which
+// it gives Invisibility.
+const SETTLERS_TYPE = 44;
+const SUBMARINE_TYPE = 361;
 
 // Members not compared: the name string, and the record head.
 const IGNORED = new Set(['head', 'name']);
@@ -554,12 +566,15 @@ function unitOf(card, side) {
       plane_size: BUILD_PLANE_SIZE, ores };
     unit.built = true;
   }
-  if (VERSION === WARLORD && card.abilities.creationCity && !fantastic && !werewolf
-      && !summon.spell) {
-    city = creationCityOf(card, side, fields
-      || { race: section.keys.Race, custom: { 19: section.keys.Custom19 || 0 } });
+  if (VERSION === WARLORD && (card.abilities.creationCity || card.weapon !== 'normal'
+      || card.armor !== 'normal') && !fantastic && !werewolf && !summon.spell) {
+    city = creationCityOf(card, side, fields || { race: section.keys.Race,
+      custom: { 19: section.keys.Custom19 || 0 }, ranged: section.keys.Ranged,
+      rangedtype: section.keys.RangedType, thrown: section.keys.Thrown,
+      firebreath: section.keys.Firebreath }, unit.type);
     if (city.skip) return city;
-    unit.built = true;
+    if (city.unbuilt) city = null;
+    else unit.built = true;
   }
   if (!werewolf && !summon.spell) unit.experience = experience;
   if (VERSION === WARLORD && roster && !werewolf && !summon.spell) {
@@ -571,10 +586,14 @@ function unitOf(card, side) {
 
 // The Warlord city that built the unit of card `card` on `side`, of template fields `fields` (see
 // the header), as the preparation oracle's "build_city", or { skip }.
-function creationCityOf(card, side, fields) {
+function creationCityOf(card, side, fields, type) {
   const rows = R.CONTROL_TABLES[VERSION].filter(row => row.kind === 'creationCity');
   const a = card.abilities;
   const race = (fields.race || 0) === RC_GENERIC ? Number(a.creationCityRace) : fields.race || 0;
+  // Built in a city unmarked: the city the completion would tick it for, or none where a city
+  // that built the unit would change something else the click reads (`implicitBlocked`).
+  const implicit = !a.creationCity;
+  if (implicit && implicitBlocked(card, rows, fields, type)) return { unbuilt: true };
   const table = R.INI['buildings.ini'];
   const buildings = {};
   const build = b => {
@@ -610,11 +629,14 @@ function creationCityOf(card, side, fields) {
     draws.push(PILLAR_FACES[a.creationPillarOfFaith]);
   }
   if (a.creationChaosRift && a.creationChaosRift !== 'none') draws.push(RIFT_FACES[a.creationChaosRift]);
-  // The card's Weapon and Armor (the city-build Ruling): the first of `WEAPON_COMPLETIONS` under
-  // which this instrument's reading of `CreateUnit.CAS`'s weapon blocks (`grantOf`) gives them,
-  // its Magic Perimeter and Sorcerer's Stone the card's player's, its Alchemist's Guild with its
-  // prerequisites, and none with a guild the race forbids; a card none gives is mapped
-  // uncompleted, and the two then disagree.
+  // The card's Weapon and Armor (the city-build Ruling): the fewest of `WEAPON_COMPLETIONS`, with
+  // one tile of each of `COMPLETION_ORES` the range lacks, under which this instrument's reading of
+  // `CreateUnit.CAS`'s weapon blocks (`grantOf`) gives them and its reading of the other ore
+  // blocks (`oreReads`) what the uncompleted city's ores give, or no city's where Built in a city
+  // is unmarked; failing that, the Weapon alone with Normal armor; its Magic Perimeter and
+  // Sorcerer's Stone the card's player's, its Alchemist's Guild with its prerequisites, and none
+  // with a guild the race forbids. A card none gives is mapped uncompleted, or with no city where
+  // Built in a city is unmarked.
   const forbidden = new Set(Object.entries(R.INI['races.ini'][race] || {})
     .filter(([key]) => /^disallowedbuilding\d+$/.test(key)).map(([, v]) => Number(v)));
   const guildBuildings = {};
@@ -628,9 +650,8 @@ function creationCityOf(card, side, fields) {
   };
   closure(B_ALCHEMISTS_GUILD);
   const guildAllowed = !Object.keys(guildBuildings).some(b => forbidden.has(Number(b)));
-  const has = ore => ores.some(o => o.ore === ore);
-  const grantOf = ({ perimeter, stone, guild }) => {
-    const evil = enchantments[CE_EVIL_PRESENCE] !== undefined;
+  const evil = enchantments[CE_EVIL_PRESENCE] !== undefined;
+  const grantOf = ({ perimeter, stone, guild }, has) => {
     let weapon = a.artificer === true && (fields.custom || {})[19] === 1 ? 'magic' : 'normal';
     let armor = 'normal';
     if (!evil && perimeter) weapon = 'magic';
@@ -643,19 +664,76 @@ function creationCityOf(card, side, fields) {
     }
     return { weapon, armor };
   };
-  const completion = WEAPON_COMPLETIONS.find(c => {
-    if (c.guild && (buildings[B_ALCHEMISTS_GUILD] || !guildAllowed)) return false;
-    const g = grantOf({ ...c, guild: c.guild || !!buildings[B_ALCHEMISTS_GUILD] });
-    return g.weapon === card.weapon && g.armor === card.armor;
-  });
+  // What the Lava Smelter, Survival Instinct and Natural Selection blocks give from the ores
+  // `tiles` (`OREINRANGE` is 2 a tile, so `k*OREINRANGE/2` is k a tile), none under Evil
+  // Presence, and none where each gives nothing.
+  const oreReads = tiles => {
+    if (evil) return '';
+    const n = ore => tiles.filter(o => o.ore === ore).length;
+    const got = [];
+    if (buildings[B_LAVA_SMELTER]) {
+      const [m, ad, o, x] = [ORE_MITHRIL, ORE_ADAMANTIUM, ORE_ORIHALCON, ORE.crysx].map(k => n(k) > 0);
+      got.push(...[m && ad, m && x, m && o, ad && o, ad && x].map(Number));
+    }
+    if (a.survivalInstinct === true) got.push(7 * n(ORE.gems) + 5 * n(ORE.gold) + 3 * n(ORE.silver));
+    if (a.naturalSelection === true) {
+      got.push(Math.floor((n(ORE_MITHRIL) + 2 * n(ORE_ADAMANTIUM) + 3 * n(ORE_ORIHALCON)
+        + 5 * n(ORE.quork) + 10 * n(ORE.crysx)) / 10), n(ORE.nightshade), n(ORE.wildGame),
+      n(ORE.coal), n(ORE.iron));
+    }
+    return got.some(v => v > 0) ? got.join(',') : '';
+  };
+  const reference = implicit ? '' : oreReads(ores);
+  const options = [];
+  for (const oreSet of [[], ...COMPLETION_ORES.map(o => [o]), [ORE_MITHRIL, ORE_ADAMANTIUM],
+    [ORE_MITHRIL, ORE_ORIHALCON], [ORE_ADAMANTIUM, ORE_ORIHALCON], COMPLETION_ORES]) {
+    if (oreSet.some(o => ores.some(t => t.ore === o))) continue;
+    if (ores.length + oreSet.length > range.length) continue;
+    const tiles = [...ores, ...oreSet.map((ore, k) => ({ ...range[ores.length + k], ore }))];
+    for (const c of WEAPON_COMPLETIONS) {
+      if (c.guild && (buildings[B_ALCHEMISTS_GUILD] || !guildAllowed)) continue;
+      options.push({ c, tiles, size: oreSet.length + Object.keys(c).length,
+        grant: grantOf({ ...c, guild: c.guild || !!buildings[B_ALCHEMISTS_GUILD] },
+          ore => tiles.some(t => t.ore === ore)),
+        reads: oreReads(tiles) });
+    }
+  }
+  options.sort((p, q) => p.size - q.size);
+  const pick = (weapon, armor) => options.find(o => o.grant.weapon === weapon
+    && o.grant.armor === armor && o.reads === reference);
+  const completion = pick(card.weapon, card.armor)
+    || (card.weapon !== 'normal' && card.armor !== 'normal' ? pick(card.weapon, 'normal') : null);
+  if (!completion && implicit) return { unbuilt: true };
   if (completion) {
-    if (completion.perimeter) enchantments[CE_MAGIC_PERIMETER] = PLAYER[side];
-    if (completion.stone) enchantments[CE_SORCERERS_STONE] = PLAYER[side];
-    if (completion.guild) Object.keys(guildBuildings).forEach(b => { buildings[b] = 1; });
+    ores.splice(0, ores.length, ...completion.tiles);
+    if (completion.c.perimeter) enchantments[CE_MAGIC_PERIMETER] = PLAYER[side];
+    if (completion.c.stone) enchantments[CE_SORCERERS_STONE] = PLAYER[side];
+    if (completion.c.guild) Object.keys(guildBuildings).forEach(b => { buildings[b] = 1; });
   }
   return { owner: PLAYER[side], race, ...BUILD_CITY_TILE, buildings, enchantments,
     plane_size: BUILD_PLANE_SIZE, ores, draws,
     fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } } };
+}
+
+// Whether a city that built the unit of card `card` (template fields `fields`, type `type`)
+// would change anything else the click reads, by this instrument's reading of `CreateUnit.CAS`:
+// a marked creation row other than an ore, a generic unit's conversion, the Midget Submarine's
+// Invisibility, the Mechanical unit's Artificer, Heat Power Engine and Armorclad blocks,
+// Enlightenment's or Military Drilling's Discipline, or Rocketry on a missile, boulder, thrown or
+// Fire Breath attack.
+function implicitBlocked(card, rows, fields, type) {
+  const a = card.abilities;
+  if (rows.some(row => row.role !== 'ore' && row.role !== 'race' && row.role !== 'built'
+    && a[row.key] !== undefined && a[row.key] !== false && a[row.key] !== 0
+    && a[row.key] !== 'none')) return true;
+  if ((fields.race || 0) === RC_GENERIC && type !== SETTLERS_TYPE) return true;
+  if (type === SUBMARINE_TYPE) return true;
+  if ((fields.custom || {})[19] === 1
+    && (a.artificer === true || a.heatPowerEngine === true || a.armorcladReform === true)) return true;
+  if (a.enlightenment === true || a.militaryDrilling === true) return true;
+  const ranged = Number(fields.ranged || 0) > 0 && Number(fields.rangedtype) < 30;
+  return a.rocketry === true && (ranged || Number(fields.thrown || 0) > 0
+    || Number(fields.firebreath || 0) > 0);
 }
 
 // Warlord's stores `UnitCalcPre.CAS` makes only in the unit owner's turn, which the project

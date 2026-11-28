@@ -29,20 +29,19 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F978** | Warlord: a weapon grant no completion produces has no effect, instead of refusing the card. Category: faithfulness. |
-| 8 | **F976** | MoM 1.31 and CoM 1: whether the human-attacker combat-start passes change a number. Category: other. |
-| 9 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
-| 10 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
-| 11 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
-| 12 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
-| 13 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
-| 14 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
-| 15 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
-| 16 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 17 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 18 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 19 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 20 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 7 | **F976** | MoM 1.31 and CoM 1: whether the human-attacker combat-start passes change a number. Category: other. |
+| 8 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
+| 9 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
+| 10 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
+| 11 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
+| 12 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
+| 13 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 14 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
+| 15 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 16 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 17 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 18 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 19 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
 
 ### Later: heroes
 
@@ -158,16 +157,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### F978 — a Warlord weapon grant with no completion has no effect
-
-Approved 2026-11-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md's
-city-build Ruling now states a Warlord Weapon or Armor grant as an attempted request: the
-translation may fill Built in a city and the ores in range where that changes nothing else the
-click reads, and a grant no completion produces has no effect, marked so on the card and in the
-matrix (as CoM2's Weapon on a Fantastic unit), where F967 (`3298c95f`) refuses the card.
-`weaponBelowLavaSmelterGrantRefusedWarlord` and `weaponUnderEvilPresenceRefusedWarlord` become
-no-effect fixtures.
 
 ### F979–F981 — the computer's attack path
 

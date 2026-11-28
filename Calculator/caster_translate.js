@@ -635,11 +635,9 @@ function casterTranslateCard(state, version, side) {
     refusals.push({ key: 'obsolescenceRearmament', reason: 'the summon creates the unit during '
       + 'the combat, after every end of turn before it' });
   }
-  const invalid = [];
   const city = table.creationCity
     ? casterCreationCity(state, version, roster ? identity.templateId : null, werewolf,
-      summon.spell, section, side, refusal => refusals.push(refusal),
-      entry => invalid.push(entry))
+      summon.spell, section, side, refusal => refusals.push(refusal))
     : casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
       summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
@@ -771,7 +769,7 @@ function casterTranslateCard(state, version, side) {
     square_kind: squareKind,
     summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null), dice,
     poxbearers: [0, 0], hurricane_holders: 0, uphill_battle: 0,
-  }, requests, refusals, invalid };
+  }, requests, refusals };
 }
 
 // CasterPreparation's `request_count` and `requests` of the ordered requests `requests`
@@ -1082,25 +1080,65 @@ function warlordCreationGrant(c) {
   return { weapon: level > 1 ? 'adamantium' : level === 1 ? 'mithril' : magic ? 'magic' : 'normal',
     armor: orihalcon ? 'orihalcon' : 'normal' };
 }
+// What else the ores in the creation city's range give the unit through `CreateUnit.CAS`, beside
+// the weapon grants (warlordCreationGrant), as a string two cities compare by: none under Evil
+// Presence, which skips these blocks (`CreateUnit.CAS~"IF CITYENCHANT(C,CEEvilPresence)>-1 THEN"`);
+// the Lava Smelter block's accesses (`CreateUnit.CAS!NOACADEMY!` up to
+// `CreateUnit.CAS!NOLAVASMELTER!`), a Dwarf building, whose block the unique buildings before it,
+// each of another race, never skip; Survival Instinct's `OREGUILED`; and Natural Selection's `OREPOWER` and its Nightshade, Wild Game, Coal and Iron
+// terms (up to `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`). `OREINRANGE` counts 2 for each of the
+// city's tiles (`GetOreAtCity`), so each `k*(OREINRANGE)/2` is k for each tile, in the script's
+// exact arithmetic. A city's `squares` counts its tiles of each ore; `holds` names the wizard
+// globals and buildings these blocks test. A block that gives nothing contributes nothing, so a
+// city whose ores give nothing reads as no city.
+function warlordOreEffects(constants, squares, holds) {
+  if (holds.evilPresence) return '{}';
+  const n = ore => squares[ore] || 0;
+  const out = {};
+  if (holds.lavaSmelter) {
+    const [m, a, o, x] = [constants.CAS_OREMITHRIL, constants.CAS_OREADAMANTIUM,
+      constants.CAS_OREORIHALCON, constants.CAS_ORECRYSX].map(ore => n(ore) > 0);
+    const access = [m && a, m && x, m && o, a && o, a && x];
+    if (access.some(Boolean)) out.lavaSmelter = access;
+  }
+  if (holds.survivalInstinct) {
+    const guiled = 7 * n(constants.CAS_OREGEMS) + 5 * n(constants.CAS_OREGOLD)
+      + 3 * n(constants.CAS_ORESILVER);
+    if (guiled > 0) out.survivalInstinct = guiled;
+  }
+  if (holds.naturalSelection) {
+    const power = Math.floor((n(constants.CAS_OREMITHRIL) + 2 * n(constants.CAS_OREADAMANTIUM)
+      + 3 * n(constants.CAS_OREORIHALCON) + 5 * n(constants.CAS_OREQUORK)
+      + 10 * n(constants.CAS_ORECRYSX)) / 10);
+    const terms = [power, n(constants.CAS_ORENIGHTSHADE), n(constants.CAS_OREWILDGAME),
+      n(constants.CAS_ORECOAL), n(constants.CAS_OREIRON)];
+    if (terms.some(t => t > 0)) out.naturalSelection = terms;
+  }
+  return JSON.stringify(out);
+}
 // The creation city's inputs the card's Weapon and Armor state rather than a control (CLAUDE.md,
 // *Purpose and scope*), which casterCreationCity completes the city with: on a click's path only
 // `CreateUnit.CAS`'s weapon grants read them (warlordCreationGrant), so two completions that
-// grant the same weapons and Orihalcon leave the same unit. Each completion is a subset of them,
-// tried smallest first and, among subsets of one size, in this order.
+// grant the same weapons and Orihalcon leave the same unit. Each completion is a subset of them.
 const WARLORD_CREATION_COMPLETIONS = Object.freeze([[], ['magicPerimeter'], ['sorcerersStone'],
   ['alchemistsGuild'], ['magicPerimeter', 'sorcerersStone'], ['magicPerimeter', 'alchemistsGuild'],
   ['sorcerersStone', 'alchemistsGuild'], ['magicPerimeter', 'sorcerersStone', 'alchemistsGuild']]
   .map(Object.freeze));
+// The ores casterCreationCity may put in the creation city's range, by MASTER.CAS name: those the
+// weapon grants read. Each it adds lies on one tile, the least that `OREINRANGE(C, ore)>0` reads.
+const WARLORD_COMPLETION_ORES = Object.freeze(['CAS_OREMITHRIL', 'CAS_OREADAMANTIUM',
+  'CAS_OREORIHALCON']);
+// The Midget Submarine, whose Invisibility `CreateUnit.CAS` grants
+// (`CreateUnit.CAS~"IF (GetStat(U,STypeID,1)=361)"`), and Settlers, the generic unit it does not
+// convert (`CreateUnit.CAS~"%OR (GETSTAT(U,STypeID,1)=44)"`).
+const WARLORD_SUBMARINE_TYPE = 361;
+const WARLORD_UNCONVERTED_GENERIC_TYPE = 44;
 // A grant (warlordCreationGrant) in words.
 function warlordGrantText({ weapon, armor }) {
   const weapons = `${cardField('weapon').options.find(([value]) => value === weapon)[1]} weapons`;
   return armor === 'orihalcon' ? `${weapons} and Orihalcon` : weapons;
 }
-// The test and detail of an invalid matchup the city-build Ruling states (casterCreationCity).
-const WARLORD_GRANT_INVALID = Object.freeze({ test: 'CreateUnit.CAS', site: null,
-  detail: "The city-build Ruling (CLAUDE.md, *Rulings*): in Warlord the card's Weapon and Armor "
-    + 'state the grants of the city that built its unit, and a card that no completion of that city '
-    + 'grants them is refused.' });
+const WARLORD_NO_GRANT = Object.freeze({ weapon: 'normal', armor: 'normal' });
 
 // CasterPreparation's city members of the Warlord card `state` (conventions): the city that built
 // the unit, which its Built in a city control states, and what its creation-city controls state of
@@ -1123,27 +1161,24 @@ const WARLORD_GRANT_INVALID = Object.freeze({ test: 'CreateUnit.CAS', site: null
 // wizard casts on it, held by the other card's side. Each ore lies on as many squares of its range
 // as its control states, each worked by no other city (`GetOreAtCity` counts 2 for each); an ore
 // whose squares the range, 21 squares, no longer holds is refused.
-// The city is then completed with the first of WARLORD_CREATION_COMPLETIONS under which it grants
-// the stated weapons and Orihalcon (warlordCreationGrant), its Magic Perimeter and Sorcerer's Stone
-// held by its owner and its Alchemist's Guild with that building's prerequisites; a completion
-// whose Alchemist's Guild the race forbids is not tried. A card that states a grant where no city
-// built its unit, or that no completion grants, is an invalid matchup (`invalidate`, an entry of
-// casterPreparationInvalid's form), whose reason names the controls; its unit is prepared from the
-// city as its controls state it.
-function casterCreationCity(state, version, template, werewolf, summon, section, side, refuse,
-  invalidate) {
+// The city is then completed with what the card leaves unmarked: Built in a city, its Magic
+// Perimeter and Sorcerer's Stone held by its owner, its Alchemist's Guild with that building's
+// prerequisites (not where the race forbids one), and one tile of each ore of
+// WARLORD_COMPLETION_ORES it lacks, the fewest additions first. A completion is taken where it
+// grants the stated weapons and Orihalcon and changes nothing else the click reads: its ores give
+// what the stated city's give (warlordOreEffects), and where it ticks Built in a city, no other
+// `CreateUnit.CAS` block then changes the unit: no creation control but the ores is marked (each
+// would then apply), the unit is not a converted generic one, the Midget Submarine, or Mechanical
+// under the Artificer retort, Heat Power Engine or Armorclad, and its owner has neither
+// Enlightenment nor Military Drilling, nor Rocketry where the unit has a missile, boulder, thrown
+// or Fire Breath attack. Where no completion grants both, one that grants the stated weapons alone
+// is taken. A Weapon or Armor no completion grants has no effect (`refuse`), and the unit is
+// built from the city as its controls state it.
+function casterCreationCity(state, version, template, werewolf, summon, section, side, refuse) {
   const none = casterCityBuild(state, version, null, false, 0, null, side, () => {});
-  const rows = [...controlTable(version).panel.values()].filter(row => row.kind === 'creationCity');
-  const who = side === 'a' ? 'Attacker' : 'Defender';
+  const panel = controlTable(version).panel;
+  const rows = [...panel.values()].filter(row => row.kind === 'creationCity');
   const stated = { weapon: state.weapon, armor: state.armor };
-  const grantStated = stated.weapon !== 'normal' || stated.armor !== 'normal';
-  const statedText = `the ${who}'s Weapon and Armor state ${warlordGrantText(stated)}`;
-  const noCity = reason => {
-    if (grantStated) {
-      invalidate({ reason: `${statedText}, grants of the city that built the unit, and ${reason}`,
-        ...WARLORD_GRANT_INVALID });
-    }
-  };
   const value = row => {
     const def = casterAbilityUiDef(row.key);
     const v = state.abilities[row.key];
@@ -1173,34 +1208,41 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
     return row.role === 'race' ? false : v !== false && v !== 0 && v !== 'none';
   };
   const built = rows.find(row => row.role === 'built');
+  const builtMarked = value(built);
+  const notBuilt = 'no city built the unit: Built in a city is not marked';
   const refuseMarked = reason => rows.filter(marked)
     .forEach(row => refuse({ key: row.key, reason }));
-  if (!value(built)) {
-    refuseMarked('no city built the unit: Built in a city is not marked');
-    noCity('Built in a city is not marked');
+  // The Weapon and Armor, where the unit's grant is `landed` (warlordCreationGrant).
+  const refuseGrant = (landed, reason) => {
+    if (stated.weapon !== landed.weapon) refuse({ key: 'weapon', reason });
+    if (stated.armor !== landed.armor) refuse({ key: 'armor', reason });
+  };
+  if (!builtMarked && stated.weapon === 'normal' && stated.armor === 'normal') {
+    refuseMarked(notBuilt);
     return none;
   }
+  // No city built the unit: its marked creation controls and its stated grant have no effect.
+  const noCity = reason => {
+    refuseMarked(builtMarked ? reason : notBuilt);
+    refuseGrant(WARLORD_NO_GRANT, builtMarked ? reason : `${notBuilt}, and ${reason}`);
+    return none;
+  };
   // A custom card's row is its section's: its `Race` and `Fantastic`, and no required building,
   // since the section states no `Building1`..`Building3` (casterCustomSection).
   const fields = template === null
     ? { race: section.keys.Race, Fantastic: !!section.keys.Fantastic }
     : casterVersionData(version).unitTypes[template].fields;
   if (fields.Fantastic || fields.fantastic || werewolf || summon) {
-    const created = werewolf ? 'Werewolves are made from a converted unit, keeping none of its '
+    return noCity(werewolf ? 'Werewolves are made from a converted unit, keeping none of its '
       + "city's grants" : summon ? "the summon creates the unit with none of a city's grants"
-      : "a Fantastic unit is created with none of a city's grants";
-    refuseMarked(created);
-    noCity(created);
-    return none;
+      : "a Fantastic unit is created with none of a city's grants");
   }
   const unitRace = fields.race || 0;
   const generic = unitRace === CASTER_GENERIC_RACE;
   const race = generic ? Number(value(rows.find(row => row.role === 'race'))) : unitRace;
   const raceName = (casterVersionData(version).ini['races.ini'][race] || {}).name;
   if (!generic && !WARLORD_PLAYABLE_RACES.some(([id]) => Number(id) === race)) {
-    refuseMarked(`no city is of the unit's race, ${raceName || race}`);
-    noCity(`no city is of the unit's race, ${raceName || race}`);
-    return none;
+    return noCity(`no city is of the unit's race, ${raceName || race}`);
   }
   const forbidden = casterForbiddenBuildings(version, race);
   const blocked = b => [...casterBuildingClosure(version, b)].find(k => forbidden.has(k));
@@ -1209,11 +1251,44 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
   for (const b of required) {
     const k = blocked(b);
     if (k === undefined) continue;
-    const reason = `no ${raceName} city could have built the unit: it requires `
-      + `${buildingName(b)}, and ${buildingName(k)} is forbidden to that race`;
-    refuseMarked(reason);
-    noCity(reason);
-    return none;
+    return noCity(`no ${raceName} city could have built the unit: it requires `
+      + `${buildingName(b)}, and ${buildingName(k)} is forbidden to that race`);
+  }
+  const constants = CASTER_NATIVE_SCRIPT_CONSTANTS[version];
+  const label = key => panel.get(key).label;
+  const customAttribute = template === null ? section.keys.Custom19 || 0
+    : (fields.custom || {})[19] || 0;
+  const mechanical = customAttribute === 1;
+  const held = key => state.abilities[key] === true;
+  // Built in a city, ticked by the completion: what else a city that built the unit gives it.
+  if (!builtMarked) {
+    const also = [];
+    const markedRows = rows.filter(row => marked(row) && row.role !== 'built'
+      && row.role !== 'ore');
+    if (markedRows.length) {
+      also.push(`${markedRows.map(row => row.label).join(', ')} would then apply`);
+    }
+    const typeId = template === null ? section.row : template;
+    if (generic && typeId !== WARLORD_UNCONVERTED_GENERIC_TYPE) {
+      also.push(`the generic unit would become a unit of the city's race, ${raceName}`);
+    }
+    if (typeId === WARLORD_SUBMARINE_TYPE) also.push('the Midget Submarine would get Invisibility');
+    if (mechanical) {
+      for (const key of ['artificer', 'heatPowerEngine', 'armorcladReform']) {
+        if (held(key)) also.push(`${label(key)} would also change the Mechanical unit`);
+      }
+    }
+    for (const key of ['enlightenment', 'militaryDrilling']) {
+      if (held(key)) also.push(`${label(key)} would give the unit Discipline`);
+    }
+    const stat = (key, sectionKey) => Number(template === null ? section.keys[sectionKey] || 0
+      : fields[key] || 0);
+    const rangedType = template === null ? section.keys.RangedType : fields.rangedtype;
+    if (held('rocketry') && ((stat('ranged', 'Ranged') > 0 && Number(rangedType) < 30)
+      || stat('thrown', 'Thrown') > 0 || stat('firebreath', 'Firebreath') > 0)) {
+      also.push(`${label('rocketry')} would upgrade the unit's attacks`);
+    }
+    if (also.length) return noCity(`in a city that built it ${also.join('; ')}`);
   }
   const buildings = new Set();
   const build = b => casterBuildingClosure(version, b).forEach(k => buildings.add(k));
@@ -1263,46 +1338,63 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
       throw new Error(`Preparation: the ${version} creation row '${row.key}' states no role.`);
     }
   }
-  // The completion (WARLORD_CREATION_COMPLETIONS) that grants the stated weapons and Orihalcon.
-  const constants = CASTER_NATIVE_SCRIPT_CONSTANTS[version];
+  // The completion: the fewest additions that grant the stated weapons and Orihalcon, or failing
+  // that the stated weapons alone, and change nothing else the click reads.
   const guild = constants.CAS_BALCHEMISTGUILD;
-  const ores = ore => tiles.some(tile => tile.ore === ore);
-  const customAttribute = template === null ? section.keys.Custom19 || 0
-    : (fields.custom || {})[19] || 0;
-  const marks = {
-    evilPresence: enchantments.some(([e]) => e === constants.CAS_CEEVILPRESENCE),
-    lavaSmelter: buildings.has(constants.CAS_BLAVASMELTER),
-    mithril: ores(constants.CAS_OREMITHRIL), adamantium: ores(constants.CAS_OREADAMANTIUM),
-    orihalcon: ores(constants.CAS_OREORIHALCON),
-    artificer: state.abilities.artificer === true && customAttribute === 1,
-    magicPerimeter: false, sorcerersStone: false, alchemistsGuild: buildings.has(guild),
-  };
+  const squares = {};
+  for (const tile of tiles) squares[tile.ore] = (squares[tile.ore] || 0) + 1;
+  const evilPresence = enchantments.some(([e]) => e === constants.CAS_CEEVILPRESENCE);
+  const holds = { evilPresence, lavaSmelter: buildings.has(constants.CAS_BLAVASMELTER),
+    survivalInstinct: held('survivalInstinct'), naturalSelection: held('naturalSelection') };
+  const baseline = builtMarked ? warlordOreEffects(constants, squares, holds) : '{}';
+  const marks = { evilPresence, lavaSmelter: holds.lavaSmelter,
+    artificer: held('artificer') && mechanical, magicPerimeter: false, sorcerersStone: false,
+    alchemistsGuild: buildings.has(guild) };
   const guildForbidden = blocked(guild) !== undefined;
-  const tried = WARLORD_CREATION_COMPLETIONS.filter(added => !added.includes('alchemistsGuild')
-    || (!marks.alchemistsGuild && !guildForbidden))
-    .map(added => ({ added, grant: warlordCreationGrant({ ...marks,
-      ...Object.fromEntries(added.map(input => [input, true])) }) }));
-  const completion = tried.find(({ grant }) => grant.weapon === stated.weapon
-    && grant.armor === stated.armor);
-  if (completion) {
-    if (completion.added.includes('magicPerimeter')) {
-      enchantments.push([constants.CAS_CEMAGICPERIMETER, owner]);
-    }
-    if (completion.added.includes('sorcerersStone')) {
-      enchantments.push([constants.CAS_CESORCERERSTONE, owner]);
-    }
-    if (completion.added.includes('alchemistsGuild')) build(guild);
-  } else {
-    const label = key => controlTable(version).panel.get(key).label;
+  const oreSets = WARLORD_COMPLETION_ORES.map(name => constants[name])
+    .filter(ore => !squares[ore])
+    .reduce((sets, ore) => [...sets, ...sets.map(set => [...set, ore])], [[]]);
+  const candidates = oreSets.flatMap(ores => WARLORD_CREATION_COMPLETIONS
+    .filter(added => !added.includes('alchemistsGuild')
+      || (!marks.alchemistsGuild && !guildForbidden))
+    .map(added => ({ ores, added })))
+    .filter(({ ores }) => tiles.length + ores.length <= CASTER_CITY_RANGE.length)
+    .sort((p, q) => p.ores.length + p.added.length - q.ores.length - q.added.length)
+    .map(({ ores, added }) => {
+      const with_ = { ...squares };
+      for (const ore of ores) with_[ore] = 1;
+      const has = name => (with_[constants[name]] || 0) > 0;
+      return { ores, added, effects: warlordOreEffects(constants, with_, holds),
+        grant: warlordCreationGrant({ ...marks, mithril: has('CAS_OREMITHRIL'),
+          adamantium: has('CAS_OREADAMANTIUM'), orihalcon: has('CAS_OREORIHALCON'),
+          ...Object.fromEntries(added.map(input => [input, true])) }) };
+    });
+  const same = (p, q) => p.weapon === q.weapon && p.armor === q.armor;
+  // Armor Orihalcon with Weapon Normal, which no city grants: the Orihalcon store is in the block
+  // that also stores base `EncMagic`.
+  const orihalconAlone = stated.weapon === 'normal' && stated.armor === 'orihalcon'
+    ? 'a city grants Orihalcon only with magic weapons, and the Weapon is Normal' : null;
+  const targets = [stated, ...(stated.armor !== 'normal' && stated.weapon !== 'normal'
+    ? [{ weapon: stated.weapon, armor: 'normal' }] : [])];
+  let completion = null;
+  for (const target of targets) {
+    completion = candidates.find(c => same(c.grant, target) && c.effects === baseline);
+    if (completion) break;
+  }
+  if (!completion && !builtMarked) {
+    return noCity(orihalconAlone || `no city that built it grants ${warlordGrantText(stated)} `
+      + 'without another change to the unit');
+  }
+  const uncompleted = candidates[0];
+  const landed = completion ? completion.grant : uncompleted.grant;
+  if (!same(landed, stated)) {
     const named = [];
-    if (marks.evilPresence) named.push(label('creationEvilPresence'));
+    if (evilPresence) named.push(label('creationEvilPresence'));
     for (const row of rows) {
       if (row.role === 'building' && value(row) === true && blocked(row.index) === undefined
         && casterBuildingClosure(version, row.index).has(guild)) named.push(row.label);
-      if (row.role === 'ore' && value(row) > 0 && [constants.CAS_OREMITHRIL,
-        constants.CAS_OREADAMANTIUM, constants.CAS_OREORIHALCON].includes(row.index)) {
-        named.push(row.label);
-      }
+      if (row.role === 'ore' && value(row) > 0 && WARLORD_COMPLETION_ORES
+        .some(name => constants[name] === row.index)) named.push(row.label);
     }
     for (const b of required) {
       if (casterBuildingClosure(version, b).has(guild)) {
@@ -1310,12 +1402,32 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
       }
     }
     if (marks.artificer) named.push(`${label('artificer')} on a Mechanical unit`);
-    if (guildForbidden && !marks.evilPresence
-      && (['mithril', 'adamantium'].includes(stated.weapon) || stated.armor === 'orihalcon')) named.push(`a ${raceName} city, which cannot have an Alchemist's Guild`);
-    const grants = [...new Set(tried.map(({ grant }) => warlordGrantText(grant)))];
-    invalidate({ reason: `${statedText}, which no city that built the unit grants`
-      + (named.length ? ` with ${named.join(', ')}` : '') + `: it grants ${grants.join(' or ')}`,
-    ...WARLORD_GRANT_INVALID });
+    if (guildForbidden && !evilPresence && (['mithril', 'adamantium'].includes(stated.weapon)
+      || stated.armor === 'orihalcon')) {
+      named.push(`a ${raceName} city, which cannot have an Alchemist's Guild`);
+    }
+    const others = candidates.some(c => same(c.grant, stated) && c.effects !== baseline);
+    const why = orihalconAlone || `no city that built the unit grants ${warlordGrantText(stated)}`
+      + (named.length ? ` with ${named.join(', ')}` : '')
+      + (others ? ', but with ores in range that would also change what '
+        + `${[holds.lavaSmelter && label('creationLavaSmelter'),
+          holds.naturalSelection && label('naturalSelection')].filter(Boolean).join(' and ')} `
+        + 'gives the unit' : '');
+    refuseGrant(landed, `${why}; the unit has ${warlordGrantText(landed)}`);
+  }
+  if (completion) {
+    for (const ore of completion.ores) {
+      const square = CASTER_CITY_RANGE[tiles.length];
+      tiles.push({ plane: CASTER_CITY_SQUARE.plane, x: square.x, y: square.y, ore,
+        corrupted: false, city_count: 0 });
+    }
+    if (completion.added.includes('magicPerimeter')) {
+      enchantments.push([constants.CAS_CEMAGICPERIMETER, owner]);
+    }
+    if (completion.added.includes('sorcerersStone')) {
+      enchantments.push([constants.CAS_CESORCERERSTONE, owner]);
+    }
+    if (completion.added.includes('alchemistsGuild')) build(guild);
   }
   const list = [...buildings].sort((p, q) => p - q);
   return { ...none, ...out, city: true, city_race: race, city_owner: owner,
@@ -1921,9 +2033,8 @@ function casterStatedWizards(version, globals) {
 
 // The preparation input of the card `state` on `side` under `context`
 // (casterCreatePreparationContext): `source`, CasterPreparation's members by name, the card's
-// own wizard entries joined with the globals', and `invalid`, the invalid matchup the card itself
-// states (casterTranslateCard); or the reasons it is unsupported, the context's and then the
-// card's.
+// own wizard entries joined with the globals'; or the reasons it is unsupported, the context's
+// and then the card's.
 function casterPreparationInput(state, side, context) {
   if (!context.supported) return { supported: false, unsupported: context.unsupported };
   const card = casterTranslateCard(state, context.globals.version, side);
@@ -1934,7 +2045,7 @@ function casterPreparationInput(state, side, context) {
   const other = context.otherCard[side];
   const retorts = card.source.retorts.map((held, k) => (held || other.retorts[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
-    invalid: card.invalid, source: { ...card.source, globals, retorts, other_home_race: other.home_race,
+    source: { ...card.source, globals, retorts, other_home_race: other.home_race,
       ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,

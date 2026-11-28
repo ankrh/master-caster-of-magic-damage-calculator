@@ -1133,24 +1133,24 @@ const COM2_CONDITION_TOOLTIPS = Object.freeze({
 // *Rulings*: the city-build Ruling; casterCreationCity, caster_translate.js): `CreateUnit.CAS`'s
 // Magic, Mithril and Adamantium weapons and Orihalcon, which the compiled `ApplyMagicWeapons` and
 // Orihalcon block read as in CoM2, with `MODDING.INI`'s `MagicWeaponBonusHit` 10, as CoM2's. The
-// completion is refused on a unit no city built, under Evil Presence, which skips the Magic
-// Perimeter and Sorcerer's Stone or Alchemist's Guild blocks, and where the marked buildings
-// (Lava Smelter and Tree of Magic need the Alchemist's Guild), ores in range or the Artificer
-// retort force another grant. Its other conditions are not described.
+// translation completes the city, Built in a city and ores in range among it; the grant has no
+// effect on a unit no city builds, under Evil Presence, which skips the Magic Perimeter and
+// Sorcerer's Stone or Alchemist's Guild blocks, where the marked buildings (Lava Smelter and Tree
+// of Magic need the Alchemist's Guild), ores in range or the Artificer retort force another grant,
+// and where every completion also changes the unit otherwise. Its other conditions are not
+// described.
 const WARLORD_CONDITION_TOOLTIPS = Object.freeze({
   Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
     + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
-    + 'Needs Built in a city (see Built in a city tooltip): the city has what\n'
-    + 'gives these weapons. Not under Evil Presence, or where the buildings,\n'
-    + 'ores in range or the Artificer retort the card marks give other weapons\n'
-    + '(see their tooltips).',
+    + 'The unit was built in a city that gives these weapons (see Built in a\n'
+    + 'city tooltip). No effect on units no city builds, under Evil Presence,\n'
+    + 'where the buildings, ores in range or the Artificer retort the card\n'
+    + 'marks give other weapons, or where every such city would also change\n'
+    + 'the unit otherwise (see their tooltips).',
   Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
-    + 'Needs Built in a city (see Built in a city tooltip), and Magic, Mithril\n'
-    + 'or Adamantium weapons: the city has what gives them with Orihalcon.\n'
-    + 'Not under Evil Presence, or where the buildings, ores in range or the\n'
-    + 'Artificer retort the card marks give other weapons (see their\n'
-    + 'tooltips).',
+    + 'Needs Magic, Mithril or Adamantium weapons: the unit was built in a\n'
+    + 'city that gives them with Orihalcon (see Weapon tooltip).',
 });
 // A version's condition descriptions, or none where its port does not run them.
 function conditionTooltipTable(version) {
