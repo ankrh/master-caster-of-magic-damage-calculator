@@ -27,16 +27,20 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 4 | **F983** | `tools/caster_attack_compare.js` `ruleOf`: the Sailing-with-a-city test reads the base record. Category: other. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
+| 11 | **F985** | Warlord group-15 valid-targets line and Apotheosis. Category: documentation. |
+| 12 | **F984** | `tools/caster_attack_compare.js` `resolveCard`'s redundant Warlord branch. Category: other. |
 | 13 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 14 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 15 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
 | 16 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 17 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 18 | **F986** | CoM 1 `bloodLustNoDoubleVsFantasticCoM`'s prose cites the deleted JavaScript port. Low priority. Category: documentation. |
 
 ### Later: heroes
 
@@ -78,6 +82,37 @@ Category: **faithfulness**. Each computed Warlord fixture is to agree with
   each, so about 2 h for the corpus).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
+
+### F983 — the oracle tool's Sailing test
+
+Approved 2026-11-28 by the user in conversation. Category: **other**. `ruleOf`
+(`tools/caster_attack_compare.js`) refuses on `prepared.*.state.Units[k].Sailing`, the calculated
+record, so `sacredAncientInCityWarlord`, whose Sailing a script grants during the combat, is held
+to the Sailing-with-a-city deviation, which exempts that grant. The port reads the base record
+(`click_make_plan`, `native/caster/click.c`). Read the base record, then run the fixture through
+the oracle. Before F922's sweep.
+
+### F984 — the oracle tool's redundant Warlord branch
+
+Approved 2026-11-28 by the user in conversation. Category: **other**. Since the page publishes
+Warlord, `ENGINE_ROUTINES.caster` is the page's routines, so `resolveCard`'s headless Warlord
+branch in `tools/caster_attack_compare.js` duplicates the page path. Delete it if so (CLAUDE.md,
+*Architecture*, compatibility-only code).
+
+### F985 — Warlord group-15 targets and Apotheosis
+
+Approved 2026-11-28 by the user in conversation. Category: **documentation**. As F970 found for
+CoM2's Destiny: `WARLORD_GROUP15_TARGETS_LINE` (`Calculator/control_tables.js`) says the spells
+reach units "made … Fantastic", while its comment says Apotheosis sets the persistent Fantastic
+flag the target test reads (`$0059A3E3`). Re-derive which conversions the group-15 screen and
+Warlord's Holy Arms read exclude, confirm with `tools/caster_attack_compare.js`, and correct the
+line.
+
+### F986 — CoM 1 Blood Lust fixture prose
+
+Approved 2026-11-28 by the user in conversation. Category: **documentation**. Low priority.
+`bloodLustNoDoubleVsFantasticCoM` (`Calculator/presets_warlord_effects.js`) cites the deleted
+JavaScript port (`bloodLustMeleeAttack`, `combat_effects.js`). Cite the DOS port instead.
 
 ### F923 — Warlord sweep
 
