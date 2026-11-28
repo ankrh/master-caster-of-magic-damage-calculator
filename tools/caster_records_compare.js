@@ -55,7 +55,8 @@
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
 //     unit is `NewUnit`'s. A combat city beside it is city 2;
-//   - in Warlord a card marked Built in a city, or stating a Weapon or Armor other than Normal
+//   - in Warlord a card marked Built in a city or another creation row (`creationMarked`), or
+//     stating a Weapon or Armor other than Normal
 //     that a city's completion grants and whose creation in it, run by the game beside one by no
 //     city, leaves the unit's persistent record otherwise alike (`creationTrials`), of a unit no
 //     summon, Lycanthropy or Fantastic
@@ -567,7 +568,7 @@ function unitOf(card, side) {
       plane_size: BUILD_PLANE_SIZE, ores };
     unit.built = true;
   }
-  if (VERSION === WARLORD && (card.abilities.creationCity || card.weapon !== 'normal'
+  if (VERSION === WARLORD && (creationMarked(card) || card.weapon !== 'normal'
       || card.armor !== 'normal') && !fantastic && !werewolf && !summon.spell) {
     city = creationCityOf(card, side, fields || { race: section.keys.Race,
       custom: { 19: section.keys.Custom19 || 0 }, ranged: section.keys.Ranged,
@@ -585,15 +586,22 @@ function unitOf(card, side) {
   return { unit, section, sails, city, werewolf, experience, summon };
 }
 
+// Whether the Warlord card `card` marks a creation row, Built in a city or another (the
+// city-build Ruling): every row but the Creation city race's, whose select has no unmarked option.
+function creationMarked(card) {
+  return R.CONTROL_TABLES[VERSION].some(row => row.kind === 'creationCity' && row.role !== 'race'
+    && ![undefined, false, 0, 'none'].includes(card.abilities[row.key]));
+}
+
 // The Warlord city that built the unit of card `card` on `side`, of template fields `fields` (see
 // the header), as the preparation oracle's "build_city", or { skip }.
 function creationCityOf(card, side, fields) {
   const rows = R.CONTROL_TABLES[VERSION].filter(row => row.kind === 'creationCity');
   const a = card.abilities;
   const race = (fields.race || 0) === RC_GENERIC ? Number(a.creationCityRace) : fields.race || 0;
-  // Built in a city unmarked: the city the completion would tick it for, `implicit`, which the
-  // game's own creation then keeps only where it changes nothing else (creationTrials).
-  const implicit = !a.creationCity;
+  // No creation row marked: the city the completion would tick Built in a city for, `implicit`,
+  // which the game's own creation then keeps only where it changes nothing else (creationTrials).
+  const implicit = !creationMarked(card);
   const table = R.INI['buildings.ini'];
   const buildings = {};
   const build = b => {
@@ -653,11 +661,11 @@ function creationCityOf(card, side, fields) {
   // The card's Weapon and Armor (the city-build Ruling): the fewest of `WEAPON_COMPLETIONS`, with
   // one tile of each of `COMPLETION_ORES` the range lacks, under which this instrument's reading of
   // `CreateUnit.CAS`'s weapon blocks (`grantOf`) gives them and its reading of the other ore
-  // blocks (`oreReads`) what the uncompleted city's ores give, or no city's where Built in a city
-  // is unmarked; failing that, the Weapon alone with Normal armor; its Magic Perimeter and
+  // blocks (`oreReads`) what the uncompleted city's ores give, or no city's where no creation
+  // row is marked; failing that, the Weapon alone with Normal armor; its Magic Perimeter and
   // Sorcerer's Stone the card's player's, its Alchemist's Guild with its prerequisites, and none
   // with a guild the race forbids. A card none gives is mapped uncompleted, or with no city where
-  // Built in a city is unmarked.
+  // no creation row is marked.
   const forbidden = new Set(Object.entries(R.INI['races.ini'][race] || {})
     .filter(([key]) => /^disallowedbuilding\d+$/.test(key)).map(([, v]) => Number(v)));
   const guildBuildings = {};
@@ -1147,7 +1155,7 @@ function specOf(state, side) {
     trials: raisingTrials(spec, entries, target), implicitCity: implicit };
 }
 
-// The creation trials of a spec `m` whose city its Built in a city leaves unmarked (`implicitCity`;
+// The creation trials of a spec `m` whose city no creation row marks (`implicitCity`;
 // the city-build Ruling): the spec overland only, with no combat, no requests and no damage, once
 // with that city and once with none, whose unit's persistent records the game's creation leaves
 // (`creationChanges`) decide whether the city is kept.
@@ -1403,8 +1411,8 @@ function compareFixtures(realm, names, bare = []) {
     jobs.push({ name, prepared, made: made.map(m => ({ ...m,
       dropped: m.ruledOut.map(r => ({ ...r, why: RULED_OUT })) })) });
   }
-  // The creation trials (creationTrials): a city the Built in a city control leaves unmarked is
-  // kept only where the game's creation in it changes nothing but the grant.
+  // The creation trials (creationTrials): a city no creation row marks is kept only where the
+  // game's creation in it changes nothing but the grant.
   const creations = jobs.flatMap(job => job.made.filter(m => m.implicitCity)
     .map(m => ({ m, runs: creationTrials(m) })));
   const creationOut = runWithDraws(creations.flatMap(c => c.runs));

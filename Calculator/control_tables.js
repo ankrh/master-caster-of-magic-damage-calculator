@@ -3393,9 +3393,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'tooltip), which has the buildings the unit requires and those its\n'
     + 'Creation city controls mark (see their tooltips), and every building\n'
     + 'each of them requires.\n'
-    + 'Needed for the Creation city controls and for the grants that research,\n'
-    + 'retorts and global enchantments make to a unit built in a city. Weapon\n'
-    + 'and Armor need no mark (see Weapon tooltip).\n'
+    + 'Any other Creation city control marked states this too.\n'
+    + 'Needed for the grants that research, retorts and global enchantments\n'
+    + 'make to a unit built in a city. Weapon and Armor need no mark (see\n'
+    + 'Weapon tooltip).\n'
     + 'Midget Submarines: grants Invisibility (see Invisibility tooltip).' },
   // The generic-unit conversion, from `CreateUnit.CAS!NOLOGISTIC!` to
   // `CreateUnit.CAS!NOTGENERIC!`, of a unit of base race `RCGeneric` other than the Settlers (type

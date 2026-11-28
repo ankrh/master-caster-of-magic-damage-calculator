@@ -230,3 +230,21 @@ Text:
   racial building `races.ini` allows that race, and is refused for a race it allows none (user,
   2026-11-28). A marked building that is, or has a prerequisite that is, forbidden to that race is
   refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
+
+Document: CLAUDE.md
+Section: Rulings (the city-build Ruling, "In Warlord a card's creation-city controls state the city that built its unit")
+Change: deletion
+Text:
+  In Warlord a card's creation-city controls state the city that built its unit (user,
+  2026-11-20, `Reference docs/Warlord control set.md` D1): the unit was built in it when Built in a
+  city is marked, and by no city otherwise. The city is of the unit's race, or for a generic unit of
+
+Document: CLAUDE.md
+Section: Rulings (the city-build Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  In Warlord a card's creation-city controls state the city that built its unit (user,
+  2026-11-20, `Reference docs/Warlord control set.md` D1): the unit was built in it when Built in a
+  city, or any other of those controls but Creation city race, is marked (user, 2026-11-28), and by
+  no city otherwise. Where Built in a city is refused, every other marked creation-city control is
+  refused with it. The city is of the unit's race, or for a generic unit of

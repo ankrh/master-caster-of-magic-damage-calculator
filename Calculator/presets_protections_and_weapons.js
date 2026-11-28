@@ -1337,8 +1337,8 @@ definePresets({
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  weaponCompletionTicksBuiltBesideShrineWarlord: {
-    desc: 'Weapon Magic on a custom card that marks Creation city: Shrine and leaves Built in a city and Pillar of Faith unmarked (CLAUDE.md, *Rulings*: the city-build Ruling). The grant needs a city that built the unit, and a city with the Shrine changes nothing else: of `CreateUnit.CAS` only the count of Pillar of Faith reads the Shrine (CreateUnit.CAS~"IF ISBUILT(C,BShrine) THEN"), so the creation the translation runs on each candidate (native_create_unit) leaves the record of no city but the grant, and the completion ticks Built in a city with the Shrine and Magic Perimeter, which stores base `EncMagic`. Melee 1 at 30% + 10% = 0.400, as weaponCompletionTicksBuiltWarlord; Normal weapons give 0.300. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+  weaponCompletionBesideShrineWarlord: {
+    desc: 'Weapon Magic on a custom card that marks Creation city: Shrine and leaves Built in a city and Pillar of Faith unmarked (CLAUDE.md, *Rulings*: the city-build Ruling). The Shrine states the city that built the unit, as Built in a city would, and of `CreateUnit.CAS` only the count of Pillar of Faith reads it (CreateUnit.CAS~"IF ISBUILT(C,BShrine) THEN"), so the creation the translation runs on each candidate (native_create_unit) leaves the record of the Shrine city but the grant where the completion adds Magic Perimeter, which stores base `EncMagic`. Melee 1 at 30% + 10% = 0.400, as weaponCompletionTicksBuiltWarlord; Normal weapons give 0.300. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, weapon:'magic', hp:10, abilities: { creationShrine: true } },
     b: { def:0, hp:10 },
