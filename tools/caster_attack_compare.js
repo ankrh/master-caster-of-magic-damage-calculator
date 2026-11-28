@@ -473,8 +473,8 @@ function specOf(context, state, prepared, ranged, squared = true) {
 
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
 // 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit whose base record has
-// Sailing where the fixed settings state a city; Sailing a script grants in the combat is exempt), 'node terrain
-// without its aura' (user, 2026-11-28; the card refuses it at its Node aura, as above), or 'city positions' (CLAUDE.md, Rulings: City positions; no
+// Sailing where the fixed settings state a city; Sailing a script grants in the combat is exempt), 'Sorcery Node
+// without its aura' (the preparations' `aura_refusal`; the card refuses it at its Node aura), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
 // null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
 // Ruling's: Outside a square of the 29 by 29 map not in the city's 4x4, 6 <= x <= 9 and
@@ -672,7 +672,7 @@ async function compareFixture(realm, context, name, args) {
     agree: card.verdict === 'ruling' && card.test === (RULE_TESTS[rule] || rule) && zero,
     recordsAgree: true, totalsCompared: true });
   const rule = ruleOf(state, prepared);
-  if (rule === 'Sailing with a stated city' || rule === 'node terrain without its aura') {
+  if (rule === 'Sailing with a stated city' || rule === 'Sorcery Node without its aura') {
     return ruled(rule);
   }
   const made = specOf(context, state, prepared, ranged, !rule);
