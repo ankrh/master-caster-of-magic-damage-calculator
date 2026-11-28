@@ -1571,7 +1571,11 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
   trueSight: { tooltipBefore: 'Valid targets: units without innate Illusion Immunity.',
     grants: ['illusionImmunity'] },
-  resistMagic: { tooltip: '+5 resistance, except against Poison Touch.' },
+  // Resist Magic [41]: the target screen refuses a unit with persistent Magic Immunity
+  // (`ValidUnitSpellTarget` C13, $0053E12E..$0053E138); `GetEffectiveResistance`'s
+  // `ResistMagicBonus` (5) on every roll with a realm ($00595C9D).
+  resistMagic: { tooltip: 'Valid targets: units without innate Magic Immunity.\n'
+    + '+5 resistance, except against Poison Touch.' },
   resistElements: { tooltip: '+4 defense against magical ranged and breath attacks, Immolation '
     + 'and\nWall of Fire.\n+4 resistance vs Nature.' },
   elementalArmor: { tooltip: '+12 defense against magical ranged and breath attacks, Immolation '
@@ -2809,10 +2813,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'inside.' },
 
   // The buffs Warlord shares with CoM2, with CoM2's descriptions of the compiled recalculation's
-  // effect. Warlord's scripts also read some of their flags on the click's path, in blocks for one
-  // unit type, such as Wraith Form's in the Midget Submarine block before
-  // `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!` and Flight's in the Sacred Ancient block before
-  // `UnitCalc.CAS!NOTSACREDANCIENT!`, which the descriptions do not state.
+  // effect, except those whose flags a Warlord script on the click's path also reads, which have
+  // their own entries.
   enchantment_magicImmunity: COM2_DESCRIPTIONS.enchantment_magicImmunity,
   guardianWind: COM2_DESCRIPTIONS.guardianWind,
   enchantment_immolation: COM2_DESCRIPTIONS.enchantment_immolation,
@@ -2824,16 +2826,39 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   ironSkin: COM2_DESCRIPTIONS.ironSkin,
   lionheart: COM2_DESCRIPTIONS.lionheart,
   enchantment_invisibility: COM2_DESCRIPTIONS.enchantment_invisibility,
-  wraithForm: COM2_DESCRIPTIONS.wraithForm,
+  // Wraith Form: CoM2's grants, then for a Midget Submarine (type 361) off a sea map the block
+  // before `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!`, which grants Fire and Weapon Immunity, Lightning
+  // Resist, Missile Immunity and Invisibility, and the block before
+  // `UnitCalc.CAS!NOTCOMBATSUBMARINE!`, whose Wraith Form arm clears Flying and Sailing and skips
+  // the surfaced arm that makes its torpedo (ranged type 14) thrown. On a sea map both blocks
+  // take their sea arms whatever the enchantment.
+  wraithForm: { grants: ['nonCorporeal', 'weaponImmunity'],
+    tooltipAfter: 'Gives magical weapons.\n'
+      + 'Midget Submarine, off a sea map: grants Fire Immunity, Lightning Resist,\n'
+      + 'Missile Immunity and Invisibility (see ability tooltips); its torpedo\n'
+      + 'stays a ranged attack; the unit loses Flying and Sailing.' },
   enchantment_fear: COM2_DESCRIPTIONS.enchantment_fear,
   endurance: COM2_DESCRIPTIONS.endurance,
   spellLock: COM2_DESCRIPTIONS.spellLock,
-  enchantment_flying: COM2_DESCRIPTIONS.enchantment_flying,
+  // Flight: the compiled block ($0059E8E8), then the block after `UnitCalc.CAS!NOTDESTINY!` up to
+  // `UnitCalc.CAS!NOTHEAVY!`, which takes Flying from types 189, 260, 261 and 331 for +1 thrown,
+  // and `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block, which gives the Sacred Ancient (type 270)
+  // without Flight or Wind Mastery the calculated Sailing the Sailing-and-city deviation reads
+  // (native/caster/click.c).
+  enchantment_flying: { grants: ['flying'],
+    tooltipAfter: 'Great Wyrms, Lesser and Great Gaia Lords and Sea Serpents do not fly;\n'
+      + 'instead +1 thrown strength, or a strength-1 thrown attack without one.\n'
+      + 'Sacred Ancients do not gain Sailing (see Sailing tooltip).' },
   enchantment_waterWalking: COM2_DESCRIPTIONS.enchantment_waterWalking,
   windWalking: COM2_DESCRIPTIONS.windWalking,
   prayer: COM2_DESCRIPTIONS.prayer,
   supremeLight: COM2_DESCRIPTIONS.supremeLight,
-  breakthrough: COM2_DESCRIPTIONS.breakthrough,
+  // Breakthrough's three packages ($005A3814..$005A3DD6), the first for a unit neither
+  // persistent Fantastic nor combat-summoned; Spirit Link clears a Fantastic unit's persistent
+  // Fantastic (the block before `OLSpell.CAS!NOTSENTIENTGRANTING!`).
+  breakthrough: { tooltip: 'Normal units, and Fantastic units with Spirit Link: +1 melee '
+    + 'strength;\ngrants Wall Crusher (see ability tooltip).\nNon-Corporeal and Combat Summoned '
+    + 'units: +1 melee strength and +1 defense.' },
   massInvisibility: COM2_DESCRIPTIONS.massInvisibility,
   exaltation: COM2_DESCRIPTIONS.exaltation,
   mysticSurge: COM2_DESCRIPTIONS.mysticSurge,
