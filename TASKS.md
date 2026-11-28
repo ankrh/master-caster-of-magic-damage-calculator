@@ -172,7 +172,7 @@ no-effect fixtures.
 ### F979–F981 — the computer's attack path
 
 Approved 2026-11-28 by the user in conversation. Category: **binary reconstruction**, Method B.
-The attack is admitted by the human's rules (the Ruling proposed 2026-11-28); these establish
+The attack is admitted by the human's rules (CLAUDE.md, *Rulings*); these establish
 where the computer's path differs, for the user to see. Leads from the F974 and F975 reports:
 - F979: `@Combatmovement@CombatGetMoveMatrix` `$005421B0..$005433CF`, `CProcesstile`
   `$00541D54..$005421AF`, `CombatShortestPath` `$00541BF0..$00541D53` and `$005B3ECC`: whether

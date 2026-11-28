@@ -44,6 +44,9 @@ counterattack.
 
 Out of scope: movement points, ammunition spent across clicks (what a card carries at the click is stated
 by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
+Auto combat is out of scope (user, 2026-11-28): no side is under the engine's automatic combat
+control, and its reads (CoM2 and Warlord `HandleAutoTurn`'s player-0 tests in
+`@Aicombat@AiCombatUnitOrders`) are not run.
 Hero equipment comes after everything else works.
 Heroes are not offered in any version until hero support is complete (user, 2026-10-24): the
 roster's heroes, the custom card's Hero control and the hero rank and talent controls are hidden,
@@ -705,6 +708,11 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A click the game would not let the player make is still modelled: the engine's own targeting
   tests decide whether the attack can be made, and a refused attack deals no damage to either
   side and names the test that refused it.
+- The attack is admitted and resolved by the human's rules, whichever card's side the computer
+  plays (user, 2026-11-28). Where the computer's attack path admits an attack the human's click
+  refuses, or refuses one the click admits (its target chooser, its move map and path finder,
+  its base-record ammunition gate), the click's tests decide. This is a Ruling under the
+  player-number Ruling, not a model of the computer's choice.
 - The Ranged attack control states which kind of attack the player means to make: ranged when
   ticked, melee when not. Where the engine's own choice of exchange would make the click the
   other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
