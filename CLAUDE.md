@@ -809,9 +809,12 @@ named as one when it is proposed, and listed here.
   deterministic `SpellMysticSurge.CAS` tail. The script's random draw loop writes nothing, so the
   modelled outcome is the one where every draw was a no-op. Effects marked beside Mystic Surge are
   ordinary requests, not draws.
-- **Sailing with a stated city refuses the matchup in every version.** If either unit has
-  Sailing and the fixed settings state a city, both sides deal zero damage, with a reason
-  naming Sailing and the city settings. The calculator does not suppress city effects or
+- **Sailing with a stated city refuses the matchup in every version.** If either unit's
+  card states Sailing (its roster unit type's, or a custom card's Sailing control) and the
+  fixed settings state a city, both sides deal zero damage, with a reason naming Sailing and
+  the city settings. Sailing that a script grants only during the combat (Warlord's
+  `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` Sacred Ancient block and `UnitCalc.CAS!SKIPFIRSTTURN!`)
+  does not refuse the matchup. The calculator does not suppress city effects or
   prepare an alternative stat state for that cell. With no stated city, the version's native
   water-participation tests decide admission. Unsupported inputs remain unsupported, with
   no calculated result; this deviation cannot turn them into supported zero results.

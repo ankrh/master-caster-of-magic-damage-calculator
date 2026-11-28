@@ -383,10 +383,11 @@ static void click_make_plan(int32_t ranged,int64_t distance){
     row_side_load(g,side,side+1,VAR_DEBUGGOD,VAR_CCIRRECOVERABLE);
     row_load(g,side+1,click_plan.seed[side]);
   }
-  // A unit with Sailing in a city battle refuses the matchup (CLAUDE.md, *Deliberate
-  // deviations*: Sailing with a stated city).
+  // A unit whose card states Sailing, its base record's, in a city battle refuses the matchup
+  // (CLAUDE.md, *Deliberate deviations*: Sailing with a stated city); the Sailing a script grants
+  // only in the calculated record does not.
   if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)>0
-     &&(calc_unit(g,1)->Sailing||calc_unit(g,2)->Sailing)){
+     &&(base_unit(g,1)->Sailing||base_unit(g,2)->Sailing)){
     click_plan.status=CLICK_REFUSED;click_plan.refusal_site=CLICK_SITE_SAILING_CITY;
     return;
   }

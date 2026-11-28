@@ -2875,24 +2875,25 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Resist, Missile Immunity and Invisibility, and the block before
   // `UnitCalc.CAS!NOTCOMBATSUBMARINE!`, whose Wraith Form arm clears Flying and Sailing and skips
   // the surfaced arm that makes its torpedo (ranged type 14) thrown. On a sea map both blocks
-  // take their sea arms whatever the enchantment.
+  // take their sea arms whatever the enchantment. The calculated Sailing it clears changes no
+  // result: the Sailing-and-city deviation reads the base record's (click_plan,
+  // native/caster/click.c).
   wraithForm: { grants: ['nonCorporeal', 'weaponImmunity'],
     tooltipAfter: 'Gives magical weapons.\n'
       + 'Midget Submarine, off a sea map: grants Fire Immunity, Lightning Resist,\n'
       + 'Missile Immunity and Invisibility (see ability tooltips); its torpedo\n'
-      + 'stays a ranged attack; the unit loses Flying and Sailing.' },
+      + 'stays a ranged attack; the unit loses Flying.' },
   enchantment_fear: COM2_DESCRIPTIONS.enchantment_fear,
   endurance: COM2_DESCRIPTIONS.endurance,
   spellLock: COM2_DESCRIPTIONS.spellLock,
   // Flight: the compiled block ($0059E8E8), then the block after `UnitCalc.CAS!NOTDESTINY!` up to
-  // `UnitCalc.CAS!NOTHEAVY!`, which takes Flying from types 189, 260, 261 and 331 for +1 thrown,
-  // and `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block, which gives the Sacred Ancient (type 270)
-  // without Flight or Wind Mastery the calculated Sailing the Sailing-and-city deviation reads
-  // (native/caster/click.c).
+  // `UnitCalc.CAS!NOTHEAVY!`, which takes Flying from types 189, 260, 261 and 331 for +1 thrown.
+  // The Sailing `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block gives the Sacred Ancient (type 270)
+  // without Flight or Wind Mastery is calculated only, which the Sailing-and-city deviation does
+  // not read (click_plan, native/caster/click.c).
   enchantment_flying: { grants: ['flying'],
     tooltipAfter: 'Great Wyrms, Lesser and Great Gaia Lords and Sea Serpents do not fly;\n'
-      + 'instead +1 thrown strength, or a strength-1 thrown attack without one.\n'
-      + 'Sacred Ancients do not gain Sailing (see Sailing tooltip).' },
+      + 'instead +1 thrown strength, or a strength-1 thrown attack without one.' },
   enchantment_waterWalking: COM2_DESCRIPTIONS.enchantment_waterWalking,
   windWalking: COM2_DESCRIPTIONS.windWalking,
   prayer: COM2_DESCRIPTIONS.prayer,
@@ -3121,10 +3122,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // The compiled Inner Power ($005A19DB), and the Mountaineer of the block before
   // `UnitCalcPre.CAS!NOINNERPOWER!`, which the favored-terrain block reads.
   innerPower: { tooltipBefore: COM2_DESCRIPTIONS.innerPower.tooltip, grants: ['mountaineer'] },
-  // The compiled Wind Mastery ($005A21A6), and `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block, whose
-  // calculated Sailing the Sailing-and-city deviation reads (click_plan, native/caster/click.c).
-  windMastery: { grants: ['flying'],
-    tooltipAfter: 'Sacred Ancients do not gain Sailing (see Sailing tooltip).' },
+  // The compiled Wind Mastery ($005A21A6). The Sacred Ancient's calculated Sailing it lifts
+  // (`UnitCalc.CAS!ENDOFTACTICIANEFFECT!` block) changes no result: the Sailing-and-city deviation
+  // reads the base record's (click_plan, native/caster/click.c).
+  windMastery: { grants: ['flying'] },
   // Blood and Iron [46]: `UnitCalcPre.CAS!NOSOULFLAY!` block, by the calculated race and the Chaos
   // Channels flags. Its last store raises the ranged penalty where the resistance penalty is meant;
   // the resistance itself is lowered.

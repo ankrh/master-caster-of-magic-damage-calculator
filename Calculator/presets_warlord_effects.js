@@ -1803,6 +1803,16 @@ definePresets({
     b: { atk:4, def:0, hitChance:70, toBlkMod:70, hp:20, cityPosition: 'wall' },
     expected: { dmgToA: 4.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  sacredAncientInCityWarlord: {
+    summary: 'A Sacred Ancient fights in a city.',
+    desc: 'Warlord Sacred Ancient (type 270) as defender in a city, both units on inner squares. In the combat `UnitCalc.CAS`\'s block after `UnitCalc.CAS!ENDOFTACTICIANEFFECT!` gives it calculated Sailing, without Flight or Wind Mastery; the Sailing-and-city deviation reads only the Sailing its card states (CLAUDE.md, *Deliberate deviations*), so the matchup is not refused. 4 hits at 100% against its Defense 9 at 30% a block: 4·0.7^9 + 3·9·0.3·0.7^8 + 2·36·0.3²·0.7^7 + 84·0.3³·0.7^6 = 1.429. Its counterattack, melee 10 at 30% + its To hit 10 against Defense 0: 10·0.4 = 4.0.',
+    cityWalls: 'intact',
+    version: V_WARLORD,
+    a: { atk:4, def:0, hitChance:70, toBlkMod:70, hp:20, cityPosition: 'inner' },
+    bUnitName: 'Sacred Ancient',
+    b: { cityPosition: 'inner' },
+    expected: { dmgToA: 4.000, sdDmgToA: 1.549, dmgToB: 1.429, sdDmgToB: 1.157 },
+  },
   cityWallsDamagedWarlord: {
     desc: 'Warlord damaged City walls: every segment is in state 2 (CLAUDE.md, *Rulings*: damaged city walls), so B on a wall square gets `MODDING.INI`\'s `CityWallBrokenDefBonus` 1 instead of 3 ($005B284E): 4 hits at 100% against 1 block at 100% deal 3.',
     cityWalls: 'damaged',
