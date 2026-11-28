@@ -35,7 +35,8 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 12 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
 | 13 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
 | 14 | **F968** | Warlord Werewolves. Category: faithfulness. |
-| 15 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 15 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
+| 16 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -177,6 +178,19 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
+
+### F969 — the CoM2 and Warlord melee exchange as one record
+
+Approved 2026-11-28 by the user in conversation. Category: **other**. The Caster card
+(`Calculator/caster_abi.js`, `CASTER_NATIVE_CARD_PHASES`; `Calculator/caster_card.js`) has one
+record per `ApplyAttack` call, so the page shows Melee and Counter-attack as two phases. The engine
+computes the melee `dam`, the Haste repeat `dam3` and the counterattack `dam2` before it deals any
+of them (`Reference docs/Caster binary/Combat.PerformAttacks.pas`, `$005B3B4B..$005B3BEE`), one
+exchange as the DOS card shows it ("Melee + Counter-attack"). The native card makes one record for
+the exchange: the defender's marginal from `dam` and `dam3` together, the attacker's from `dam2`,
+each capped as CLAUDE.md *Architecture* caps a phase. Under First Strike's admitted path `dam` is
+dealt before `dam2` is computed, and keeps its own record. The page titles the record as the DOS
+card titles its exchange (`phaseTitle`, `Calculator/card_labels.js`).
 
 ### F961 — remaining line-number citations
 
