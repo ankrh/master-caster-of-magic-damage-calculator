@@ -441,6 +441,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   `Reference docs/Caster binary/F853.evidence.md`, `F853.2.evidence.md`). A curse's caster is taken
   to have been able to target it: `Cansee` is taken as true (user, 2026-10-27;
   `Reference docs/Caster binary/F856.2.evidence.md`).
+- Which card's side is player 0, the human, and which player 1 is an arbitrary convention of the
+  Rulings below (user, 2026-11-28). An engine or script read whose outcome would change if the
+  two cards' player numbers were exchanged is flagged to the user when it is found, and is decided
+  by a Ruling or a deviation; no result depends on the convention unflagged.
 - In the DOS versions card A's side is player 0, the human player. An engine read that tests
   whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
   (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s

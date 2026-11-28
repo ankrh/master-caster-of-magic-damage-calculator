@@ -29,7 +29,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F966** | Warlord combat city: Dishearten Prophecy, once its owner is decided. Category: faithfulness. |
+| 8 | **F966** | Warlord combat city: Dishearten Prophecy, held by player 2 (user, 2026-11-28). Category: faithfulness. |
 | 9 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone and Magic Perimeter retired. Category: faithfulness. |
 | 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
 | 12 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
@@ -97,8 +97,10 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), which tests that the
-  enchantment's owner is above player 0; which wizard holds it is not decided.
+- F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), held by a wizard who owns
+  neither card's side, player 2 (user, 2026-11-28; the Ruling is proposed), so its `>0` test of
+  the holder passes whichever card is player 0. The `>0` test is a suspected script bug
+  (`Reference docs/Warlord notes for the mod author.md` §8).
 - F967: the Weapon and Armor controls as the city-build Ruling's Warlord sentence states them
   (CLAUDE.md, user 2026-11-28): Warlord's support table offers Magic, Mithril, Adamantium and
   Orihalcon; the translation completes the creation city that produces the stated grant and

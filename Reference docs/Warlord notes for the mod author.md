@@ -75,3 +75,14 @@ Power (`EcoPower.CAS!NOTEMPLE!-5 "NSE=%I((2*OREINRANGE(CITYID,OreNightshade)));"
 Its helptext promises "an extra 2 Religious Power and reduces Unrest by 1 for each Nightshade, Wild
 Game, and Orihalcon resource available" (`BUILDESC.INI`). The Mithril power line beside it halves
 (`EcoPower.CAS~"I=%I((OREINRANGE(CITYID,OreMithril))/2);"`).
+
+## 8. Dishearten Prophecy does nothing when player 0 cast it
+
+`CITYENCHANT(c, k)` returns the city's enchantment byte, -1 where the city lacks the enchantment
+and otherwise its caster's player number (`Reference docs/Caster binary/F854.3c.evidence.md` T5,
+`F899.evidence.md`, *The test*).
+Dishearten Prophecy's defender penalty tests it with `>0`
+(`UnitCalcPre.CAS~"IF (CITYENCHANT(C,CEDisheartenProphesy)>0) THEN {"`): −2 resistance to the city's
+defenders only when the curse's caster is player 1 or above. Cast by player 0, the human, it gives
+no penalty. The other city-enchantment tests on the same path test for any caster
+(`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`). Is `>-1` intended?
