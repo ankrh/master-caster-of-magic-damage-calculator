@@ -2530,7 +2530,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['divineProtection', 'Divine Protection'], ['eyeOfHeaven', 'Eye of Heaven'],
     ['sanctify', 'Sanctify'], ['zeal', 'Zeal'], ['hierophany', 'Hierophany'],
     ['shadowStrike', 'Shadow Strike'], ['revenant', 'Revenant'], ['vampirism', 'Vampirism'],
-    ['soulFlay', 'Soul Flay'], ['berserkWarlord', 'Berserk (Warlord)'],
+    ['soulFlay', 'Soul Flay'], ['berserkWarlord', 'Berserk'],
     ['blazeOfGlory', 'Blaze of Glory'], ['fieryFury', 'Fiery Fury'], ['insulation', 'Insulation'],
     ['beatOfSwiftness', 'Beat of Swiftness'], ['rust', 'Rust'],
     ['colossalStrength', 'Colossal Strength'], ['venom', 'Venom'],
@@ -2746,10 +2746,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // blocks and the engineer count; 2 Clergy, read by `UnitCalcPre.CAS!NOTSANCTIFY!` block and
   // `UnitCalc.CAS`'s Focus Magic and Sanctify blocks, whose mana the Supreme Light test reads; 3
   // Tangling Root, whose `UnitCalc.CAS!NOTANGLINGROOT!` block halts as a support gap.
-  customAttribute: { tooltip: 'Mechanical: see the Artificer retort, Ally engineer present, '
-    + 'Armorclad,\nHeat Power Engine, Temporal Engineering, Magitek Science, Energy Beam\n'
-    + 'Weapons, Psycho Converter, Pneuma Reactor, Obsolescence Rearmament and\n'
-    + 'Creation city: Academy tooltips.\n'
+  customAttribute: { tooltip: 'Mechanical: see the tooltips of the Artificer retort, Ally '
+    + 'engineer\npresent, Armorclad, Heat Power Engine, Temporal Engineering, Magitek\n'
+    + 'Science, Energy Beam Weapons, Psycho Converter, Pneuma Reactor,\n'
+    + 'Obsolescence Rearmament and Creation city: Academy.\n'
     + 'Clergy: with Sanctify, the unit becomes Fantastic and gets mana (see\n'
     + 'Sanctify tooltip).\n'
     + `Tangling Root: not yet supported on ${WARLORD_VERSION_NAME}: a card that states\n`
