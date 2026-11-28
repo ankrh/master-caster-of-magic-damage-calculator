@@ -1011,7 +1011,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: Eye of Heaven\'s whole write on its own unit is the True Sight flag, which the recalculation turns into Illusion Immunity; the modern Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying that immunity, so its zeroing and HALT never run and the defender keeps its own 6. b.ability.eyeOfHeaven is the live half.',
+        'Keep, and the absence is the rule under test: Eye of Heaven\'s whole write on its own unit is the True Sight flag, which the recalculation turns into Illusion Immunity; `EffectiveDefense` clears the attack\'s Illusion flag on a target carrying that immunity ($00596625..$00596637; native/caster/apply_attack.c), so its return of Defense 0 ($0059663B) never runs and the defender keeps its own 6. b.ability.eyeOfHeaven is the live half.',
     },
   },
   eyeOfHeavenDisablesEnemyGaze: {
@@ -1331,7 +1331,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.cityPosition=wall':
-        'Keep, and the absence is the rule under test: CoM2 takes City Walls as EffectiveDefense extra defense, folded into the seed at `effectiveDefense:base` (`EFFECTIVE_DEFENSE_STEPS`, combat_effects.js; no caller supplies that value at present), and the very next step, `effectiveDefense:illusion`, assigns u.effectiveDefense = 0 and returns HALT. The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in MoM 1.31, except that build\'s own To Hit control, toHitMod, stands in place of hitChance and its defender has no toBlkMod, and pins 4.104, because there the bonus is added after the whole sequence has run (`BU_ProcessAttack`, after its `Battle_Unit_Defense_Special` call, native/attack_calls.c).',
+        'Keep, and the absence is the rule under test: CoM2 takes City Walls as extra defense: `ApplyAttack` passes the wall bonus as `EffectiveDefense`\'s `extradef` ($005B283E, $005B292A) and `EffectiveDefense` adds to the stored Defense ($00596612..$00596622), and its next test, the Illusion attack\'s, returns Defense 0 ($0059663B; native/caster/apply_attack.c). The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in MoM 1.31, except that build\'s own To Hit control, toHitMod, stands in place of hitChance and its defender has no toBlkMod, and pins 4.104, because there the bonus is added after the whole sequence has run (`BU_ProcessAttack`, after its `Battle_Unit_Defense_Special` call, native/attack_calls.c).',
     },
   },
   cityWallsAfterWarpDefenseCoM2: {
@@ -1514,7 +1514,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.549 },
   },
   invisibilityCastRangedBlockedCoM2: {
-    desc: 'The second consumer of the cast-derived field: an invisible defender cannot be targeted by a ranged attack (combat_phases.js, the `bInvisible` ranged gate), reached here through the cast half alone with the innate control off. Three missile dice at the ordinary 30% against 0 defence would be 0.900 at sd sqrt(3*0.3*0.7) = 0.794; the cast-invisible defender takes 0. Without the cast half the volley lands for 0.900.',
+    desc: 'The second consumer of the cast-derived field: an invisible defender cannot be targeted by a ranged attack (`Rangedattackvalid`\'s Invisible test, $005BB6CF, native/caster/click.c, which refuses a ranged click on an invisible target from an attacker without Illusion Immunity), reached here through the cast half alone with the innate control off. Three missile dice at the ordinary 30% against 0 defence would be 0.900 at sd sqrt(3*0.3*0.7) = 0.794; the cast-invisible defender takes 0. Without the cast half the volley lands for 0.900.',
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10 },
     b: { def: 0, hp: 20, abilities: { enchantment_invisibility: true } },
@@ -2148,7 +2148,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.doomGaze':
-        'Keep, and the absence is the rule under test: CoM2 runs Focus Magic\'s gaze clause `if U.doomgaze > 0 then Inc(U.doomgaze, 3)` and its ranged branch ($0059A63B, Units.RecalculateUnits.pas) as independent tests, so carrying a doom gaze costs the unit nothing - it still takes the created strength-3 magic ranged attack. The raised gaze itself cannot appear in this number, because the gaze phase runs only in melee (combat.js) and the fixture measures a ranged exchange; that invisibility is exactly what makes the 3.0 a statement about the branch. CoM 1 is the contrast - its gaze arm takes the +3 and skips the creation - and focusMagicDoomGazeCoM is that engine on the same unit.',
+        'Keep, and the absence is the rule under test: CoM2 runs Focus Magic\'s gaze clause `if U.doomgaze > 0 then Inc(U.doomgaze, 3)` and its ranged branch ($0059A63B, Units.RecalculateUnits.pas) as independent tests, so carrying a doom gaze costs the unit nothing - it still takes the created strength-3 magic ranged attack. The raised gaze itself cannot appear in this number, because only `PerformMeleeAttack` makes the gaze calls ($005B35A4..$005B3ECB; PerformMeleeAttack_plan, native/caster/click.c), and `PerformRangedAttack` makes only the volleys and the fixture measures a ranged exchange; that invisibility is exactly what makes the 3.0 a statement about the branch. CoM 1 is the contrast - its gaze arm takes the +3 and skips the creation - and focusMagicDoomGazeCoM is that engine on the same unit.',
     },
   },
   focusMagicDoomGazeRangedBranchCoM2: {
@@ -2776,7 +2776,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: the Rust block clears the flag (UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);") and the later Fortification block reads what stands there - Large Shield becomes Missile Immunity, otherwise the unit gains Large Shield (`UnitCalc.CAS`, the block ending at UnitCalc.CAS!NOFORTIFICATION!). So the innate shield is already gone at the read, and the card with it and the card without it both end holding plain Large Shield, worth +3 effective Defense against the shot (combat_effects.js): 12 - (2+3) = 7. The shield still has to stand on the card, because it is the thing the two orderings disagree about - answer Fortification from before the clear and the innate shield selects the Missile Immunity arm instead, for 0. fortificationLargeShieldUpgradeWarlord is this card without `rust` and pins that 0. b.ability.rust is the live half.',
+        'Keep, and the absence is the rule under test: the Rust block clears the flag (UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);") and the later Fortification block reads what stands there - Large Shield becomes Missile Immunity, otherwise the unit gains Large Shield (`UnitCalc.CAS`, the block ending at UnitCalc.CAS!NOFORTIFICATION!). So the innate shield is already gone at the read, and the card with it and the card without it both end holding plain Large Shield, worth `LargeShieldBonus` +3 effective Defense against the shot (`EffectiveDefense`\'s Large Shield test on a ranged call, $0059664B; native/caster/apply_attack.c): 12 - (2+3) = 7. The shield still has to stand on the card, because it is the thing the two orderings disagree about - answer Fortification from before the clear and the innate shield selects the Missile Immunity arm instead, for 0. fortificationLargeShieldUpgradeWarlord is this card without `rust` and pins that 0. b.ability.rust is the live half.',
     },
   },
   createUndeadConventionalMoM131: {

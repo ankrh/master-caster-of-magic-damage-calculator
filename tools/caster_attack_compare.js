@@ -3,8 +3,8 @@
 
 // The modern counterpart of tools/attack_compare.js. For each named fixture of the version, the
 // card is resolved as the page resolves it (`resolvePreset`, `tools/preset_evaluation.js`), or for
-// Warlord, which the page does not publish, by the Caster engine's own routines headlessly
-// (`ENGINE_ROUTINES.caster`, Calculator/engines.js), and the engine
+// Warlord by the Caster engine's own routines called directly (`ENGINE_ROUTINES.caster`,
+// Calculator/engines.js), the routines the page serves it (`engineRoutines`), and the engine
 // state at the click, as the port's preparations leave it, is stated to the game: each card's unit
 // with its whole persistent record (`BaseUnits`), its wizard's retorts and global enchantments, the
 // combat square and the combat enchantments of both sides; the game's own attack routine is then
@@ -632,8 +632,8 @@ function compareSide(realm, calc, engine, method, samples) {
 const RECORD_METRICS = [['normal', 'regularDamage'], ['record Undeaddamage', 'undeadDamage'],
   ['record Irrecoverabledamage', 'irreversibleDamage'], ['record bonushp', 'extraHits']];
 
-// The fixture `name`'s card, as resolvePreset returns it: the page's, or for Warlord, which the
-// page does not publish (`casterPagePublishes`), the Caster engine's own routines run headlessly.
+// The fixture `name`'s card, as resolvePreset returns it: the page's, or for Warlord the Caster
+// engine's own routines called directly, the ones the page serves it (`engineRoutines`).
 function resolveCard(realm, context, name, preset) {
   if (VERSION !== WARLORD) return resolvePreset(realm, name, preset);
   const { ENGINE_ROUTINES } = bindings(context, ['ENGINE_ROUTINES']);

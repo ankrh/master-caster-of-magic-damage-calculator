@@ -323,7 +323,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.identity.isHero=true':
-        'Keep, and the absence is the rule under test. The sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), which is the claim itself: `bloodLustMeleeAttack` tests `isNormalUnitType(defUnit.unitType) || defUnit.unitType === \'hero\'` (combat_effects.js), so hero and normal are meant to answer alike and no ablation can separate them. The arm is still load-bearing — `isNormalUnitType` excludes heroes, so dropping the `=== \'hero\'` half turns this 6.000 into 3.000. Blood Lust is the live half.',
+        'Keep, and the absence is the rule under test. The sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), which is the claim itself: `ApplyAttack` doubles a melee or thrown strength under Blood Lust against any target that is not Fantastic ($005B214E..$005B21C4; native/caster/apply_attack.c), and a hero is no more Fantastic than a normal unit, so the two answer alike and no ablation can separate them. Blood Lust is the live half.',
     },
   },
   bloodLustDoublesThrownCoM2: {
@@ -343,7 +343,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Blood Lust does not reach the breath channel, so the only feature the fixture adds cannot move the breath 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. The doubling is applied per pre-melee channel and only where `channel.key === \'thrown\'` (the pre-melee channel loop in `resolveCombat`, combat.js); Fire Breath rides its own channel and keeps `channel.strength` untouched, so Blood Lust has no breath effect to remove. bloodLustDoublesThrownCoM2 runs the same version and ability with a thrown channel and pins the doubling at 6.000, though it is not a one-value sibling — it differs in a.atk, the channel, the To Hit fields and b.hp.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` doubles the strength under Blood Lust only on a melee or thrown call ($005B214E..$005B21C4; native/caster/apply_attack.c); Fire Breath is a call of its own attack type and keeps its strength, so Blood Lust has no breath effect to remove. bloodLustDoublesThrownCoM2 runs the same version and ability with a thrown channel and pins the doubling at 6.000, though it is not a one-value sibling — it differs in a.atk, the channel, the To Hit fields and b.hp.',
     },
   },
   bloodLustThrownCoM1MeleeOnly: {
@@ -368,7 +368,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `targetIsNormal` is false for a fantastic defender (`bloodLustMeleeAttack`, combat_effects.js), so `bloodLustMeleeAttack` returns the strength unchanged on both the melee and the thrown call and Blood Lust has nothing to remove. bloodLustThrownCoM2 differs only in b.unitType and pins 8.000 against this 4.000; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `ApplyAttack`\'s Blood Lust doubling is gated on a target that is not Fantastic ($005B214E..$005B21C4; native/caster/apply_attack.c), so against a fantastic defender the strength is unchanged on both the melee and the thrown call and Blood Lust has nothing to remove. bloodLustThrownCoM2 differs only in b.unitType and pins 8.000 against this 4.000; b.unitType is the live half.',
     },
   },
   bloodLustThrownWarlord: {
@@ -396,7 +396,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Blood Lust does not reach the conventional ranged channel, so the only feature the fixture adds cannot move the missile 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair near the top of `resolveCombat` (combat.js), and the pre-melee channel loop in the same function, which reaches it only where `channel.key === \'thrown\'`. The conventional ranged phase calls none of them, so Blood Lust has no ranged strength to double and nothing to remove. bloodLustMagicalRangedUndoubledWarlord makes the same claim at the other modern engine; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` doubles the strength under Blood Lust only on a melee or thrown call ($005B214E..$005B21C4; native/caster/apply_attack.c), and a ranged volley is neither, so Blood Lust has no ranged strength to double and nothing to remove. bloodLustMagicalRangedUndoubledWarlord makes the same claim at the other modern engine; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
     },
   },
   bloodLustMagicalRangedUndoubledWarlord: {
@@ -410,7 +410,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Warlord Blood Lust does not reach the conventional ranged channel, so the only feature the fixture adds cannot move the magical shot of 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair in combat.js, and the pre-melee channel loop in combat.js, which reaches it only for the thrown channel. The conventional ranged phase calls none of them, and the version scope is not what withholds the doubling here — `resolution:bloodLustMeleeAttack` is SCOPE_COM_PLUS (steps.js), so Warlord is inside it. bloodLustPhysicalRangedUndoubledCoM2 makes the same claim at CoM2; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` doubles the strength under Blood Lust only on a melee or thrown call ($005B214E..$005B21C4; native/caster/apply_attack.c), and a ranged volley is neither; the version is not what withholds the doubling here, since CoM2 and Warlord run the one `ApplyAttack`. bloodLustPhysicalRangedUndoubledCoM2 makes the same claim at CoM2; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
     },
   },
   bloodLustDoomGazeUndoubledCoM2: {
@@ -447,7 +447,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test. Blood Lust\'s compiled block ($0059F5DC) makes the unit Fantastic ahead of the Chaos Surge block, so the Fantastic arm of EncMagic, read there, is set. `modernAttackIsMagic` then answers true (combat_special_attacks.js), Weapon Immunity does not apply, and `effectiveDefense:weaponImmunity` never adds its bonus (combat_effects.js). The defender\'s Weapon Immunity therefore has no defense to contribute. bloodLustDoesNotBypassWeaponImmunityWarlord differs only in `version` and pins 6.400 against this 9.400; Blood Lust is the live half.',
+        'Keep, and the absence is the rule under test. Blood Lust\'s compiled block ($0059F5DC) makes the unit Fantastic ahead of the Chaos Surge block, so the Fantastic arm of EncMagic, read there, is set. `ApplyAttack` passes that flag as `EffectiveDefense`\'s `ismagic` ($005B292A), and its Weapon Immunity test, `not ismagic and weaponimmunity` ($0059681A; native/caster/apply_attack.c), never adds its bonus. The defender\'s Weapon Immunity therefore has no defense to contribute. bloodLustDoesNotBypassWeaponImmunityWarlord differs only in `version` and pins 6.400 against this 9.400; Blood Lust is the live half.',
     },
   },
   bloodLustVulnerableToExorciseCoM2: {
@@ -467,7 +467,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that neither half can act. Warlord Blood Lust leaves the defender a normal unit, so the Exorcise the attacker carries has no fantastic target, and the 1.000 is the bare melee hit that remains.',
       'b.ability.bloodLust':
-        'Keep, and the absence is the rule under test. Warlord\'s Blood Lust is written by the late script hook (ending at UnitCalc.CAS!NOTFRENZY!), which "no longer turn unit undead", after the compiled Blood Lust block ($0059F5DC) that makes a CoM2 unit Undead and Fantastic has run. The defender stays non-fantastic and `exorciseFailProb` returns 0 on its Fantastic gate (combat_special_attacks.js). bloodLustVulnerableToExorciseCoM2 differs only in `version` and pins 8.000 against this 1.000.',
+        'Keep, and the absence is the rule under test. Warlord\'s Blood Lust is written by the late script hook (ending at UnitCalc.CAS!NOTFRENZY!), which "no longer turn unit undead", after the compiled Blood Lust block ($0059F5DC) that makes a CoM2 unit Undead and Fantastic has run. The defender stays non-fantastic and `ApplyAttack` makes no Exorcise roll, which it gates on the target\'s calculated `Fantastic` ($005B2ABF; native/caster/apply_attack.c). bloodLustVulnerableToExorciseCoM2 differs only in `version` and pins 8.000 against this 1.000.',
     },
   },
   bloodLustDoesNotBypassWeaponImmunityWarlord: {
@@ -635,7 +635,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the melee-only Death Touch does not join a ranged attack, and the magic 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.revenant':
-        'Keep, and the absence is the rule under test. The admitted Revenant cast leaves the early script hook\'s Revenant block to clear the general and ranged AttackFlagsT Death Touch and set melee to 0 (`UnitCalcPre.CAS`), and the Warlord placement seeds its channel records from those (`combat_effects.js`). A ranged phase asks for the \'ranged\' record, `placedTouchValue` finds neither a global nor a ranged entry and returns null (`combat_phases.js`), and `touchParams` then leaves `deathTouchFail` at 0 on its `deathTouch != null` guard. revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where Warlord Thrown is redirected to the melee record (combat_phases.js); it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
+        'Keep, and the absence is the rule under test. The admitted Revenant cast leaves the early script hook\'s Revenant block to clear the general and ranged AttackFlagsT Death Touch and set melee to 0 (`UnitCalcPre.CAS`, up to `UnitCalcPre.CAS!NOTREVENANT!`; native/caster/scripts_warlord.c). A ranged call merges the general flags with the ranged ones (`mergeflags`, $005B2149), neither of which then carries Death Touch, so `ApplyAttack` makes no Death Touch roll ($005B2C4D; native/caster/apply_attack.c). revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where a thrown call merges the melee flags ($005B1EBF), which carry the Death Touch the block sets; it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
     },
   },
   revenantOverwritesStrongerDeathTouchWarlord: {
@@ -646,7 +646,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
     vacuity: {
       'a.ability.deathTouch':
-        'Keep, and the absence is the rule under test. the early script hook\'s Revenant block clears the general AttackFlagsT Death Touch the intrinsic -3 was seeded into and sets the melee record to 0 (`UnitCalcPre.CAS`), so the -3 can never reach `touchParams`. That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
+        'Keep, and the absence is the rule under test. the early script hook\'s Revenant block clears the general AttackFlagsT Death Touch the intrinsic -3 was seeded into and sets the melee record to 0 (`UnitCalcPre.CAS`), so the -3 can never reach `ApplyAttack`\'s Death Touch roll ($005B2C4D; native/caster/apply_attack.c). That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
     },
   },
   revenantClearsIntrinsicRangedDeathTouchWarlord: {
@@ -691,7 +691,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Exorcise cannot touch a non-fantastic defender, and the melee 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.exorcise':
-        'Keep, and the absence is the rule under test. `exorciseFailProb` returns 0 for any defender that is not Fantastic (combat_special_attacks.js), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, fields.js), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` makes the Exorcise roll only against a Fantastic target ($005B2ABF; native/caster/apply_attack.c), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, fields.js), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
     },
   },
   exorciseUndeadExtraPenaltyWarlord: {
@@ -733,7 +733,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.destruction':
-        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 as soon as the defender carries Magic Immunity (its `destructionReachesRoll` test, combat_special_attacks.js), before the modifier is read at all, so the Destruction the fixture arms has no roll left for the ablation to remove; the comment above `destructionFailProb` records the deliberate asymmetry, that Death and Stoning Immunity do not apply to a Chaos-realm touch but Magic Immunity does. Magic Immunity is the live half. destructionWholeUnitCoM2 differs only in b.abilities.magicImmunity and pins 20.000 against this 0.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` makes the Destruction roll only against a target without Magic Immunity ($005B2DB6; native/caster/apply_attack.c), before its save is read at all, so the Destruction the fixture arms has no roll left for the ablation to remove; that gate tests no Death or Stoning Immunity, unlike the Death Touch and Stoning Touch gates beside it. Magic Immunity is the live half. destructionWholeUnitCoM2 differs only in b.abilities.magicImmunity and pins 20.000 against this 0.',
     },
   },
   destructionHighResistanceCoM2: {
@@ -746,7 +746,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: at effective Res 10 no Destruction roll can fail, so the result is 0 whatever save modifier the fixture sets, and the melee 1 is fully blocked by def 1.',
       'a.ability.destruction':
-        'Keep, and the absence is the rule under test. The discriminator is b.res, which is not an ablatable feature: `destructionFailProb` returns 0 once `effectiveRes >= 10` (combat_special_attacks.js), and res 10 with modifier 0 reaches exactly that. destructionWholeUnitCoM2 differs only in b.res and pins 20.000 against this 0.',
+        'Keep, and the absence is the rule under test. The discriminator is b.res, which is not an ablatable feature: the Destruction roll fails only where `Random(10) + 1` exceeds the effective resistance plus its save (`ResistanceRoll`, $00595CEC..$00595DAD; native/caster/apply_attack.c), and res 10 with save 0 makes that 10, which no die exceeds. destructionWholeUnitCoM2 differs only in b.res and pins 20.000 against this 0.',
     },
   },
   destructionRangedMagicCoM2: {
@@ -787,7 +787,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 20.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 75.000, sdIrrDmgToB: 75.000 },
     vacuity: {
       'b.ability.deathImmunity':
-        'Keep, and the absence is the rule under test. `destructionFailProb` tests only the engine version, Magic Immunity and the effective resistance (combat_special_attacks.js); it has no Death Immunity arm, unlike the next function down, `deathGazeFailProb`, which skips its roll on `deathImmunity`. Destruction is the live half. destructionWholeUnitCoM2 differs only in b.abilities.deathImmunity and pins the same 20.000, which is the assertion. The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures deathImmunity at com2_1.05.11. The seven others are all named in subs of TEST_TREE\'s mom_1.31 group, (test_tree.js), so CoM2\'s positive Death Immunity behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. `ApplyAttack` gates the Destruction roll on Magic Immunity alone ($005B2DB6; native/caster/apply_attack.c), with no Death Immunity test, unlike its Death Gaze, Death Touch and Life Steal gates. Destruction is the live half. destructionWholeUnitCoM2 differs only in b.abilities.deathImmunity and pins the same 20.000, which is the assertion. CoM2\'s positive Death Immunity behaviour is asserted elsewhere: createUndeadDeathImmunityCoM2, misleadRefusedDeathImmuneCoM2 and blackSleepRefusedDeathImmuneCoM2 configure it at com2_1.05.11.',
     },
   },
   destructionFiguresMoM131: {
@@ -1477,7 +1477,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test. The Hierophany block clears `AWeaponImmunity` on a cursed Warlord unit (`SETSTAT(U,AWeaponImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!). So the flag the fixture states is already gone where the melee arm reads it, and the Warlord Weapon Immunity bonus of 10 (combat_effects.js) is never added to the effective defense. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. The Hierophany block clears `AWeaponImmunity` on a cursed Warlord unit (`SETSTAT(U,AWeaponImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!). So the flag the fixture states is already gone where the melee arm reads it, and Warlord\'s `WeaponImmunityDefenseBonus` 10 (`EffectiveDefense`, $0059681A; native/caster/apply_attack.c) is never added to the effective defense. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
   hierophanyStripsMagicImmunityWarlord: {
@@ -1489,7 +1489,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.magicImmunity':
-        'Keep, and the absence is the rule under test. The same script block clears Magic Immunity (`SETSTAT(U,AMagicImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!), so the step that would set the effective defense to 100 on a magic-immune target (combat_effects.js) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. The same script block clears Magic Immunity (`SETSTAT(U,AMagicImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!), so `EffectiveDefense`\'s test that sets the defense to 100 on a magic-immune target ($005967F0; native/caster/apply_attack.c) finds no flag to read — its other term, `ismagic2`, is satisfied here, the ranged arm setting it from `Ismagicalranged` of the ranged type ($005B1B5D). Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
   hierophanyAdmitsBlackSleepMagicImmuneWarlord: {
@@ -1589,7 +1589,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. The Blaze of Glory block adds the Ranged field into the Thrown field (`UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`), and that field stands at exactly 0 here — Lionheart\'s compiled block puts +3 on a non-magical Ranged field (`if not Ismagicalranged(U.rangedtype)`, Units.RecalculateUnits.pas) and Weakness takes the same 3 back off it, both ahead of the late script hook\'s transfer. The block\'s other writes have nothing to act on either: a.def is 0, so moving Armor into Melee changes nothing; the Wall Crusher the block grants reaches no resolver in any fixture, since wall breaking is unmodelled; the Armor Piercing the block grants reaches a defender armor already at 0, halved by `effectiveDefense:armorPiercing` (combat_effects.js); and the fixture carries no First Strike to clear. Weakness is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. The Blaze of Glory block adds the Ranged field into the Thrown field (`UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`), and that field stands at exactly 0 here — Lionheart\'s compiled block puts +3 on a non-magical Ranged field (`if not Ismagicalranged(U.rangedtype)`, Units.RecalculateUnits.pas) and Weakness takes the same 3 back off it, both ahead of the late script hook\'s transfer. The block\'s other writes have nothing to act on either: a.def is 0, so moving Armor into Melee changes nothing; the Wall Crusher the block grants reaches no resolver in any fixture, since wall breaking is unmodelled; the Armor Piercing the block grants reaches a defender armor already at 0, halved by `EffectiveDefense`\'s Armor Piercing division ($00596722; native/caster/apply_attack.c); and the fixture carries no First Strike to clear. Weakness is the live half, which the sweep measures.',
     },
   },
   blazeOfGloryCarriesMindStormRangedPenaltyWarlord: {

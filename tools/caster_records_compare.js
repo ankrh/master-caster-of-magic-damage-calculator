@@ -185,8 +185,8 @@
 //     combat global (`SpellTypeGroup` 10), which writes the combat state, or a stated stage; else
 //     the last run's refusal.
 //
-// Warlord: the page does not publish its preparation (`CASTER_SUPPORT_TABLES`,
-// Calculator/caster_translate.js), so the port's is the headless `casterPrepareCards`; and the
+// Warlord: the port's preparation is the headless `casterPrepareCards`, which the page's
+// `ENGINE_ROUTINES.caster` serves it (Calculator/engines.js); and the
 // game runs the script set the port executes (`WARLORD_PORTED_SCRIPTS`, the oracle's "scripts"),
 // so a partial script port is compared with the game. Its data bindings are Warlord's own.
 //

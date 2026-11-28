@@ -1217,7 +1217,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that CoM2\'s Bless does not reach a melee attack whatever the attacker\'s realm, so neither the realm nor the Bless can move the 5.',
       'b.ability.bless':
-        'Keep, and the absence is the rule under test: CoM2\'s Bless defense arm is gated on a spell attack (effectiveDefense:bless requires ctx.spellId > 0), which a melee attack is not. blessResistBonusCoM2 and destructionBlessCoM2 are the live CoM2 arms, at delta 5 and 75.',
+        'Keep, and the absence is the rule under test: CoM2\'s Bless defense arm is gated on a spell attack (`EffectiveDefense`\'s Bless test requires `spellid > 0` with a Chaos or Death realm, $005966B8..$00596700), and `ApplyAttack` passes `spellid` 0 on every call, a melee one among them ($005B292A; native/caster/apply_attack.c). blessResistBonusCoM2 and destructionBlessCoM2 are the live CoM2 arms, at delta 5 and 75.',
     },
   },
   blessMeleeFromChaosCoM2: {

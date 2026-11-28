@@ -357,7 +357,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (`computeCasterDefenseForAttack`, combat_effects.js), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedCoM2 differs only in the ranged type and pins 0.',
+        'Keep, and the absence is the rule under test. `ApplyAttack`\'s ranged arm sets `islightning` from the ranged flags\' Armor Piercing or the ranged type 30 ($005B1B9C..$005B1BD9; native/caster/apply_attack.c). The card\'s Armor Piercing is the general `attackflags.armorpiercing` the `UNITS.INI` loader stores (native/caster/init.c), and a plain magical ranged is not type 30, so `EffectiveDefense`\'s Lightning Resist test ($0059670A) leaves Armor Piercing standing and its halving ($00596722) still runs. lightningResistCancelsAPLightningBoltRangedCoM2 differs only in the ranged type and pins 0.',
     },
   },
   lightningResistCancelsAPLightningBoltRangedWarlord: {
@@ -377,7 +377,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (`computeCasterDefenseForAttack`, combat_effects.js), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedWarlord differs only in the ranged type and pins 0.',
+        'Keep, and the absence is the rule under test. `ApplyAttack`\'s ranged arm sets `islightning` from the ranged flags\' Armor Piercing or the ranged type 30 ($005B1B9C..$005B1BD9; native/caster/apply_attack.c). The card\'s Armor Piercing is the general `attackflags.armorpiercing` the `UNITS.INI` loader stores (native/caster/init.c), and a plain magical ranged is not type 30, so `EffectiveDefense`\'s Lightning Resist test ($0059670A) leaves Armor Piercing standing and its halving ($00596722) still runs. lightningResistCancelsAPLightningBoltRangedWarlord differs only in the ranged type and pins 0.',
     },
   },
   levelWeaponBonus: {

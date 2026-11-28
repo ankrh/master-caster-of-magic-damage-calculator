@@ -22,7 +22,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Hillfort does not reach a melee attack, so the only feature the fixture adds cannot move the number.',
       'b.ability.hillfort':
-        'Keep, and the absence is the rule under test. Hillfort grants Missile Immunity in the late script hook (`UnitCalc.CAS`), and Missile Immunity changes the block roll only against a missile attack (the `missileImmunity` arm of the effective-defense sequence, combat_effects.js, reads `ctx.isMissile`, which only the ranged arm sets). A melee attack meets def 2 unchanged, so 3 - 2 = 1. hillfortMissileWarlord is the positive arm at 0 against this 1; it is not a one-value sibling, since it also swaps the melee attack for a missile one and sets rangedCheck and rangedDist.',
+        'Keep, and the absence is the rule under test. Hillfort grants Missile Immunity in the late script hook (`UnitCalc.CAS`), and Missile Immunity changes the block roll only against a missile attack (`EffectiveDefense`\'s Missile Immunity test, $00596805, reads its `ismissile` argument, which `ApplyAttack` sets only on its ranged arm, from `Ismissileranged` of the ranged type, $005B1B90; native/caster/apply_attack.c). A melee attack meets def 2 unchanged, so 3 - 2 = 1. hillfortMissileWarlord is the positive arm at 0 against this 1; it is not a one-value sibling, since it also swaps the melee attack for a missile one and sets rangedCheck and rangedDist.',
     },
   },
 
@@ -262,7 +262,7 @@ definePresets({
     expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.poison':
-        'Keep. Inert as a consequence of the assertion: the Venom block of `UnitCalc.CAS` (ending at UnitCalc.CAS!NOVENOM!) writes Poison Immunity, and poisonFailProb returns 0 outright for an immune defender rather than modifying the roll (combat_special_attacks.js, through poisonReachesRoll), so the attacker\'s poison strength has no roll left to size and any value of it reaches the same 0. b.ability.venom is the live half - ablating it removes the immunity and the poison lands. dmgToA is untouched by this ablation: the 1.000 is the Poison 1 the same block grants B, riding B\'s counterattack.',
+        'Keep. Inert as a consequence of the assertion: the Venom block of `UnitCalc.CAS` (ending at UnitCalc.CAS!NOVENOM!) writes Poison Immunity, and `ApplyAttack` makes its Poison rolls only against a target without Poison Immunity ($005B2DF9..$005B2E0B; native/caster/apply_attack.c) rather than the immunity modifying the roll, so the attacker\'s poison strength has no roll left to size and any value of it reaches the same 0. b.ability.venom is the live half - ablating it removes the immunity and the poison lands. dmgToA is untouched by this ablation: the 1.000 is the Poison 1 the same block grants B, riding B\'s counterattack.',
     },
   },
 
@@ -523,7 +523,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: the Rust block clears the flag, `SETSTAT(U,ALargeShield,0,0)` at UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);". The ranged Defense bonus is read from the calculated abilities (the `largeShield` arm of the effective-defense sequence, combat_effects.js), which by then sees no Large Shield, so the +3 never lands and stating the ability or not reaches the same Defense. b.ability.rust is the live half. The clear is positioned rather than final, which is a separate claim held elsewhere: fortificationRestoresRustedLargeShieldWarlord (presets_immunities_and_abilities.js) is the fixture where a later block reads what the clear left and grants Large Shield back.',
+        'Keep, and the absence is the rule under test: the Rust block clears the flag, `SETSTAT(U,ALargeShield,0,0)` at UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);". The ranged Defense bonus is read from the calculated abilities (`EffectiveDefense`\'s Large Shield test on a ranged call, $0059664B; native/caster/apply_attack.c), which by then sees no Large Shield, so the +3 never lands and stating the ability or not reaches the same Defense. b.ability.rust is the live half. The clear is positioned rather than final, which is a separate claim held elsewhere: fortificationRestoresRustedLargeShieldWarlord (presets_immunities_and_abilities.js) is the fixture where a later block reads what the clear left and grants Large Shield back.',
     },
   },
   rustFantasticUnaffectedWarlord: {
@@ -735,7 +735,7 @@ definePresets({
     expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: the Illusion arm of the effective-defense sequence (combat_effects.js) zeroes Defense only against a defender without Illusion Immunity, and Rebuild grants the defender Illusion Immunity. With the immunity standing the arm is closed, so the attack is scored against the defender\'s full Defense exactly as an ordinary one would be and removing it from the fixture changes nothing. b.ability.rebuild is the live half, and it moves both numbers: the immunity goes with it and the Defense collapses to 0, while B also loses Rebuild\'s ungated +2 melee that its 0.600 counterattack is made of.',
+        'Keep, and the absence is the rule under test: `EffectiveDefense` returns Defense 0 against an Illusion attack ($0059663B) only where the defender lacks Illusion Immunity, which clears the attack\'s Illusion flag first ($00596625..$00596637; native/caster/apply_attack.c), and Rebuild grants the defender Illusion Immunity. With the immunity standing the arm is closed, so the attack is scored against the defender\'s full Defense exactly as an ordinary one would be and removing it from the fixture changes nothing. b.ability.rebuild is the live half, and it moves both numbers: the immunity goes with it and the Defense collapses to 0, while B also loses Rebuild\'s ungated +2 melee that its 0.600 counterattack is made of.',
     },
   },
   rebuildBaseDeathImmunitySkipsCauseFearWarlord: {

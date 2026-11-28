@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
+| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
@@ -68,15 +68,16 @@ answers, cited below as control-set D1–D10.
 
 ### F922 — Warlord fixtures from the oracles
 
-Category: **faithfulness**. Every Warlord fixture the port computes agrees with
-`tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or is one those skip
-(off-card allies; Gods Play Dices). Remaining: take from the oracles each fixture still pending,
-once its input is executed or decided, and confirm against them the fixtures the page began
-computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
+Category: **faithfulness**. Each computed Warlord fixture is to agree with
+`tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or be one those skip
+(off-card allies; Gods Play Dices). Ask before a run longer than a few minutes.
+- Not yet confirmed under the oracles' current sources (user, 2026-11-28): about 336 fixtures have
+  no cached attack result (`node tools/caster_attack_compare.js --version com2_warlord_1.5.12.9
+  --all`, about 6–13 s each uncached, so 40–70 min), and the records tool, which caches nothing,
+  has run on 5 (`node tools/caster_records_compare.js --version com2_warlord_1.5.12.9`, about 15 s
+  each, so about 2 h for the corpus).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
-- Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
-  names), mostly in `vacuity` notes of Warlord fixtures.
 
 ### F923 — Warlord sweep
 
