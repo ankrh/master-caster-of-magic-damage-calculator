@@ -801,7 +801,7 @@ function casterRequestMarked(values, key, version) {
   const def = casterAbilityUiDef(key);
   if (def) return key in values && values[key] !== versionGatedClearedValue(def, version);
   const row = globalField(key);
-  const off = fieldOffValue(row);
+  const off = fieldOffValue(row, version);
   return row.type === 'num' ? Number(values[key]) !== off : values[key] !== off;
 }
 
@@ -1563,7 +1563,7 @@ function casterContextFromFacts(factsA, factsB, globals) {
   const reasons = [];
   for (const field of REQUIRED_GLOBAL_FIELDS.filter(key => key !== 'version')) {
     const row = globalField(field);
-    const off = fieldOffValue(row);
+    const off = fieldOffValue(row, version);
     const value = globals[field];
     const isOff = row.type === 'num' ? Number(value) === off : value === off;
     if (isOff) continue;

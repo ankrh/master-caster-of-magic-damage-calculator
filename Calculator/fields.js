@@ -37,6 +37,7 @@
 // Global and card row fields:
 //   maxIn   a number field's highest value by version, where a version's control offers fewer than
 //           `max` (`fieldNumberRange`);
+//   minIn   likewise its lowest value by version, above `min`;
 // Card row fields:
 //   control       the card control's id after the side prefix;
 //   step          where present, the number field offers only the multiples of it in its range;
@@ -129,6 +130,14 @@ function fieldRow(row) {
       }
       row.maxIn = Object.freeze({ ...row.maxIn });
     }
+    if (row.minIn !== undefined) {
+      if (row.step !== undefined || !Object.entries(row.minIn).every(([version, min]) =>
+        Number.isInteger(min) && min > row.min
+        && min <= (row.maxIn && Object.hasOwn(row.maxIn, version) ? row.maxIn[version] : row.max))) {
+        throw new Error(`${where} states a version's lowest value outside its range.`);
+      }
+      row.minIn = Object.freeze({ ...row.minIn });
+    }
     if (row.step !== undefined && !(Number.isInteger(row.step) && row.step > 0
       && row.min % row.step === 0 && row.max % row.step === 0)) {
       throw new Error(`${where} states a step its range does not end on.`);
@@ -148,7 +157,11 @@ function fieldRow(row) {
 // contiguous.
 const GLOBAL_FIELDS = Object.freeze([
   { key: 'rangedCheck', type: 'bool', frame: 'attack', matrix: false },
-  { key: 'rangedDist', type: 'num', min: 1, max: 99, off: 2, frame: 'attack', matrix: 'ranged' },
+  // CoM2 and Warlord offer 3 to 9: `click_squares` (native/caster/click.c) establishes no square
+  // beyond 9, and 3 states any distance from 1 to 3, below `RangedPenalty`'s start at 4.
+  { key: 'rangedDist', type: 'num', min: 1, max: 99, off: 2,
+    minIn: { 'com2_1.05.11': 3, 'com2_warlord_1.5.12.9': 3 },
+    maxIn: { 'com2_1.05.11': 9, 'com2_warlord_1.5.12.9': 9 }, frame: 'attack', matrix: 'ranged' },
   { key: 'trueLight', type: 'bool', frame: 'battlefield', realm: 'life' },
   { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
   // MoM 1.31 and CP 1.60: whether player 0 holds Eternal Night.
@@ -282,11 +295,14 @@ function globalField(key) { return registryRow(GLOBAL_FIELDS, key, 'globalField'
 function cardField(key) { return registryRow(CARD_FIELDS, key, 'cardField'); }
 
 // A number field's range, `{ min, max, step }`, under `version` where one is given: its control
-// offers the integers from `min` to the version's highest value (`maxIn`), else to `max`.
+// offers the integers from the version's lowest value (`minIn`), else `min`, to the version's
+// highest value (`maxIn`), else `max`.
 function fieldNumberRange(field, version) {
+  const min = version && field.minIn && Object.hasOwn(field.minIn, version)
+    ? field.minIn[version] : field.min;
   const max = version && field.maxIn && Object.hasOwn(field.maxIn, version)
     ? field.maxIn[version] : field.max;
-  return { min: field.min, max, ...(field.step !== undefined ? { step: field.step } : {}) };
+  return { min, max, ...(field.step !== undefined ? { step: field.step } : {}) };
 }
 
 // The values a field's control offers, in its order; a level's under `version` where one is given.
@@ -300,13 +316,14 @@ function fieldValues(field, version) {
 }
 
 // The field's off value, typed: a boolean, a select's value, or an integer. A number field's is the
-// one its row states (`off`), else the value of its range nearest 0. A fresh page, Reset and a
-// fixture that does not state the field all hold it.
-function fieldOffValue(field) {
+// one its row states (`off`), else 0, each as the value of its range nearest it, under `version`
+// where one is given (`fieldNumberRange`). A fresh page, Reset and a fixture that does not state the
+// field all hold it.
+function fieldOffValue(field, version) {
   if (field.type === 'bool') return false;
   if (field.type === 'select') return field.options[0][0];
-  if (field.off !== undefined) return field.off;
-  return Math.min(Math.max(0, field.min), field.max);
+  const { min, max } = fieldNumberRange(field, version);
+  return Math.min(Math.max(field.off ?? 0, min), max);
 }
 
 // `value` as the field's control holds it: a tick a boolean, anything else its text.

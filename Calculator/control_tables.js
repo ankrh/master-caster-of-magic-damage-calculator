@@ -1767,8 +1767,10 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'unit can take\npart in water combat.' },
 
   rangedCheck: { tooltip: null },
-  // `RangedPenalty` ($005B1800..$005B1927).
+  // `RangedPenalty` ($005B1800..$005B1927); 3 states 1 to 3 (`click_squares`,
+  // native/caster/click.c).
   rangedDist: { tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
+    + '3 covers 1 to 3 squares.\n'
     + 'Missile and boulder attacks: −10% To hit at 4 or more squares, and −3% more\n'
     + 'for each square beyond 4.' },
   darkness: { tooltip: 'Death units: +1 melee, ranged, thrown and breath strength, +1 defense\n'

@@ -7,7 +7,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp: 10 },
     b: { def: 2, toBlkMod: 70, hp: 10, cityPosition: 'wall' },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hillfort: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -31,7 +31,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp: 10 },
     b: { def: 2, toBlkMod: 70, hp: 10, cityPosition: 'wall', abilities: { hierophany: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hillfort: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
     vacuity: {
@@ -156,7 +156,7 @@ definePresets({
     version: V_WARLORD,
     a: { figs:6, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:1, dmg:3, abilities: { rage: true } },
     b: { atk:0, def:0, hp:30 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000, regDmgToA: 3.000, sdRegDmgToA: 0.000 },
   },
   rageDynamicCounterFirstStrikeWarlord: {
@@ -279,7 +279,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalDefenseWarlord: {
@@ -423,7 +423,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { rebuild: true } },
     b: { def:3, toBlkMod:70, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   colossalStrengthMeleeWarlord: {
@@ -438,7 +438,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { colossalStrength: true } },
     b: { def:2, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13, sdDmgToB: 0.000 },
   },
   colossalStrengthThrownWarlord: {
@@ -453,7 +453,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'magic' } }, hitChance:70, hp:10, abilities: { colossalStrength: true } },
     b: { def:2, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -481,7 +481,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { colossalStrength: true, lionheart: true } },
     b: { def:2, toBlkMod:70, hp:30 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17, sdDmgToB: 0.000 },
   },
   rustMeleePenaltyWarlord: {
@@ -496,7 +496,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, abilities: { rust: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
   },
   rustBoulderRangedPenaltyWarlord: {
@@ -504,7 +504,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:10, type:'boulder' } }, hitChance:70, hp:10, abilities: { rust: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
   },
   rustEliminatesThrownWarlord: {
@@ -519,7 +519,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:20, abilities: { rust: true, largeShield: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':
@@ -550,7 +550,7 @@ definePresets({
     a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
       abilities: { spiritLink:true, apotheosis:true, rust:true } },
     b: { def:0, hp:30 },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.1, sdDmgToB: 1.889 },
   },
   rustRefusedBySanctifiedClergyCalculatedFantasticWarlord: {
@@ -559,7 +559,7 @@ definePresets({
     a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
       abilities: { customAttribute: 'clergy', sanctify:true, rust:true } },
     b: { def:0, hp:20 },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 1.449 },
   },
   divineProtectionLuckyToHitWarlord: {
@@ -649,7 +649,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { luckyStar: true } },
     b: { def:0, hp:30 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   luckyStarAuraSkipsThrownAndBreathWarlord: {

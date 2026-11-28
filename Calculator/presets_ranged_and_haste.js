@@ -220,7 +220,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.840, sdDmgToB: 0.367 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`); distPenaltyCoM2_9 differs only in rangedDist and pins 0.750, and the two together fix both the intercept and the slope.',
     },
   },
   // Which projectile type the penalty asks about: the finished one, not the permanent one.
@@ -257,13 +257,13 @@ definePresets({
         'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder as uncapped at four steps (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); its three rangedDist siblings pin 1.000, 0.900 and 0.700.',
     },
   },
-  distPenaltyCoM2_16: {
-    desc: 'CoM2 1.05.11: range 16 → −10% − 3%×(16−4) = −46% → 54% effective',
+  distPenaltyCoM2_9: {
+    desc: 'CoM2 1.05.11: range 9, the farthest the control offers → −10% − 3%×(9−4) = −25% → 75% effective',
     version: V_COM2,
     a: { hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 16,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
+    rangedCheck: true, rangedDist: 9,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.750, sdDmgToB: 0.433 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rangedDist, which candidates() does not enumerate. The far end of the CoM2 ladder (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`), and with distPenaltyCoM2_6 it fixes both the intercept and the slope.',
@@ -329,11 +329,11 @@ definePresets({
     },
   },
   adjacentRangedClickStaysRangedCoM2: {
-    desc: 'The CoM2 click at distance 1 is ranged whatever the strengths: with Shift up `@Ui@HumanAttackType` chooses ranged whenever `@Combat@Rangedattackvalid` holds, and that test reads only the ranged type and ammunition, with no distance test (Caster binary/F521.evidence.md). So missile 1 at 100% against Defense 0 deals 1.000 and draws no counter, where the DOS builds\' adjacent test, ranged only when ranged strength exceeds half the melee, would melee for 10 and a counter. The attack instrument (tools/caster_attack_compare.js) agrees with the ranged attack\'s numbers (enumerated); it calls the routine the card chose, so the choice itself rests on F521.',
+    desc: 'The CoM2 ranged click at distance 3 or less, which states adjacent units too (`click_squares`, native/caster/click.c), is ranged whatever the strengths: with Shift up `@Ui@HumanAttackType` chooses ranged whenever `@Combat@Rangedattackvalid` holds, and that test reads only the ranged type and ammunition, with no distance test (Caster binary/F521.evidence.md). So missile 1 at 100% against Defense 0 deals 1.000 and draws no counter, where the DOS builds\' adjacent test, ranged only when ranged strength exceeds half the melee, would melee for 10 and a counter. The attack instrument (tools/caster_attack_compare.js) agrees with the ranged attack\'s numbers (enumerated); it calls the routine the card chose, so the choice itself rests on F521.',
     version: V_COM2,
     a: { atk:10, hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { atk:1, def:0, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   // `ApplyAttack`'s ATRanged arm ($005B1B9C..$005B1BD9, `Combat.ApplyAttack.pas`) sets
@@ -345,7 +345,7 @@ definePresets({
     version: V_COM2,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   lightningResistKeepsAPMagicRangedCoM2: {
@@ -353,7 +353,7 @@ definePresets({
     version: V_COM2,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
@@ -365,7 +365,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   lightningResistKeepsAPMagicRangedWarlord: {
@@ -373,7 +373,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
@@ -649,7 +649,7 @@ definePresets({
       level:'elite', hitChance:70, hp:10,
       abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   levelRangedGateZeroStrengthWarlord: {
@@ -659,7 +659,7 @@ definePresets({
       level:'elite', hitChance:70, hp:10,
       abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   levelThrownGateBaseRecordWarlord: {
@@ -684,7 +684,7 @@ definePresets({
     aUnitName: 'Wanderer',
     a: { level: 'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:50 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.225 },
     vacuity: {
       'name-binds-nothing':
@@ -700,7 +700,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMissileWarlord: {
@@ -708,7 +708,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMagicCoM2: {
@@ -716,7 +716,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMagicWarlord: {
@@ -724,7 +724,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   deathTouchRangedMissileCoM2: {
@@ -732,7 +732,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMissileWarlord: {
@@ -740,7 +740,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMagicCoM2: {
@@ -748,7 +748,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMagicWarlord: {
@@ -756,7 +756,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   focusMagicMovesStoningOffRangedWarlord: {
@@ -764,7 +764,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { focusMagic: true, stoningTouch: -3 } },
     b: { def:4, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   focusMagicMovesDeathOffBreathWarlord: {
@@ -1803,7 +1803,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, 
       abilities: { haste: true } },
     b: { def: 0, hp: 20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   hasteRangedDoubles: {
@@ -1984,7 +1984,7 @@ definePresets({
     a: { figs:1, atk:0, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Chaos' }, modernAttacks: { ranged: { strength:4, type:'magic' }, fireBreath: { strength:3, type:'fire' } } },
     b: { figs:1, def:0, res:0, hp:30 },
     nodeAura: 'chaos',
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   nodeAuraNoMeleeWithoutAttackCoM2: {
@@ -2039,7 +2039,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
@@ -2488,7 +2488,7 @@ definePresets({
     version: V_WARLORD,
     a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   eternalNightMagicRangedWarlord: {
@@ -2496,7 +2496,7 @@ definePresets({
     version: V_WARLORD,
     a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'magic' } }, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   eternalNightDeathUnitNoPoorSightWarlord: {
@@ -2504,7 +2504,7 @@ definePresets({
     version: V_WARLORD,
     a: { hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   eternalNightPoorVisionReadsRealmAtItsOwnBlockWarlord: {
@@ -2512,7 +2512,7 @@ definePresets({
     version: V_WARLORD,
     a: { figs:1, hitChance:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, identity: { baseRace: 'Death' }, abilities: { ccDefense: true } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.eternalNight':
@@ -2524,7 +2524,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Goblin Night Goblins',
     b: { figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.000, sdDmgToB: 3.146 },
   },
   eternalNightGoblinBowmenNotExemptWarlord: {
@@ -2532,7 +2532,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Goblin Bowmen',
     b: { figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 1.349 },
   },
   eternalNightThrownUnaffectedWarlord: {

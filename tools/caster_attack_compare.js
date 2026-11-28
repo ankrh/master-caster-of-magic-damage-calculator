@@ -479,7 +479,8 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // Ruling's: Outside a square of the 29 by 29 map not in the city's 4x4, 6 <= x <= 9 and
 // 10 <= y <= 13 (`inferred_InsideWallCoordinates` $005B3ECC..$005B3EFC, F459.6.evidence.md), Wall
 // one of its twelve boundary squares, Inner one of its four inner squares; the distance is
-// Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, else 1.
+// Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, whose 3
+// states any distance up to 3 (`click_squares`, native/caster/click.c), else 1.
 // The card's refusing test of a rule whose test is not named by the rule itself.
 const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings',
   'Sorcery Node without its aura': 'Node aura' });
@@ -499,11 +500,13 @@ function ruleOf(state, prepared) {
   const kind = (x, y) => (!inside(x, y) ? 'outside'
     : x === 6 || x === 9 || y === 10 || y === 13 ? 'wall' : 'inner');
   const distance = state.globals.rangedCheck ? Number(state.globals.rangedDist) : 1;
+  const nearest = distance === 3 ? 1 : distance;
   for (let y = 1; y <= 29; y++) for (let x = 1; x <= 29; x++) {
     if (kind(x, y) !== state.b.cityPosition) continue;
     for (let y2 = 1; y2 <= 29; y2++) for (let x2 = 1; x2 <= 29; x2++) {
       if (kind(x2, y2) === state.a.cityPosition
-        && Math.max(Math.abs(x2 - x), Math.abs(y2 - y)) === distance) return null;
+        && Math.max(Math.abs(x2 - x), Math.abs(y2 - y)) >= nearest
+        && Math.max(Math.abs(x2 - x), Math.abs(y2 - y)) <= distance) return null;
     }
   }
   return 'city positions';

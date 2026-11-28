@@ -245,7 +245,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           poxHost: true,
           blazingEyes: variant % 3,
           rangedCheck: true,
-          rangedDist: 1 + (variant % 5),
+          rangedDist: fieldNumberRange(globalField('rangedDist'), version).min + (variant % 5),
           // Warlord's terrain and combat-city globals, each on its own rotation.
           combatTile: other(vocabularies.combatTile, variant),
           combatMineral: other(vocabularies.combatMineral, variant + 2),

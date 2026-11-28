@@ -78,7 +78,7 @@ definePresets({
     version: V_WARLORD,
     a: { identity: { isHero: true }, atk:0, modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10, abilities: { transmuteEquipment: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   transmuteEquipmentNonHeroAdamantiumWarlord: {
@@ -390,7 +390,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10, abilities: { bloodLust: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -404,7 +404,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10, abilities: { bloodLust: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -539,7 +539,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { bloodSucker: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
@@ -629,7 +629,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { revenant: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -654,7 +654,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { revenant: true, deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   revenantGrantsUndeadImmunityWarlord: {
@@ -754,7 +754,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { destruction: 0 } },
     b: { figs:4, def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 20.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 75.000, sdIrrDmgToB: 75.000 },
   },
   destructionRangedMagicWarlord: {
@@ -762,7 +762,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { destruction: 0 } },
     b: { figs:4, def:1, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 20.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 75.000, sdIrrDmgToB: 75.000 },
   },
   destructionBlessCoM2: {
@@ -917,7 +917,7 @@ definePresets({
     aUnitName: 'Catapult',
     a: { abilities: { combatSummoned: true, angelicGuardians: true } },
     b: { def:20, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   angelicGuardiansSpiritLinkedChaosWarlord: {
@@ -1106,7 +1106,7 @@ definePresets({
     hurricaneHolders: 2,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 0.794 },
   },
 
@@ -1156,7 +1156,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { ranged: { strength:5, type:'missile' } }, hitChance:70, hp:10, abilities: { soulFlay: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   soulFlayArmorRecruitWarlord: {
@@ -1231,7 +1231,7 @@ definePresets({
     poxHost: true,
     a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
@@ -1264,7 +1264,7 @@ definePresets({
     poxHost: true,
     a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:10, identity: { baseRace: 'Goblin' } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   goblinPoxGoblinResistanceWarlord: {
@@ -1281,7 +1281,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Barbarian Bowmen',
     bUnitName: 'Goblin Poxbearers',
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   goblinPoxOffCardRosterRangedWarlord: {
@@ -1290,7 +1290,7 @@ definePresets({
     poxHost: true,
     aUnitName: 'Barbarian Bowmen',
     bUnitName: 'Barbarian Spearmen',
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
@@ -1493,7 +1493,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, hierophany: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.magicImmunity':
@@ -1919,12 +1919,12 @@ definePresets({
     bUnitName: 'Zombies',
     expected: { dmgToA: 1.871, sdDmgToA: 1.710, dmgToB: 9.424, sdDmgToB: 2.316, regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 1.871, sdUndDmgToA: 1.710, regDmgToB: 7.024, sdRegDmgToB: 1.981, irrDmgToB: 2.400, sdIrrDmgToB: 1.200 },
   },
-  rangedDistanceTwoRosterWarlord: {
-    desc: 'A Warlord ranged click at distance 2: Longbowmen against Orc Spearmen, no counterattack: 0 to A, 4.714 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated).',
+  rangedDistanceNearRosterWarlord: {
+    desc: 'A Warlord ranged click at distance 3 or less: Longbowmen against Orc Spearmen, no counterattack: 0 to A, 4.714 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated).',
     version: V_WARLORD,
     aUnitName: 'Longbowmen',
     bUnitName: 'Orc Spearmen',
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.714, sdDmgToB: 1.659, regDmgToB: 4.743, sdRegDmgToB: 1.729 },
   },
   obsolescenceXenoveterinaryArmorcladFantasticWarlord: {
@@ -1942,7 +1942,7 @@ definePresets({
       abilities: { customAttribute: 'mechanical', obsolescenceRearmament: true, heatPowerEngine: true,
         energyBeamWeapons: true } },
     b: { def:5, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 });

@@ -114,9 +114,11 @@ const RECEIVED_BONUSES = [1, 2, 3, 5, 10];
 const CUSTOM_RANGES = { figs: [1, 8], atk: [0, 10], def: [0, 8], res: [0, 10], hp: [1, 12],
   rtb: [1, 8] };
 const TO_HIT = [-20, -10, 0, 10, 20, 30];
-const MAX_DISTANCE = 6;            // CoM2: its ladder's slope reaches past 6 (distPenaltyCoM2_16)
-const MAX_DISTANCE_COM2 = 10;
-const ADJACENT_SHOT = 0.15;       // --ranged-share: the share of ranged clicks made at distance 1
+const MAX_DISTANCE = 6;
+// CoM2 and Warlord: the Ranged attack distance offers 3, which states 1 to 3, up to 9 (`fields.js`).
+const MIN_DISTANCE_COM2 = 3;
+const MAX_DISTANCE_COM2 = 9;
+const ADJACENT_SHOT = 0.15;       // --ranged-share: the share of ranged clicks made at the nearest distance
 // A roster unit's ranged attack the Ranged attack control can click with (`units_mom.js`).
 const CLICK_RANGED = /^(Missile|Boulder|Magic)/;
 const TWINNED = new Set();        // innate keys a request control shares (`main`)
@@ -421,9 +423,10 @@ function fixture(core, rand, units, marks, ranged) {
   for (const m of marks.filter(x => x.side === null)) preset[m.key] = m.value;
   if (ranged !== undefined) preset.rangedCheck = ranged;
   if (preset.rangedCheck) {
+    const near = core.modern ? MIN_DISTANCE_COM2 : 1;
     const far = core.modern ? MAX_DISTANCE_COM2 : MAX_DISTANCE;
-    preset.rangedDist = ranged === undefined ? int(rand, [1, far])
-      : rand() < ADJACENT_SHOT ? 1 : int(rand, [2, far]);
+    preset.rangedDist = ranged === undefined ? int(rand, [near, far])
+      : rand() < ADJACENT_SHOT ? near : int(rand, [near + 1, far]);
   }
   return preset;
 }

@@ -706,7 +706,9 @@ function renderControls(state) {
     rebuildAbilityItemsForVersion(state.version);
     // A number field's range under the version (`fieldNumberRange`, `fields.js`).
     for (const field of GLOBAL_FIELDS.filter(row => row.type === 'num')) {
-      document.getElementById(field.key).max = String(fieldNumberRange(field, state.version).max);
+      const { min, max } = fieldNumberRange(field, state.version);
+      document.getElementById(field.key).min = String(min);
+      document.getElementById(field.key).max = String(max);
     }
     for (const field of CARD_FIELDS.filter(row => row.maxIn)) {
       for (const prefix of ['a', 'b']) {

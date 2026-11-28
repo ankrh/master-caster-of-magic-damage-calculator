@@ -408,16 +408,18 @@ function migratedSavedLevels(blob) {
   return migrated;
 }
 
-// `globals` with each number field above the highest value `version`'s control offers
-// (`fieldNumberRange`, `fields.js`) stated at that value. The one such field is CoM 1's Chaos
-// Surge holders, whose count beyond its five wizards states that every wizard holds it.
-function globalsInVersionRange(globals, version) {
+// `globals` with each number field of `fields` outside the range `version`'s control offers
+// (`fieldNumberRange`, `fields.js`) stated at the value of the range nearest it: CoM 1's Chaos
+// Surge holders, whose count beyond its five wizards states that every wizard holds it, and CoM2's
+// and Warlord's Ranged attack distance, whose 3 states any distance up to 3.
+function globalsInVersionRange(globals, version, fields = GLOBAL_FIELDS) {
   const next = { ...globals };
-  for (const field of GLOBAL_FIELDS) {
+  for (const field of fields) {
     if (field.type !== 'num') continue;
-    const { max } = fieldNumberRange(field, version);
+    const { min, max } = fieldNumberRange(field, version);
     const value = numberControlEntry(field, next[field.key]);
     if (value !== null && value > max) next[field.key] = String(max);
+    if (value !== null && value < min) next[field.key] = String(min);
   }
   return next;
 }
@@ -438,20 +440,21 @@ function cardInVersionRange(card, version) {
 
 // The matrix's rows with each side's row of a card number field above the highest value
 // `version`'s control offers stated at that value, as the card's is (`cardInVersionRange`).
-function matrixInVersionRange(matrix, version) {
+function matrixInVersionRange(matrix, version, globalFields = GLOBAL_FIELDS) {
   let next = matrix;
   const clamp = (box, key, field) => {
     if (!Array.isArray(next[box])) return;
-    const { max } = fieldNumberRange(field, version);
+    const { min, max } = fieldNumberRange(field, version);
     const rows = next[box].map(row => (row && row.key === key
       && typeof row.value === 'number' && numberControlEntry(field, row.value) !== null
-      && row.value > max ? { ...row, value: max } : row));
+      && (row.value > max || row.value < min)
+      ? { ...row, value: row.value > max ? max : min } : row));
     if (rows.some((row, i) => row !== next[box][i])) next = { ...next, [box]: rows };
   };
   for (const field of CARD_FIELDS.filter(row => row.maxIn && row.matrix)) {
     for (const box of ['a', 'b']) clamp(box, field.matrix.key, field);
   }
-  for (const field of GLOBAL_FIELDS.filter(row => row.maxIn && row.matrix !== false)) {
+  for (const field of globalFields.filter(row => (row.maxIn || row.minIn) && row.matrix !== false)) {
     clamp('global', field.key, field);
   }
   return next;
@@ -461,18 +464,28 @@ function matrixInVersionRange(matrix, version) {
 // controls offer (`globalsInVersionRange`, `cardInVersionRange`, `matrixInVersionRange`): the
 // migration of a saved state or share link from before CoM 1's Chaos Surge holders offered 0 to 5,
 // and from before a DOS version's Damage Taken offered 0 to 200 (CLAUDE.md, *Input/output
-// contract*). A part that is not a saved object is left for the restore's checks.
+// contract*). A part that is not a saved object is left for the restore's checks. The fields of
+// `SAVED_RANGES_UNMIGRATED` are not migrated: a saved state stating a value its version's control
+// no longer offers does not restore.
 function migratedSavedRanges(blob) {
   const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
   if (typeof blob.version !== 'string') return blob;
   const migrated = { ...blob };
-  if (isObject(blob.globals)) migrated.globals = globalsInVersionRange(blob.globals, blob.version);
+  const fields = GLOBAL_FIELDS.filter(field => !SAVED_RANGES_UNMIGRATED.includes(field.key));
+  if (isObject(blob.globals)) {
+    migrated.globals = globalsInVersionRange(blob.globals, blob.version, fields);
+  }
   for (const side of ['a', 'b']) {
     if (isObject(blob[side])) migrated[side] = cardInVersionRange(blob[side], blob.version);
   }
-  if (isObject(blob.matrix)) migrated.matrix = matrixInVersionRange(blob.matrix, blob.version);
+  if (isObject(blob.matrix)) migrated.matrix = matrixInVersionRange(blob.matrix, blob.version, fields);
   return migrated;
 }
+
+// The globals whose saved values outside their version's range are not migrated
+// (`migratedSavedRanges`): CoM2's and Warlord's Ranged attack distance, whose 1, 2 and 10 to 99
+// they no longer offer.
+const SAVED_RANGES_UNMIGRATED = Object.freeze(['rangedDist']);
 
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).

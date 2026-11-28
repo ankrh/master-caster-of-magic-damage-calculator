@@ -1378,7 +1378,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:20, hp:10, abilities: { vertigo: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.250, sdDmgToB: 0.433 },
   },
   vertigoRangedExitRebuildCoM1: {
@@ -1716,7 +1716,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { blazingMarch: true } },
     b: { def:2, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blazingMarchFlameBladeStacksCoM2: {
@@ -1724,7 +1724,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { blazingMarch: true, flameBlade: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   blazingMarchThrownWarlord: {
@@ -2097,7 +2097,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:5, type:'missile' } }, hitChance:70, hp:10, abilities: { outlanderWizard: true, energyBeamWeapons: true } },
     b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -2159,7 +2159,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10,
       abilities: { outlanderWizard: true, ballisticsTraining: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   ballisticsTrainingThrownWarlord: {
@@ -2281,7 +2281,7 @@ definePresets({
     version: V_COM2,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength:6, type:'missile' } }, hitChance:70, hp:20, abilities: { holyBonus: 4, enchantment_holyBonus: 4 } },
     b: { figs:1, atk:0, def:2, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   supremeLightReadsWarpedResistanceCoM2: {
@@ -2290,7 +2290,7 @@ definePresets({
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:20 },
     b: { figs:1, atk:0, def:3, res:12, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true, warpResist: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.supremeLight':
@@ -2303,7 +2303,7 @@ definePresets({
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:20 },
     b: { figs:1, atk:0, def:3, res:12, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   holyBonusSkipsFocusCreatedRangedCoM2: {
@@ -2312,7 +2312,7 @@ definePresets({
     a: { figs:1, atk:0, hitChance:70, hp:20,
       abilities: { focusMagic: true, holyBonus: 4, enchantment_holyBonus: 4 } },
     b: { figs:1, atk:0, def:2, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.holyBonus':
@@ -2328,7 +2328,7 @@ definePresets({
     // The tick is the measuring instrument: the click is ranged, and the volley of
     // the emptied Ranged field deals 0. Let the +2 land on the emptied field and the volley fires
     // for 2, which is the regression this fixture exists to catch.
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.supremeLight':
@@ -2385,7 +2385,7 @@ definePresets({
     cloudOfShadow: true,
     aUnitName: 'Beastmen Magicians',
     b: { figs:1, atk:0, def:0, hp:30 },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.800, sdDmgToB: 1.960 },
   },
   holyArmorThresholdBeforeNodeAuraCoM2: {
@@ -2619,7 +2619,7 @@ definePresets({
     a: { figs:1, atk:0, hp:20, hitChance:70,
       modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName: 'Golem',
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.700, sdDmgToB: 1.520 },
   },
   golemElementalIntrinsicCoM1: {
@@ -2645,42 +2645,42 @@ definePresets({
   },
   golemElementalArmorCoM2: {
     desc: 'CoM2 roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%.',
-    version: V_COM2, rangedCheck:true, rangedDist:1,
+    version: V_COM2, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
   },
   golemElementalBothCoM2: {
     desc: 'CoM2 roster Golem, both requested protections. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%. The additional Resist Elements request is admitted into the combat carrier without another defense contribution.',
-    version: V_COM2, rangedCheck:true, rangedDist:1,
+    version: V_COM2, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
   },
   golemElementalIntrinsicWarlord: {
     desc: 'Warlord roster Golem, intrinsic protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4. Its first 15 defense dice block at 40%; later dice use the source cap of 30%.',
-    version: V_WARLORD, rangedCheck:true, rangedDist:1,
+    version: V_WARLORD, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: {} },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.600, sdDmgToB: 1.625 },
   },
   rustKeepsElementalArmorWarlord: {
     desc: 'Rust is its compiled curse alone (CLAUDE.md, *Deliberate deviations*): the landed curse clears Large Shield, and the second roll of its COSpell.CAS block (COSpell.CAS!NOTHIEROPHANY! onward), which would clear Elemental Armor, is not run. Twenty certain magic hits meet defense 2 plus Elemental Armor +12, blocked at 100%: 20 − 14 = 6. With Large Shield standing, defense 17; with Elemental Armor cleared, defense 2.',
-    version: V_WARLORD, rangedCheck:true, rangedDist:1,
+    version: V_WARLORD, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     b: { def:2, toBlkMod:70, hp:30, abilities: { largeShield:true, elementalArmor:true, rust:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   golemElementalArmorWarlord: {
     desc: 'Warlord roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Its first 15 defense dice block at 40%; later dice use the source cap of 30%.',
-    version: V_WARLORD, rangedCheck:true, rangedDist:1,
+    version: V_WARLORD, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.600, sdDmgToB: 2.298 },
   },
   golemElementalBothWarlord: {
     desc: 'Warlord roster Golem, both requested protections. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Its first 15 defense dice block at 40%; later dice use the source cap of 30%. The additional Resist Elements request is admitted into the combat carrier without another defense contribution.',
-    version: V_WARLORD, rangedCheck:true, rangedDist:1,
+    version: V_WARLORD, rangedCheck:true, rangedDist:3,
     a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.600, sdDmgToB: 2.298 },

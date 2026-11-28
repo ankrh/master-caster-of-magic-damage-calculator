@@ -260,7 +260,7 @@ function matrixGlobals(matrixMode, version) {
   const globals = { version };
   for (const field of GLOBAL_FIELDS) {
     const value = field.matrix === false ? ranged
-      : field.matrix === 'ranged' && !ranged ? fieldOffValue(field)
+      : field.matrix === 'ranged' && !ranged ? fieldOffValue(field, version)
         : matrixGlobalValue(field.key);
     globals[field.key] = fieldControlValue(field, value);
   }

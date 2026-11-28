@@ -246,7 +246,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:70, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:70, abilities: { missileImmunity: true, weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 27.100, sdDmgToB: 4.419 },
   },
   weaponImmunityGeneric131: {
@@ -953,7 +953,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
   // [131]'s own `ValidUnitSpellTarget` arm (F368 C21, $0053E477) reads the permanent
@@ -964,7 +964,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, illusionImmunity: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   trueSightAdmittedBesideCalculatedUndeadWarlord: {
@@ -972,7 +972,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
   trueSightBreathUnaffectedWarlord: {
@@ -1026,7 +1026,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { eyeOfHeaven: true } },
     b: { atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
   illusionCityWalls: {
@@ -1213,7 +1213,7 @@ definePresets({
     cityWalls: 'damaged',
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20 },
     b: { atk:0, def:0, toBlkMod:70, hp:20, cityPosition: 'inner' },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   cityPositionsInnerMeleeNoPairCoM2: {
@@ -1238,7 +1238,7 @@ definePresets({
     wallOfDarkness: true,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20 },
     b: { atk:0, def:0, toBlkMod:70, hp:20, cityPosition: 'wall' },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   wallOfDarknessIllusionImmunityCoM2: {
@@ -1247,7 +1247,7 @@ definePresets({
     wallOfDarkness: true,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20, abilities: { illusionImmunity: true } },
     b: { atk:0, def:0, toBlkMod:70, hp:20, cityPosition: 'wall' },
-    rangedCheck: true, rangedDist: 2,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   flyingFortressMeleeRefusedCoM2: {
@@ -1518,7 +1518,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10 },
     b: { def: 0, hp: 20, abilities: { enchantment_invisibility: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   magicImmunityCastMagicRangedCoM2: {
@@ -1526,7 +1526,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   magicImmunityCastGatesWeaknessCoM2: {
@@ -1555,7 +1555,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true, hierophany: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   invisibilityCounter: {
@@ -1692,7 +1692,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { holyBonus: 2, enchantment_holyBonus: 2 } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 
@@ -1709,7 +1709,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { supremeLight: true, caster: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   supremeLightDefenseFromResistanceCoM2: {
@@ -1839,7 +1839,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { discipline: 'overland' } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   overlandDisciplineDefenseRegularCoM2: {
@@ -1847,7 +1847,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, level:'regular', abilities: { discipline: 'overland' } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   overlandDisciplineVeteranMeleeCoM2: {
@@ -1862,7 +1862,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   overlandDisciplineVeteranMagicRangedNoBonusCoM2: {
@@ -1870,7 +1870,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.discipline':
@@ -1890,7 +1890,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:true, baseRace:'High Men', baseFantastic:false },
       abilities: { discipline: 'overland' } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   disciplineCastRefusedOnPermanentFantasticCoM2: {
@@ -1899,7 +1899,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
       abilities: { discipline: 'overland' } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   disciplineCastReachesHeroWarlord: {
@@ -1908,7 +1908,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:true, baseRace:'High Men', baseFantastic:false },
       abilities: { tacticalDrill: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   disciplineCastRefusedOnPermanentFantasticWarlord: {
@@ -1917,7 +1917,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
       abilities: { tacticalDrill: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   disciplineRefusedAfterDestinyCoM2: {
@@ -1925,7 +1925,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:6, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { discipline: 'overland', destiny: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
 
@@ -1956,7 +1956,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   destinyFireBreathDoublesCoM2: {
@@ -2043,7 +2043,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   focusMagicBreathCoM2: {
@@ -2058,7 +2058,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:5, type:'missile' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   focusMagicPreservesLowMissileCoM2: {
@@ -2066,7 +2066,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   focusMagicConvertsThrownCoM2: {
@@ -2074,7 +2074,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   focusMagicRetypeBlocksLionheartCoM: {
@@ -2095,7 +2095,7 @@ definePresets({
     version: V_COM2,
     a: { hp:10, abilities: { focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
   focusMagicCreatedRangedNoLevelBonusCoM2: {
@@ -2104,7 +2104,7 @@ definePresets({
     a: { atk:0, level:'elite', hitChance:70, hp:10,
       abilities: { focusMagic: true, warlordRetort: true, crusade: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.level=elite':
@@ -2144,7 +2144,7 @@ definePresets({
     a: { hitChance:70, hp:10,
       abilities: { focusMagic: true, doomGaze: 2 } },
     b: { def:0, res:50, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.doomGaze':
@@ -2157,7 +2157,7 @@ definePresets({
     a: { hitChance:70, hp:10,
       abilities: { focusMagic: true, doomGaze: 2 } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   // Arm 1 of CoM 1's three-way branch tests the **unit type's** ranged type for
@@ -2311,7 +2311,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, abilities: { innerPower: true, lightningResist: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   innerPowerDefenseCoM2: {
@@ -2369,7 +2369,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon' },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   orihalconResBonusCoM2: {
@@ -2384,7 +2384,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon' },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -2398,7 +2398,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon', abilities: { focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   orihalconRefusedNormalWeaponCoM2: {
@@ -2406,7 +2406,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, armor:'orihalcon' },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.armor=orihalcon':
@@ -2489,7 +2489,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   reinforceMagicMissileNoBonusCoM2: {
@@ -2497,7 +2497,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -2511,7 +2511,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true, focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
 
@@ -2620,7 +2620,7 @@ definePresets({
     version: V_COM2,
     a: { identity: { isHero: true }, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { tactician: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   tacticianHeroThrownUnchangedCoM2: {
@@ -2735,7 +2735,7 @@ definePresets({
     version: V_WARLORD,
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 1, toBlkMod: 70, hp: 10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     fortification: true, cityWalls: 'intact',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -2761,7 +2761,7 @@ definePresets({
     version: V_WARLORD,
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 2, toBlkMod: 70, hp: 20, abilities: { largeShield: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     fortification: true, cityWalls: 'intact',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -2771,7 +2771,7 @@ definePresets({
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 2, toBlkMod: 70, hp: 20,
       abilities: { largeShield: true, rust: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     fortification: true, cityWalls: 'intact',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {

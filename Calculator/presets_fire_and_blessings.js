@@ -160,7 +160,7 @@ definePresets({
     version: 'com2_1.05.11',
     a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitChance:70, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
   },
   elementalPairResistanceCoM2: {
@@ -175,7 +175,7 @@ definePresets({
     version: 'com2_warlord_1.5.12.9',
     a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitChance:70, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
   },
   elementalPairResistanceWarlord: {
@@ -915,7 +915,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
   },
@@ -947,7 +947,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.566 },
   },
@@ -968,7 +968,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Storm Giant',
     b: { def: 0, hp: 100 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 2.121 },
   },
@@ -977,7 +977,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Fire Giant',
     b: { def: 0, hp: 100 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
@@ -1367,7 +1367,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1396,7 +1396,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1564,7 +1564,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   elemArmorMagicRangedCoM2: {
@@ -1572,7 +1572,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   // --- Eldritch Weapon ---
@@ -1937,7 +1937,7 @@ definePresets({
     aUnitName: 'Catapult',
     a: { abilities: { combatSummoned: true, fieryFury: true } },
     b: { def:0, hp:30 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
   },
 });

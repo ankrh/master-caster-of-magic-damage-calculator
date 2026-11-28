@@ -401,9 +401,17 @@ function casterNativeCardResult(card, outcome, ranged, plan) {
 const CASTER_NATIVE_GAP_REASON = 'A unit has 0 hit points per figure, which the click divides by.';
 
 // The click distance the globals `globals` state: the Ranged attack distance for a ranged click,
-// and 1, adjacent, for a melee one.
+// 3 to 9, whose 3 states any distance up to 3 (`click_squares`, native/caster/click.c), and 1,
+// adjacent, for a melee one. A distance the control does not offer halts.
 function casterClickDistance(globals) {
-  return globals.rangedCheck ? Number(globals.rangedDist) : 1;
+  if (!globals.rangedCheck) return 1;
+  const distance = numberControlEntry(fieldNumberRange(globalField('rangedDist'), globals.version),
+    globals.rangedDist);
+  if (distance === null) {
+    throw new Error(`Caster click: Ranged attack distance ${JSON.stringify(globals.rangedDist)} is `
+      + `not one ${globals.version} offers.`);
+  }
+  return distance;
 }
 
 // The card result of the prepared units `a` and `b` (casterPrepareUnit), resolved by the module:

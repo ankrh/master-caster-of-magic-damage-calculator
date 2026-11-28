@@ -227,21 +227,30 @@ enum { CLICK_SITE_SAILING_CITY = 1, CLICK_SITE_CITY_POSITIONS = 2 };
 // The units' squares at the click's distance `distance` (CLAUDE.md, *Rulings*: City positions),
 // stated on the battle `g`, where the click's admission `ranged` states the kind of attack the
 // Ranged attack control states (click_make_plan): whether a pair is stated, else the refusal is
-// in click_plan. A click distance outside 1..9 has no established square. With no city, card B's
-// unit keeps the square the combat start gave it (CombatUnitStartingPosition's first square of
-// its side, (9, 12) for the defender and (15, 12) for the attacker) and card A's stands
-// `distance` squares from it in x: no click test reads the squares but their distance. With a city, the
-// pairs of squares of the two cards' City positions' kinds at that Chebyshev distance
-// (`CombatDistanceUnit`) are tried in turn, card B's square by rows and then columns and, for
-// each, card A's likewise: the first pair on which `Rangedattackvalid` (a ranged click) or
-// `Meleeattackvalid` (a melee one) admits the click; else the pair whose tests then name the
-// refusal, the first on which the intact wall does not stand between the units (the one test of
-// either routine that reads the squares beyond their kinds, `Meleeattackvalid`'s at $005BB541),
-// else the first; where there is no pair, the click is refused. Each trial square is set on a
-// copy of the battle, which no record keeps; the chosen pair is stated on the battle.
+// in click_plan. A melee click's distance is 1, and a ranged click's is the Ranged attack
+// distance, 3 to 9 (casterClickDistance, Calculator/caster_card.js): beyond 9 no square of the
+// combat map is established, and a ranged distance below `RangedPenalty`'s start,
+// VAR_RANGEDPENALTYSTARTS, states every distance from 1 up to it: at those distances a ranged
+// click reads the squares only by their kinds (`Rangedattackvalid`, which has no distance test,
+// and `click_combat`'s wall, whose every segment holds the City walls state) and its
+// `RangedPenalty` is 0, and `Meleeattackvalid`'s adjacency changes only which refusal a
+// ranged click without `Rangedattackvalid` meets, which is its ranged site either way. With
+// no city, card B's unit keeps the square the combat start gave it (CombatUnitStartingPosition's
+// first square of its side, (9, 12) for the defender and (15, 12) for the attacker) and card A's
+// stands `distance` squares from it in x: no click test reads the squares but their distance. With
+// a city, the pairs of squares of the two cards' City positions' kinds at each distance it states,
+// nearest first, as Chebyshev distance (`CombatDistanceUnit`), are tried in turn, card B's
+// square by rows and then columns and, for each, card A's likewise: the first pair on which
+// `Rangedattackvalid` (a ranged click) or `Meleeattackvalid` (a melee one) admits the click; else
+// the pair whose tests then name the refusal, the first on which the intact wall does not stand
+// between the units (the one test of either routine that reads the squares beyond their kinds,
+// `Meleeattackvalid`'s at $005BB541), else the first; where there is no pair, the click is
+// refused. Each trial square is set on a copy of the battle, which no record keeps; the chosen
+// pair is stated on the battle.
 static int click_squares(CasterEngineState *g,int32_t ranged,int64_t distance){
-  if(distance<1||distance>9)
-    SUPPORT_GAP("A click distance outside 1..9, where no square of the combat map is established.");
+  const int64_t below=VAR_RANGEDPENALTYSTARTS-1;
+  if(ranged?distance<below||distance>9:distance!=1)
+    HALT("click_squares: the click states a distance the Ranged attack distance does not offer.");
   int64_t ax=0,ay=0,bx=0,by=0;
   if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)<=0){
     bx=base_unit(g,2)->cox;by=base_unit(g,2)->coy;
@@ -252,13 +261,14 @@ static int click_squares(CasterEngineState *g,int32_t ranged,int64_t distance){
     trial=*g;
     Rec_BaseUnits *ta=&trial.BaseUnits[0],*tb=&trial.BaseUnits[1];
     int found=0,admitted=0,walled=0;
+    for(int64_t d=distance==below?1:distance;d<=distance&&!admitted;d++)
     for(int64_t y=1;y<=29&&!admitted;y++)for(int64_t x=1;x<=29&&!admitted;x++){
       if(!city_position_square(pb,x,y))continue;
-      for(int64_t y2=y-distance;y2<=y+distance&&!admitted;y2++)
-        for(int64_t x2=x-distance;x2<=x+distance&&!admitted;x2++){
+      for(int64_t y2=y-d;y2<=y+d&&!admitted;y2++)
+        for(int64_t x2=x-d;x2<=x+d&&!admitted;x2++){
           if(x2<1||x2>29||y2<1||y2>29||!city_position_square(pa,x2,y2))continue;
           const int64_t dx=x2>x?x2-x:x-x2,dy=y2>y?y2-y:y-y2;
-          if((dx>dy?dx:dy)!=distance)continue;
+          if((dx>dy?dx:dy)!=d)continue;
           tb->cox=(int32_t)x;tb->coy=(int32_t)y;ta->cox=(int32_t)x2;ta->coy=(int32_t)y2;
           int64_t site;
           admitted=ranged?Rangedattackvalid(&trial,1,2,&site):Meleeattackvalid(&trial,1,2,&site);

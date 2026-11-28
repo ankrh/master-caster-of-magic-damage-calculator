@@ -7,7 +7,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
     bUnitName: 'Goblin Gliders',
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   otherTemplateNoGuardianWindWarlord: {
@@ -15,7 +15,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
     bUnitName: 'Great Drake',
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.446, sdDmgToB: 0.743 },
   },
 
@@ -103,7 +103,7 @@ definePresets({
     version: 'com2_1.05.11',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.911, sdDmgToB: 1.536 },
   },
   elementalCastcom2Armor: {
@@ -111,7 +111,7 @@ definePresets({
     version: 'com2_1.05.11',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.577, sdDmgToB: 1.050 },
   },
   elementalCastcom2Both: {
@@ -119,7 +119,7 @@ definePresets({
     version: 'com2_1.05.11',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.282, sdDmgToB: 0.752 },
   },
   elementalCastwarlordResist: {
@@ -127,7 +127,7 @@ definePresets({
     version: 'com2_warlord_1.5.12.9',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.911, sdDmgToB: 1.536 },
   },
   elementalCastwarlordArmor: {
@@ -135,7 +135,7 @@ definePresets({
     version: 'com2_warlord_1.5.12.9',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.577, sdDmgToB: 1.050 },
   },
   elementalCastwarlordBoth: {
@@ -143,7 +143,7 @@ definePresets({
     version: 'com2_warlord_1.5.12.9',
     a: { modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.282, sdDmgToB: 0.752 },
   },
   // --- Land Linking ---
@@ -229,7 +229,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { landLinking: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -325,7 +325,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { mislead: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   misleadMisfortuneNormalDefenseCoM2: {
@@ -1041,7 +1041,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hp:10 },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
   },
   heavenlyLightNotBreathCoM2: {
@@ -1091,7 +1091,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hp:10,
       abilities: { apotheosis: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   heavenlyLightRangedTailReachesSpiritLinkedFantasticWarlord: {
@@ -1103,7 +1103,7 @@ definePresets({
       modernAttacks: { ranged: { strength:2, type:'missile' } }, hp:10,
       abilities: { spiritLink: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
   },
   heavenlyLightMeleeCoM: {
@@ -1262,7 +1262,7 @@ definePresets({
     a: { atk:1, weapon:'magic', modernAttacks: { ranged: { strength:3, type:'missile' } }, hp:10,
       abilities: { outlanderWizard: true, explosive: true, creationCity: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
   },
   weaponToHitSkipsMagicRangedChannelWarlord: {
@@ -1271,7 +1271,7 @@ definePresets({
     a: { atk:1, weapon:'magic', modernAttacks: { ranged: { strength:3, type:'magic' } }, hp:10,
       abilities: { outlanderWizard: true, explosive: true, creationCity: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
     vacuity: {
       'every-feature-inert':
@@ -1305,7 +1305,7 @@ definePresets({
       modernAttacks: { ranged: { strength:3, type:'magic' } },
       abilities: { creationCity: true, creationOrihalconSquares: 1 } },
     b: { def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   weaponBelowLavaSmelterGrantNoEffectWarlord: {
@@ -1659,7 +1659,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { flameBladeWarlord: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   flameBladeBoulderWarlord: {
@@ -1667,7 +1667,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'boulder' } }, hitChance:70, hp:10, abilities: { flameBladeWarlord: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1709,7 +1709,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { fieryFury: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   fieryFuryBoulderWarlord: {
@@ -1717,7 +1717,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:1, type:'boulder' } }, hitChance:70, hp:10, abilities: { fieryFury: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   fieryFuryThrownWarlord: {
@@ -1838,7 +1838,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { spiritLink: true } },
     b: { def:0, toBlkMod:70, res:5, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   spiritLinkResistanceWarlord: {

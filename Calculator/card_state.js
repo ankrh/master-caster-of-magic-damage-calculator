@@ -1184,13 +1184,14 @@ function presetDefaultCardState(prefix, version) {
 // A field's value as a fixture states it, as its control holds it. A tick must be a boolean and a
 // select's value one it offers; a number must be an integer, and a card field's may lie outside
 // its control's range: the paused versions' fixtures state Hit Points and Defense of 100, To hit
-// of -30 and a ranged To hit of 80, which the card carries to the engine as stated. Anything else
-// halts.
-function presetFieldValue(field, value, source, { anyInteger = false } = {}) {
+// of -30 and a ranged To hit of 80, which the card carries to the engine as stated. A number is
+// otherwise checked against `version`'s range where one is given (`fieldNumberRange`). Anything
+// else halts.
+function presetFieldValue(field, value, source, { anyInteger = false, version } = {}) {
   const offence = anyInteger && field.type === 'num'
     ? (Number.isInteger(Number(value)) && String(value).trim() !== '' ? null
       : `${field.key}=${describeStatedValue(value)} (an integer)`)
-    : fieldValueOffence(field, value);
+    : fieldValueOffence(field, value, version);
   if (offence) throw new TypeError(`${source} states ${offence}.`);
   return fieldControlValue(field, value);
 }
@@ -1244,7 +1245,8 @@ function presetGlobals(preset, version, states) {
   for (const field of GLOBAL_FIELDS) {
     const stated = preset[field.key];
     globals[field.key] = presetFieldValue(field,
-      stated === undefined ? fieldOffValue(field) : stated, `Preset globals for ${version}`);
+      stated === undefined ? fieldOffValue(field, version) : stated, `Preset globals for ${version}`,
+      { version });
   }
   return { ...globals, perSide: cardStatesPerSide(states) };
 }

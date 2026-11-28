@@ -280,16 +280,16 @@ function normalMatrixState(matrix, version, mode) {
   for (const def of MATRIX_GLOBAL_DEFS) {
     if (!def.requiredInRanged || mode !== 'ranged') continue;
     const row = global.find(r => r.key === def.key);
-    if (!row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
+    if (!row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def, version) });
     else if (globalEnchantmentAllowedForVersion(def.key, version)) row.enabled = true;
   }
   for (const def of MATRIX_GLOBAL_DEFS) {
     if (!def.shownWhen) continue;
     const shown = globalEnchantmentAllowedForVersion(def.key, version) && def.shownWhen(global, version);
     const row = global.find(r => r.key === def.key);
-    if (shown && !row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
+    if (shown && !row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def, version) });
     // A disabled row read as the off value; a shown one is required, so it states that value.
-    if (shown && row && !row.enabled) Object.assign(row, { enabled: true, value: matrixGlobalOffValue(def) });
+    if (shown && row && !row.enabled) Object.assign(row, { enabled: true, value: matrixGlobalOffValue(def, version) });
     if (!shown && row) global.splice(global.indexOf(row), 1);
   }
   const sides = {};
@@ -349,9 +349,10 @@ function matrixHeroState(prefix, base) {
   return { rank: matrixSideSetting(prefix, 'heroRank'), extraTalents };
 }
 
-// The value a global property states when it has no enabled row.
-function matrixGlobalOffValue(def) {
-  return fieldOffValue(globalField(def.key));
+// The value a global property states when it has no enabled row, under `version` where one is
+// given.
+function matrixGlobalOffValue(def, version) {
+  return fieldOffValue(globalField(def.key), version);
 }
 
 // Read the effective value of a global property of the rows `matrix` under `version`.
@@ -373,10 +374,10 @@ function matrixGlobalValue(key, matrix = pageState.matrix, version = pageState.v
       + MATRIX_GLOBAL_DEFS.map(d => d.key).join(', ') + '.');
   }
   if (!globalEnchantmentAllowedForVersion(key, version)) {
-    return matrixGlobalOffValue(def);
+    return matrixGlobalOffValue(def, version);
   }
   const row = matrixPropertyRow('global', key, matrix);
-  if (!row || !row.enabled) return matrixGlobalOffValue(def);
+  if (!row || !row.enabled) return matrixGlobalOffValue(def, version);
   return row.value;
 }
 

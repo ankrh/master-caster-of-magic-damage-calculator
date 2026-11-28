@@ -103,3 +103,19 @@ Text:
   summoned on that its block tells apart, of those the summon's placement admits (`SpellTargetX`,
   `SpellTargetY`), which may differ from its square at the click (`COSpell.CAS!NOTBUDDING!` up to
   `COSpell.CAS!NOTEARTHELEMENTAL!`) (user, 2026-11-21, 2026-11-28).
+
+Document: CLAUDE.md
+Section: Rulings (the City positions Ruling, "In every version, City positions describe placement")
+Change: deletion
+Text:
+  CoM2 and Warlord are the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings (the City positions Ruling, in place of the deleted line)
+Change: addition
+Text:
+  CoM2 and Warlord are the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
+  In CoM2 and Warlord a ranged click's distance is 3 to 9, and 3 states every distance from 1 to
+  3, below the range penalty's start at 4 (`RangedPenalty`, `VAR_RANGEDPENALTYSTARTS`): the units
+  stand at the nearest of those distances that has a pair of squares on which the engine allows
+  the attack, and with no city at 3 (user, 2026-11-28).
