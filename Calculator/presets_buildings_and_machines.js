@@ -196,7 +196,7 @@ definePresets({
     aUnitName: 'Dark Elf Swordsmen',
     a: { abilities: { creationCity: true, creationTreeOfMagic: true } },
     bUnitName: 'Dwarf Swordsmen',
-    expected: { dmgToA: 2.058, sdDmgToA: 1.181, dmgToB: 3.767, sdDmgToB: 1.736 },
+    expected: { dmgToA: 2.058, sdDmgToA: 1.181, dmgToB: 3.767, sdDmgToB: 1.736, regDmgToA: 2.058, sdRegDmgToA: 1.184 },
   },
   nightshadeFullRangeNaturalSelectionWarlord: {
     summary: 'A creation city whose whole range, its own tile included, holds Nightshade raises a Natural Selection unit\'s resistance by 42.',

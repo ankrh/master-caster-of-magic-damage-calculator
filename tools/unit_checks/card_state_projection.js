@@ -392,8 +392,8 @@ function runCasterWarlordChecks(read) {
     read("WARLORD_VARS['@Vars@UnitRecalculateScriptEnabled']")]), '["WARLORD",1]',
   "Warlord's module is its own build, and its recalculation runs the script hooks");
   const page = read('engineRoutines')(version).prepareCards(states.a, states.b, states.globals);
-  assertEqual(JSON.stringify(page.a.unsupported), `["${version} is not ported yet"]`,
-    'the page serves Warlord as a version that executes nothing');
+  assertEqual(JSON.stringify([page.a.supported, page.b.supported]), '[true,true]',
+    "the page publishes Warlord's preparations");
   // A Warlord custom card: its controls on `CustomN` keys and the terrain flags in its section,
   // which the loader reads into the row (`custom[]`, `forester`, `mountaineer`).
   const customStates = (a = {}) => read('presetToCardState')('casterWarlordCustom', { version,

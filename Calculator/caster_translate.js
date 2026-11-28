@@ -495,7 +495,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
         + "it owns, is left unsupported in this version by the user's decision",
     }),
     click: true,
-    page: false,
+    page: true,
   }),
 });
 

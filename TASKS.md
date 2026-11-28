@@ -29,7 +29,14 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 12 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 8 | **F962** | Warlord wizard card controls: Holy Arms, Charm of Life, Reinforce Magic, Clairvoyance, Warlord retort, Great Unbinding. Category: faithfulness. |
+| 9 | **F963** | Warlord Received holy bonus and Received res. to all. Category: faithfulness. |
+| 10 | **F964** | Warlord combat globals: node aura, Heavenly Light, Chaos Conjunction, Bad Moon, Good Moon, Nature Conjunction. Category: faithfulness. |
+| 11 | **F965** | Warlord holder counts: Chaos Surge, Chaos Embrace, Hurricane. Category: faithfulness. |
+| 12 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
+| 13 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
+| 14 | **F968** | Warlord Werewolves. Category: faithfulness. |
+| 15 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -69,10 +76,9 @@ answers, cited below as control-set D1–D10.
 
 Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 `tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or is one those skip
-(off-card allies; Gods Play Dices). Warlord's support table keeps `page:
-false`, so `tools/preset_checks.js` lists every Warlord fixture as pending; a run checks them with
-that gate bypassed. Remaining: take from the oracles each fixture still pending, once its input is
-executed or decided. Ask before a run longer than a few minutes.
+(off-card allies; Gods Play Dices). Remaining: take from the oracles each fixture still pending,
+once its input is executed or decided, and confirm against them the fixtures the page began
+computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
 - The pending fixtures wait on an unported input: heroes, the Warlord retort, Great Unbinding, Weapon Magic
   and Adamantium, Received holy bonus, Heavenly Light, Hurricane, Chaos Surge and Chaos Embrace
   holders, Dishearten Prophecy and Bad Moon. `levelThrownGateHeroCalculatedWarlord` states
@@ -83,6 +89,26 @@ executed or decided. Ask before a run longer than a few minutes.
 ### F923 — Warlord sweep
 
 Category: **other**. The CoM2 sweep's comparison with Caster.exe (F861) for Warlord.
+
+### F962–F968 — Warlord's unported controls
+
+Approved 2026-11-28 by the user in conversation. Category: **faithfulness**. Each row ports its
+controls in `WARLORD_CONTROLS` (`Calculator/control_tables.js`, the rows `WARLORD_PORTED` lacks) or
+its support-table entry (`CASTER_SUPPORT_TABLES`, `Calculator/caster_translate.js`): the
+translation into engine state, the compiled reads CoM2's port already makes, every Warlord script
+read of them on the click's path (`native/caster/scripts_warlord.c`), and their descriptions
+(`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
+`Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
+state the holders, counts and city settings. A row may split where one prompt cannot hold it.
+- F962: Holy Arms, Charm of Life, Reinforce Magic, Clairvoyance (read only by favored terrain,
+  control-set D2), Warlord retort, Great Unbinding (`UnitCalcPre.CAS!NOETERNALNIGHT!` block).
+- F963: Received holy bonus and Received res. to all, as the CoM2 Ruling on them states.
+- F964: node aura, Heavenly Light, Chaos Conjunction, Bad Moon, Good Moon, Nature Conjunction.
+- F965: Chaos Surge, Chaos Embrace and Hurricane holders (`UnitCalc.CAS!NOAETHERSURGE!` block).
+- F966: Spell Ward per realm (the spell-ward deviation) and Dishearten Prophecy
+  (`UnitCalcPre.CAS!NOLUCKYSTAR!` block).
+- F967: the weapon and armor values the support table refuses, and the city-build Ruling's grants.
+- F968: Werewolves, `WereWolfEffect` as the conversion of the overland stages (Rulings).
 
 ## CoM2 control set
 

@@ -3,7 +3,7 @@
 // on the card's outputs and on the per-rider histograms.
 const { test, expect } = require('@playwright/test');
 const {
-  expectNoConsoleErrors, openCalculator, setValue, versionEnabled, portedVersions, versionEngine,
+  expectNoConsoleErrors, openCalculator, setValue, portedVersions, versionEngine,
 } = require('./helpers');
 
 // A fixture installed through the harness door `applyPreset` documents and applied by the app's
@@ -518,14 +518,6 @@ for (const version of portedVersions()) {
     await setValue(page, 'aDmg', '0');
     await expect(output).toHaveAttribute('data-tooltip', updated);
 
-    if (versionEnabled('com2_warlord_1.5.12.9')) {
-    // A version the port has no support table for is pending whole.
-    await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
-    await expect(page.locator('#breakdownGrid .unsupported-click'))
-      .toContainText('com2_warlord_1.5.12.9 is not ported yet');
-    await expect(output).not.toHaveAttribute('data-tooltip', /.+/);
-
-    }
     // Chains belong to calculated outputs only; the controls keep their model descriptions.
     await setValue(page, 'gameVersion', version);
     await applySyntheticPreset(page, 'modifierTracesLevelled', levelledCards(version));

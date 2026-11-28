@@ -86,9 +86,10 @@ async function expectGated(page, key, version) {
 }
 
 // A carried hidden mark must be cleared when the destination version's gating runs: Supernatural,
-// which the DOS versions hide, and in CoM2 Dispel Evil. Seed the control directly so this
-// destination-version test never executes a paused source version.
-const HIDDEN_BOOL = { 'com2_1.05.11': 'dispelEvil' };
+// which the DOS versions hide, in CoM2 Dispel Evil, and in Warlord CoM2's Mislead, whose Warlord
+// form is Liability. Seed the control directly so this destination-version test never executes a
+// paused source version.
+const HIDDEN_BOOL = { 'com2_1.05.11': 'dispelEvil', 'com2_warlord_1.5.12.9': 'mislead' };
 for (const version of portedVersions()) {
   test(`a hidden ability does not leak into the result (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -138,8 +139,9 @@ for (const version of portedVersions()) {
 // control. Exorcise is a `numcheck` the modern versions offer and both MoM builds hide; CoM 1, where
 // it is a checkbox, is asked of Stoning Gaze, a `numcheck` the modern versions offer and every DOS
 // version hides (its gaze is the shared attack slot's type there). CoM2 hides no `numcheck`, and
-// is asked of the Guiding Beacon aura, a `num` hidden until heroes are supported.
-const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze', 'com2_1.05.11': 'guidingBeaconAura' };
+// is asked of the Guiding Beacon aura, a `num` hidden until heroes are supported, and so is Warlord.
+const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze', 'com2_1.05.11': 'guidingBeaconAura',
+  'com2_warlord_1.5.12.9': 'guidingBeaconAura' };
 for (const version of portedVersions()) {
   test(`a carried hidden numeric ability is cleared on version application (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -177,9 +179,12 @@ for (const version of portedVersions()) {
   });
 }
 
+// Warlord offers Eye of Heaven, so it is asked of CoM2's Mislead, which it hides.
+const HIDDEN_MATRIX = { 'com2_warlord_1.5.12.9': 'mislead' };
 for (const version of portedVersions()) {
   test(`a hidden enchantment does not leak into the matrix (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
+    const key = HIDDEN_MATRIX[version] || 'eyeOfHeaven';
 
     // The card is protected by `applyVersionGating` (`card_state.js`) clearing version-hidden
     // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
@@ -187,26 +192,26 @@ for (const version of portedVersions()) {
     // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
     // reaches the click's globals as `perSide` (`matrixGlobals`), so a carried value would
     // reach DOS matrix runs.
-    const ask = () => page.evaluate(() => ({
-      active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
-      applied: Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), 'eyeOfHeaven'),
-    }));
+    const ask = () => page.evaluate(key => ({
+      active: matrixHasActiveEnchantment('b', key),
+      applied: Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), key),
+    }), key);
 
-    await page.evaluate(() => {
-      pageState.matrix.b = pageState.matrix.b.filter(r => r.key !== 'eyeOfHeaven');
-      pageState.matrix.b.push({ key: 'eyeOfHeaven', enabled: true, value: true });
-    });
+    await page.evaluate(key => {
+      pageState.matrix.b = pageState.matrix.b.filter(r => r.key !== key);
+      pageState.matrix.b.push({ key, enabled: true, value: true });
+    }, key);
 
     // Warlord offers the row, so it must read active here — otherwise the DOS assertion below
     // would pass on a row that was never live in the first place.
-    expect(await page.evaluate(() => pageState.matrix.b.some(row => row.key === 'eyeOfHeaven' && row.enabled))).toBe(true);
+    expect(await page.evaluate(key => pageState.matrix.b.some(row => row.key === key && row.enabled), key)).toBe(true);
 
     await setValue(page, 'gameVersion', version);
 
     // The row is still stored: it is the reader's filter that must refuse it, not a cleanup step.
     // If this ever goes false the test below stops proving anything.
-    const stillStored = await page.evaluate(() =>
-      pageState.matrix.b.some(r => r.key === 'eyeOfHeaven' && r.enabled));
+    const stillStored = await page.evaluate(key =>
+      pageState.matrix.b.some(r => r.key === key && r.enabled), key);
     expect(stillStored).toBe(true);
 
     expect(await ask()).toEqual({ active: false, applied: false });
