@@ -77,18 +77,18 @@ const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
 // The squares of its range holding each ore that no other city works, each of which
 // `OREINRANGE` counts 2 (`GetOreAtCity`, native/caster/scripts.c).
 const WARLORD_CREATION_ORES = Object.freeze([
-  ['creationMithrilSquares', 'Creation city: unshared Mithril squares', 4],
-  ['creationAdamantiumSquares', 'Creation city: unshared Adamantium squares', 3],
-  ['creationOrihalconSquares', 'Creation city: unshared Orihalcon squares', 5],
-  ['creationCrysxSquares', 'Creation city: unshared Crysx squares', 11],
-  ['creationQuorkSquares', 'Creation city: unshared Quork squares', 12],
-  ['creationGemsSquares', 'Creation city: unshared Gems squares', 10],
-  ['creationGoldSquares', 'Creation city: unshared Gold squares', 9],
-  ['creationSilverSquares', 'Creation city: unshared Silver squares', 8],
-  ['creationNightshadeSquares', 'Creation city: unshared Nightshade squares', 2],
-  ['creationWildGameSquares', 'Creation city: unshared Wild Game squares', 1],
-  ['creationCoalSquares', 'Creation city: unshared Coal squares', 7],
-  ['creationIronSquares', 'Creation city: unshared Iron squares', 6],
+  ['creationMithrilSquares', 'Creation city: Mithril in range', 4],
+  ['creationAdamantiumSquares', 'Creation city: Adamantium in range', 3],
+  ['creationOrihalconSquares', 'Creation city: Orihalcon in range', 5],
+  ['creationCrysxSquares', 'Creation city: Crysx in range', 11],
+  ['creationQuorkSquares', 'Creation city: Quork in range', 12],
+  ['creationGemsSquares', 'Creation city: Gems in range', 10],
+  ['creationGoldSquares', 'Creation city: Gold in range', 9],
+  ['creationSilverSquares', 'Creation city: Silver in range', 8],
+  ['creationNightshadeSquares', 'Creation city: Nightshade in range', 2],
+  ['creationWildGameSquares', 'Creation city: Wild Game in range', 1],
+  ['creationCoalSquares', 'Creation city: Coal in range', 7],
+  ['creationIronSquares', 'Creation city: Iron in range', 6],
 ].map(Object.freeze));
 
 // The outcomes of the two draws of a Warlord unit's creation (CLAUDE.md, *Rulings*), as select

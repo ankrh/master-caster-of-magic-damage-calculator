@@ -2643,6 +2643,11 @@ if (WARLORD_REQUESTS.find(row => !row.conversion && row.addresses === 'enemy')?.
 const WARLORD_GROUP15_TARGETS_LINE = 'Valid targets: normal units, including those made undead or '
   + 'Fantastic,\nand Fantastic units with Spirit Link.';
 const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
+// A creation-city resource count's meaning: its uncorrupted tiles in the city's range that no
+// other city's range covers, each of which `OREINRANGE` counts 2 (`GetOreAtCity`,
+// native/caster/scripts.c).
+const WARLORD_RESOURCE_TILES_LINE = "Uncorrupted tiles of it in the city's range that no other "
+  + "city's range\ncovers.\n";
 const WARLORD_DESCRIPTIONS = Object.freeze({
   // The unit's abilities (WARLORD_UNITS_INI_ROWS). Those whose effect is the compiled code's alone,
   // with the `MODDING.INI` values CoM2's also has, are CoM2's: no Warlord script on the click's
@@ -3585,29 +3590,41 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `CreateUnit.CAS!NOLAVASMELTER!`, Natural Selection's before
   // `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!` and Survival Instinct's
   // (`CreateUnit.CAS~"OREGUILED=%I("`).
-  creationMithrilSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+  creationMithrilSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
     + 'Smelter and\nNatural Selection (see their tooltips).' },
-  creationAdamantiumSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+  creationAdamantiumSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
     + 'Smelter and\nNatural Selection (see their tooltips).' },
-  creationOrihalconSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+  creationOrihalconSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
     + 'Smelter and\nNatural Selection (see their tooltips).' },
-  creationCrysxSquares: { tooltip: 'Counted by Lava Smelter and Natural Selection (see their '
+  creationCrysxSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Lava Smelter and Natural Selection (see their '
     + 'tooltips).' },
-  creationQuorkSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+  creationQuorkSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
-  creationGemsSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+  creationGemsSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Survival Instinct (see Survival Instinct '
     + 'tooltip).' },
-  creationGoldSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+  creationGoldSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Survival Instinct (see Survival Instinct '
     + 'tooltip).' },
-  creationSilverSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+  creationSilverSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Survival Instinct (see Survival Instinct '
     + 'tooltip).' },
-  creationNightshadeSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+  creationNightshadeSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
-  creationWildGameSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+  creationWildGameSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
-  creationCoalSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+  creationCoalSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
-  creationIronSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+  creationIronSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
+    + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
 
   // What the card's side's off-card units in the combat supply (ally_units,

@@ -275,7 +275,7 @@ const CREATION_CITY_SECTION = Object.freeze({ key: 'creation', heading: 'Creatio
   { key: 'city', heading: 'City' },
   { key: 'buildings', heading: 'Buildings' },
   { key: 'enchantments', heading: 'City enchantments' },
-  { key: 'ores', heading: 'Ores in range', labelSuffix: ' in range' },
+  { key: 'ores', heading: 'Resources in range', labelSuffix: ' in range' },
 ] });
 
 // The card's enchantment subgroups, in order. Each panel shows its controls in one of two layouts,
