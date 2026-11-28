@@ -32,7 +32,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
-| 11 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
 | 12 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
 | 13 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 14 | **Q2** | Warlord: Draconian resistance question. Category: other. |
@@ -180,15 +179,6 @@ description (`COM2_GROUP15_TARGETS_LINE`, `Calculator/control_tables.js`) says i
 reads it (`$005A1088`, `native/caster/recalculate.c`), so a unit under Destiny is probably not
 reached. Re-derive which conversions the test excludes, confirm with
 `tools/caster_attack_compare.js`, and correct the line and any description sharing it.
-
-### F961 — remaining line-number citations
-
-Approved 2026-11-28 by the user in conversation. Category: **documentation**. Low priority.
-`Calculator/presets_ranged_and_haste.js`:1752 cites `combat.c:4066` for 131:0x9996C, which is
-no longer that line. Unchecked: `unitcalc.c:3336-3344` (:1956) and `unitcalc.c:3537-3552`
-(:2368) in the same file, and the `.pas` line citations into `Reference docs/Caster binary/` in it
-and in `Calculator/control_tables.js`. Re-derive each target and cite it by routine and address
-where the reconstruction gives one, or correct the line. Comments and fixture `desc` strings only.
 
 ### F977 — the next batch of CoM2 bug reports
 

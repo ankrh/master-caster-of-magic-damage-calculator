@@ -230,7 +230,8 @@ definePresets({
     desc: 'The distance penalty is a resolution-time read of the **finished** projectile type '
       + '(`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`). Focus Magic finds a live conventional Ranged attack '
       + 'whose permanent type is not already magical and retypes it in place to shot type 34, '
-      + 'IsMagic ($0059A63B, Units.RecalculateUnits.pas:873-910), leaving strength 1 in a '
+      + 'IsMagic (the Focus Magic block of `RecalculateUnits`, $0059A63B..$0059ABF7, whose retype '
+      + 'is $0059AA3B..$0059AA9E; Units.RecalculateUnits.pas), leaving strength 1 in a '
       + 'Ranged field that is neither missile nor boulder — so nothing is charged at range 6 and '
       + 'the volley lands at 30+70 = 100% for 1.0. distPenaltyCoM2_6 is the same unit without '
       + 'Focus Magic: still a missile at range 6, and it pays CoM2\'s −10 − 3×(6−4) = −16% for '
@@ -335,8 +336,8 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
-  // `Combat.ApplyAttack.pas:230-231` sets `islightning` on the modern conventional ranged path
-  // from the projectile id — `rangedtype = 30`, the lightning bolt — and Lightning Resist then
+  // `ApplyAttack`'s ATRanged arm ($005B1B9C..$005B1BD9, `Combat.ApplyAttack.pas`) sets
+  // `islightning` on the modern conventional ranged path from the projectile id — `rangedtype = 30`, the lightning bolt — and Lightning Resist then
   // clears Armor Piercing in `EffectiveDefense`. The pair below is the id-30 arm and its boundary:
   // a plain magical projectile is not lightning, so Armor Piercing still halves.
   lightningResistCancelsAPLightningBoltRangedCoM2: {
@@ -561,56 +562,56 @@ definePresets({
   // at Elite, so the CoM2 case states Ultra Elite as Elite with the Warlord retort, and Champion as
   // Elite with the Warlord retort and Crusade.
   experienceChampionMeleeCoM2: {
-    desc: 'Champion melee (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +3 attack. base 2 + 3 = 5 → 5 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    desc: 'Champion melee (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`): +3 attack. base 2 + 3 = 5 → 5 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceChampionMeleeWarlord: {
-    desc: 'Champion melee (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    desc: 'Champion melee (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`, UnitCalcPre.CAS~": Theorectical Level of unit :"): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownCoM2: {
-    desc: 'Ultra Elite thrown (CoM2), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838): +1 thrown (melee +3 same both versions). melee 1+3=4 + thrown 1+1=2 = 6 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    desc: 'Ultra Elite thrown (CoM2), Elite with the Warlord retort (+1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`): +1 thrown (melee +3 same both versions). melee 1+3=4 + thrown 1+1=2 = 6 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownWarlord: {
-    desc: 'Ultra Elite thrown (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    desc: 'Ultra Elite thrown (Warlord), Elite with the Warlord retort (+1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`, UnitCalcPre.CAS~": Theorectical Level of unit :"): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseCoM2: {
-    desc: 'Champion defense (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +3 armor. atk 10 at 100% block vs def 3 → 7 dmg. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    desc: 'Champion defense (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`): +3 armor. atk 10 at 100% block vs def 3 → 7 dmg. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:10, hitChance:70, hp:10 },
     b: { atk:0, def:0, toBlkMod:70, hp:30, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseWarlord: {
-    desc: 'Champion defense (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    desc: 'Champion defense (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:10, hitChance:70, hp:10 },
     b: { atk:0, def:0, toBlkMod:70, hp:30, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteToHitCoM2: {
-    desc: 'Ultra Elite to-hit (CoM2), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838): +0% to-hit. atk 10 + UE 3 = 13 at base 30% vs def 0 → 13×0.30 = 3.9. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    desc: 'Ultra Elite to-hit (CoM2), Elite with the Warlord retort (+1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`): +0% to-hit. atk 10 + UE 3 = 13 at base 30% vs def 0 → 13×0.30 = 3.9. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:10, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   experienceUltraEliteToHitWarlord: {
-    desc: 'Ultra Elite to-hit (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    desc: 'Ultra Elite to-hit (Warlord), Elite with the Warlord retort (+1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:10, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { atk:0, def:0, hp:20 },
@@ -620,14 +621,14 @@ definePresets({
   // strength is set far above any possible block to overwhelm defense — damage then
   // caps deterministically at the single figure's HP pool, isolating the HP difference.
   experienceChampionHpCoM2: {
-    desc: 'Champion HP (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +2 hp → single figure pool 1+2=3. 20 melee overwhelms def, dmg caps at pool → 3; the pending regular damage is uncapped, 15.102. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    desc: 'Champion HP (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`): +2 hp → single figure pool 1+2=3. 20 melee overwhelms def, dmg caps at pool → 3; the pending regular damage is uncapped, 15.102. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:20, hitChance:70, hp:10 },
     b: { atk:0, def:0, hp:1, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 15.102, sdRegDmgToB: 1.448 },
   },
   experienceChampionHpWarlord: {
-    desc: 'Champion HP (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2; the regular-damage accumulator is uncapped, 11.086. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
+    desc: 'Champion HP (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `RecalculateUnits` $0059A172..$0059A35E, `Units.RecalculateUnits.pas`, UnitCalcPre.CAS~": Theorectical Level of unit :"): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2; the regular-damage accumulator is uncapped, 11.086. tools/caster_attack_compare.js and tools/caster_records_compare.js agree.',
     version: V_WARLORD,
     a: { atk:20, hitChance:70, hp:10 },
     b: { atk:0, def:0, hp:1, level:'elite', abilities: { warlordRetort: true, crusade: true } },
@@ -638,7 +639,9 @@ definePresets({
   // `ApplyLevelBonus` gates its ranged write on `BaseUnits[i].rangedtype > 0` alone, with no
   // strength test, and its Thrown and two Breath writes on `BaseUnits[i].thrown`,
   // `.firebreath` and `.lightningbreath` being positive — the permanent record in the normal
-  // arm, the calculated fields in the hero arm (Units.RecalculateUnits.pas:548-571, :509-530).
+  // arm, the calculated fields in the hero arm (`ApplyLevelBonus`, Units.RecalculateUnits.pas:
+  // normal arm $005987F7..$00598949 and $00598A33..$00598C1C, hero arm $00598295..$0059835D and
+  // $00598425..$0059860E).
   levelRangedGateZeroStrengthCoM2: {
     desc: 'The ranged level bonus is gated on the permanent ranged *type*, with no strength test: a record carrying a magical ranged type at strength 0 finishes Champion, Elite with the Warlord retort and Crusade, on the CoM2 MagicRanged column, 0 + 3 = 3, so the ladder creates the attack. UNITS.INI ships one such record (Warlord [362] Wanderer, RangedType=30 with Ranged=0). The same card at level normal deals 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
@@ -1749,7 +1752,7 @@ definePresets({
   // pinned by a fixture that would have to lie about how it got there.
   hasteCastAdmittedMoM131: {
     summary: 'A Haste cast makes four melee dice at the ordinary 30% to-hit strike twice.',
-    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
+    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (`BU_AttackTarget`, combat.c) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
@@ -1788,14 +1791,14 @@ definePresets({
   // not the overland or combat one the admission reads, and the only other modern producers are a
   // hero item's power and the Power of Sorcery / Mystic Surge scripts.
   hasteCastAdmittedCoM2: {
-    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case.',
+    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (`PerformMeleeAttack`, $005B3772, Combat.PerformAttacks.pas) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case.',
     version: V_COM2,
     a: { atk: 4, def: 0, hp: 10, abilities: { haste: true } },
     b: { def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedWarlord: {
-    desc: 'The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the flag takes this to the single volley E = 0.900 at sd 0.794. It does not pin the per-build [77] CastingLocation (6 here against the base CoM2 255), which no published number can see.',
+    desc: 'The second modern build and a second consumer channel: the ranged repeat in `PerformRangedAttack` ($005B33E2, Combat.PerformAttacks.pas), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the flag takes this to the single volley E = 0.900 at sd 0.794. It does not pin the per-build [77] CastingLocation (6 here against the base CoM2 255), which no published number can see.',
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, 
       abilities: { haste: true } },
@@ -1953,7 +1956,7 @@ definePresets({
   nodeAuraNonFantastic: {
     version: 'mom_1.31',
     summary: 'A Chaos node also boosts a non-Fantastic unit of the Chaos race.',
-    desc: 'Node Aura reaches a non-Fantastic unit of the node realm: the block gates on race alone. MoM 1.31 unitcalc.c:3336-3344 tests bu->race == rt_Chaos with no Fantastic term (131:0x8FF42), and CoM2 Units.RecalculateUnits.pas $005A25F0 dispatches on race 16/17 and IsChaosUnit alike. Chaos-race non-Fantastic 4atk/2def in a Chaos node -> 6 atk, 30% hit -> 1.800',
+    desc: 'Node Aura reaches a non-Fantastic unit of the node realm: the block gates on race alone. MoM 1.31 BU_Apply_Battlefield_Effects (unitcalc.c) tests bu->race == rt_Chaos with no Fantastic term (131:0x8FF38..0x8FF49, the race test at 131:0x8FF42), and CoM2 Units.RecalculateUnits.pas $005A25F0 dispatches on race 16/17 and IsChaosUnit alike. Chaos-race non-Fantastic 4atk/2def in a Chaos node -> 6 atk, 30% hit -> 1.800',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
     b: { figs:1, def:0, res:0, hp:10 },
     nodeAura: 'chaos',
@@ -2365,8 +2368,10 @@ definePresets({
   },
 
   // --- CoM 1's two astronomical events ---
-  // `unitcalc.c:3537-3552` compiles both where MoM 1.31/1.60 keep True Light and Darkness, so the
-  // controls are live in CoM 1 and the rules are not the modern ones. CoM 1 has no Good Moon block.
+  // `BU_Apply_Battlefield_Effects`'s CoM 1 arm (unitcalc.c, com1:0x90374..0x9039A, with
+  // Green Conjunction's test at com1:0x90306..0x9032B) compiles both where MoM 1.31/1.60 keep True
+  // Light and Darkness (131:0x903A1..0x90635), so the controls are live in CoM 1 and the rules
+  // are not the modern ones. CoM 1 has no Good Moon block.
   badMoonCoM1ReachesFantastic: {
     desc: "Bad Moon (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 Resistance from every unit and has no unit test (com1:0x90374..0x90382), so it reaches this Fantastic Nature defender, which the modern block's `not B.Fantastic` arm would skip. Resistance 5 - 2 = 3, and with the poison save modifier of -1 (com1:0x9A30F; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md) each of the 4 poison points is lost about 80% of the time, for 3.200; the melee 1 at 100% to hit meets Defense 1, blocked about 30% of the time, for 0.700. Total 3.899. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Bad Moon the card takes 3.099; CoM2's 3 would leave 4.299.",
     version: V_COM,

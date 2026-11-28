@@ -1874,9 +1874,9 @@ const COM2_CONTROLS = Object.freeze([
     ['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking'],
     // A custom card's `UNITS.INI` keys that a click reads (`Reference docs/Caster binary/CoM2
     // custom-card keys.md`): `Caster`, of which only `maxmp > 0` is read (Supreme Light,
-    // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no
-    // city states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads
-    // (R13); `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1);
+    // `RecalculateUnits` $005A6FDF..$005A744B, `Units.RecalculateUnits.pas`); `Sailing`, which
+    // `Seaworthy` reads and which with no city states water (CLAUDE.md, *Rulings*); `Transport`,
+    // which `InitIncombatStatus` reads (R13); `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1);
     // `Amplifier`, which `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4) and
     // `AmplifiedHeal` on Exaltation's amount ($005BEE53); `NoHealing`, which `CanHealNaturally`
     // reads in `Combatheal`'s overheal arm, Life Steal's and Exaltation's ($005B152D);
@@ -1888,7 +1888,8 @@ const COM2_CONTROLS = Object.freeze([
   ].map(([key, label]) => ({ key, label, kind: 'unitsIni' })),
   ...[
     // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the
-    // unit (CLAUDE.md, *Rulings*; `Spells.CombatSummonUnit.pas`:134–146).
+    // unit (CLAUDE.md, *Rulings*; `CombatSummonUnit` $005CC204..$005CC3C6,
+    // `Spells.CombatSummonUnit.pas`).
     ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
   ].map(([key, label]) => ({ key, label, kind: 'summon' })),
   ...[
@@ -1911,7 +1912,8 @@ const COM2_CONTROLS = Object.freeze([
     ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
     ['landLinking', 'Land Linking'], ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'],
     // Discipline states whether it was cast overland or in combat (CLAUDE.md, *Rulings*), and
-    // Breakthrough's package is picked by the unit (`Units.RecalculateUnits.pas`:2086–2120).
+    // Breakthrough's package is picked by the unit (`RecalculateUnits` $005A376D..$005A3DDE,
+    // `Units.RecalculateUnits.pas`).
     ['discipline', 'Discipline'], ['breakthrough', 'Breakthrough'], ['webbed', 'Web'],
     ['destiny', 'Destiny'], ['mislead', 'Mislead'],
     // Frozen: the other side's Ice Bolt (`spells.ini` [13]) left the unit Frozen (CLAUDE.md,
@@ -1927,8 +1929,8 @@ const COM2_CONTROLS = Object.freeze([
     ['animatedEarlierWay', 'Animated earlier'],
     // The Water Walking and Wind Walking spells (`spells.ini` [8], [63]), group-1 unit
     // enchantments cast overland: the recalculation sets `Waterwalking` and `windwalking` from
-    // their enchantments (`Units.RecalculateUnits.pas`:1466–1474), the fields the abilities above
-    // state.
+    // their enchantments (`RecalculateUnits` $0059E6A1..$0059E7B6, `Units.RecalculateUnits.pas`),
+    // the fields the abilities above state.
     ['enchantment_waterWalking', 'Water Walking'], ['windWalking', 'Wind Walking'],
   ].map(([key, label]) => ({ key, label, kind: 'request' })),
   // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
