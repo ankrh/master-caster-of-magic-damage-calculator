@@ -33,7 +33,11 @@
 //   matrix  how the matrix states it: absent, a property row the user adds; `ranged`, a row the
 //           ranged matrix requires and the melee matrix omits; `city`, a row the user does not
 //           add, shown exactly while the matrix states a city; false, not a matrix row (the matrix
-//           mode states it).
+//           mode states it);
+//   optionVersions  a select's option values that only some versions offer, each with the
+//           versions offering it (`fieldOptions`); `options` holds every version's;
+//   unofferedAs     each such value by the value a version that does not offer it states it as,
+//           on a switch to that version (`globalsInVersionRange`, `page_state.js`).
 // Global and card row fields:
 //   maxIn   a number field's highest value by version, where a version's control offers fewer than
 //           `max` (`fieldNumberRange`);
@@ -119,6 +123,21 @@ function fieldRow(row) {
   if (row.type === 'select') {
     if (!Array.isArray(row.options) || !row.options.length) throw new Error(`${where} states no options.`);
     row.options = Object.freeze(row.options.map(option => Object.freeze([...option])));
+    const values = row.options.map(([value]) => value);
+    if (row.optionVersions !== undefined) {
+      if (!Object.entries(row.optionVersions).every(([value, versions]) => values.includes(value)
+        && value !== values[0] && Array.isArray(versions) && versions.length)) {
+        throw new Error(`${where} states a version's option outside its options.`);
+      }
+      row.optionVersions = Object.freeze(Object.fromEntries(Object.entries(row.optionVersions)
+        .map(([value, versions]) => [value, Object.freeze([...versions])])));
+    }
+    if (row.unofferedAs !== undefined && !(row.optionVersions
+      && Object.keys(row.optionVersions).every(value => Object.hasOwn(row.unofferedAs, value)
+        && values.includes(row.unofferedAs[value])
+        && !Object.hasOwn(row.optionVersions, row.unofferedAs[value])))) {
+      throw new Error(`${where} states no option every version offers for each version's option.`);
+    }
   } else if (row.type === 'num') {
     if (!Number.isInteger(row.min) || !Number.isInteger(row.max) || row.min > row.max) {
       throw new Error(`${where} states no integer range.`);
@@ -150,6 +169,19 @@ function fieldRow(row) {
     throw new Error(`${where} has control type ${JSON.stringify(row.type)}.`);
   }
   return Object.freeze(row);
+}
+
+// Warlord's City walls options that also state the combat city's Moats, `BMoats` (41), by the
+// walls each states: Fortification requires City Walls and replaces it (`buildings.ini` [41]
+// `Requirement1=37`, `Replaces=37`), so a city has Moats only with walls.
+const CITY_WALLS_WITH_MOATS = Object.freeze({ damaged_moats: 'damaged', intact_moats: 'intact' });
+// The walls a City walls value states, without its Moats.
+function cityWallsCondition(value) {
+  return Object.hasOwn(CITY_WALLS_WITH_MOATS, value) ? CITY_WALLS_WITH_MOATS[value] : value;
+}
+// Whether a City walls value states Moats.
+function cityWallsMoats(value) {
+  return Object.hasOwn(CITY_WALLS_WITH_MOATS, value);
 }
 
 // In the globals frame's order (`buildGlobalsFrame`, `ui_card.js`), which is also the order a
@@ -202,18 +234,22 @@ const GLOBAL_FIELDS = Object.freeze([
   // mineral Rulings).
   { key: 'combatTile', type: 'select', frame: 'battlefield', options: WARLORD_COMBAT_TILES },
   { key: 'combatMineral', type: 'select', frame: 'battlefield', options: WARLORD_MINERALS },
+  // Warlord's City walls also states the combat city's Moats (CITY_WALLS_WITH_MOATS).
   { key: 'cityWalls', type: 'select', frame: 'city',
-    options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
+    options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact'],
+      ['damaged_moats', 'Damaged + Moats'], ['intact_moats', 'Intact + Moats']],
+    optionVersions: Object.fromEntries(Object.keys(CITY_WALLS_WITH_MOATS)
+      .map(value => [value, ['com2_warlord_1.5.12.9']])),
+    unofferedAs: CITY_WALLS_WITH_MOATS, city: true },
   { key: 'wallOfFire', type: 'bool', frame: 'city', realm: 'chaos', city: true },
   { key: 'wallOfDarkness', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  // Warlord: the combat city's Dishearten Prophecy, and its Hillfort, Moats, Baray and Hive
-  // Network buildings.
+  // Warlord: the combat city's Dishearten Prophecy, and its Hillfort, Baray and Hive Network
+  // buildings.
   { key: 'disheartenProphecy', type: 'bool', frame: 'city', city: true },
   { key: 'hillfort', type: 'bool', frame: 'city', city: true },
-  { key: 'fortification', type: 'bool', frame: 'city', city: true },
   { key: 'baray', type: 'bool', frame: 'city', city: true },
   { key: 'hiveNetwork', type: 'bool', frame: 'city', city: true },
   // Warlord: the strategic attacker's Gospel of Evangelism and Pestilence on the combat city, and
@@ -308,13 +344,21 @@ function fieldNumberRange(field, version) {
   return { min, max, ...(field.step !== undefined ? { step: field.step } : {}) };
 }
 
-// The values a field's control offers, in its order; a level's under `version` where one is given.
+// A select's options, `[value, label]` in its order, under `version` where one is given: a
+// level's are the version's (`levelOptions`), and an option only some versions offer is offered
+// in those (`optionVersions`). Without a version, every version's.
+function fieldOptions(field, version) {
+  if (field.levelOptions && version) return field.levelOptions(version);
+  if (!field.optionVersions || !version) return field.options;
+  return field.options.filter(([value]) => !Object.hasOwn(field.optionVersions, value)
+    || field.optionVersions[value].includes(version));
+}
+
+// The values a field's control offers, in its order, under `version` where one is given
+// (`fieldOptions`).
 function fieldValues(field, version) {
   if (field.type === 'bool') return [false, true];
-  if (field.type === 'select') {
-    const options = field.levelOptions && version ? field.levelOptions(version) : field.options;
-    return options.map(([value]) => value);
-  }
+  if (field.type === 'select') return fieldOptions(field, version).map(([value]) => value);
   throw new Error(`fieldValues: '${field.key}' is a number field.`);
 }
 
@@ -335,9 +379,9 @@ function fieldControlValue(field, value) {
 }
 
 // Why `value` is not one the field's control offers, or null where it is: a boolean for a tick,
-// one of a select's values, a value a number field's range offers (`numberControlEntry`). A level
-// and a number are checked against `version`'s options and range (`fieldNumberRange`) where one
-// is given. The offence names the field as `name`.
+// one of a select's values, a value a number field's range offers (`numberControlEntry`). A select
+// and a number are checked against `version`'s options and range (`fieldOptions`,
+// `fieldNumberRange`) where one is given. The offence names the field as `name`.
 function fieldValueOffence(field, value, version, name = field.key) {
   if (field.type === 'bool') {
     return typeof value === 'boolean' ? null

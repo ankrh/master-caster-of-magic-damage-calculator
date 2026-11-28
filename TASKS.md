@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4.7 | **F993** | Warlord Moats folded into the City walls select. Category: other. |
 | 4.8 | **F994** | CoM2 and Warlord Undead marker and Animated earlier: one select. Category: other. |
 | 4.9 | **F995** | CoM2 and Warlord Combat Summoned and Lesser Demon: one control. Category: other. |
 | 4.10 | **F996** | Warlord creation city: the 15 race-unique buildings become one checkbox. Category: other. |
@@ -82,7 +81,6 @@ terrain change (3d7ba70b). Category: **other**. Each row drops options or merges
 a control offers only what changes a number, and no combination is only refused. A row that
 changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
 every read before relying on it; the audit's pointers are leads.
-- F993: Moats with City walls None is refused (`caster_translate.js`).
 - F994: the Undead marker is ignored beside Animated earlier; the Necromancy outcome shares the
   marker's admission and stores.
 - F995: Lesser Demon alone states the summon, and is refused on all but a roster Demon.

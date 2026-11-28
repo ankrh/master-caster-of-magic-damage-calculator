@@ -75,7 +75,8 @@
 //     `CentralStructure` does not read as an outpost's, with City Walls where City walls is not
 //     None, and the city enchantments the globals state, each held by its owner, or by the
 //     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord it also
-//     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS), its race is the one the
+//     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS, and Moats where City
+//     walls states it, CASTER_MOATS), its race is the one the
 //     globals' City race states against the strategic defender's home race
 //     (casterCombatCityRace), and its unrest is the one the globals' Gospel of Evangelism states
 //     (CASTER_GOSPEL_OF_EVANGELISM); in CoM2 they are not stated: no ported
@@ -201,10 +202,12 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: [1, 'defende
 // and no other read on a click's path reads it (`script_GETCITYDATA`, native/caster/scripts.c), so
 // a nonzero unrest states Gospel and 0 states neither.
 const CASTER_GOSPEL_OF_EVANGELISM = 38;
+// MASTER.CAS's `BMoats`, the building of the combat city a Warlord City walls option with Moats
+// states (CITY_WALLS_WITH_MOATS, `fields.js`).
+const CASTER_MOATS = 41;
 // The building of the combat city each city global states, by MASTER.CAS's index, where the
-// version offers it as a ported global: `BMoats`, `BHiveNetwork`, `BBaray` and `BHillfort`.
-const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ fortification: 41, hiveNetwork: 48,
-  baray: 49, hillfort: 50 });
+// version offers it as a ported global: `BHiveNetwork`, `BBaray` and `BHillfort`.
+const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ hiveNetwork: 48, baray: 49, hillfort: 50 });
 
 // Each Caster version's own data, from its own file set (one executable serves both): its INI
 // tables and loaded globals (`ini_<v>.js`) and its unit templates (`unit_types_<v>.js`), build
@@ -1614,24 +1617,6 @@ function casterContextFromFacts(factsA, factsB, globals) {
         + 'tile whose terrain class is water is an invalid matchup.' });
     }
   }
-  // Moats with City walls None is an invalid matchup whose reason names both controls (user,
-  // 2026-11-28): Fortification, the building Moats states, requires City Walls and replaces it
-  // (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh of the city's
-  // replaced buildings marks City Walls present while Fortification stands
-  // (`@City@refreshreplacedbuildings` `$005350D1`, Reference docs/Caster binary/F938.evidence.md),
-  // so no city with Moats lacks walls. Both cards are prepared under the refresh's walls, and only
-  // the matchup is refused, as for a city on a water tile.
-  const moats = controlTable(version).globals.get('fortification');
-  if (moats && moats.kind === 'global' && globals.fortification === true
-    && globals.cityWalls === 'none') {
-    invalid.push({ reason: 'the city settings state Moats with City walls None: Moats requires '
-      + 'City Walls and replaces it, so no city with Moats lacks walls', test: 'City settings',
-    site: null,
-    detail: 'Moats with City walls None is refused (CLAUDE.md, *Rulings*: in Warlord the Moats '
-      + 'control is refused where City walls is None): Fortification requires and '
-      + 'replaces City Walls (buildings.ini [41] Requirement1=37, Replaces=37), and '
-      + '@City@refreshreplacedbuildings marks City Walls present while it stands ($005350D1).' });
-  }
   // The globals' off-card Poxbearers unit is a Goblin of card A's side (`UNITS.INI` [358]
   // `Race=25`, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts. Where that
   // count can change a number, card A's unit being of base race Goblin with a Warboss of its side
@@ -1864,11 +1849,10 @@ function casterCombatCity(globals, defenderHomeRace) {
       combat_city_race: 0, combat_city_unrest: 0,
       combat_city_building_count: 0, combat_city_buildings: buildings };
   }
-  const walls = CASTER_CITY_WALLS.indexOf(globals.cityWalls);
-  if (walls < 0) {
-    throw new Error(`Preparation: City walls ${JSON.stringify(globals.cityWalls)} is none of `
-      + `${CASTER_CITY_WALLS.join(', ')}.`);
-  }
+  const wallsOffence = fieldValueOffence(globalField('cityWalls'), globals.cityWalls,
+    globals.version);
+  if (wallsOffence) throw new Error(`Preparation: City walls states ${wallsOffence}.`);
+  const walls = CASTER_CITY_WALLS.indexOf(cityWallsCondition(globals.cityWalls));
   const rows = controlTable(globals.version).globals;
   const offered = field => rows.has(field) && rows.get(field).kind === 'global';
   const defender = casterStrategicDefender(globals);
@@ -1882,15 +1866,16 @@ function casterCombatCity(globals, defenderHomeRace) {
     holders[index - 1] = holder === 'defender' ? defender : holder === 'attacker' ? 1 - defender
       : holder;
   }
-  const built = Object.keys(CASTER_CITY_BUILDING_GLOBALS).filter(field => {
-    if (!offered(field)) return false;
-    if (typeof globals[field] !== 'boolean') {
-      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
-        + 'boolean.');
-    }
-    return globals[field];
-  });
-  built.forEach((field, k) => { buildings[k] = CASTER_CITY_BUILDING_GLOBALS[field]; });
+  const built = [...(cityWallsMoats(globals.cityWalls) ? [CASTER_MOATS] : []),
+    ...Object.keys(CASTER_CITY_BUILDING_GLOBALS).filter(field => {
+      if (!offered(field)) return false;
+      if (typeof globals[field] !== 'boolean') {
+        throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+          + 'boolean.');
+      }
+      return globals[field];
+    }).map(field => CASTER_CITY_BUILDING_GLOBALS[field])];
+  built.forEach((building, k) => { buildings[k] = building; });
   let race = 0;
   let unrest = 0;
   if (offered('cityRace')) race = casterCombatCityRace(globals.cityRace, defenderHomeRace);

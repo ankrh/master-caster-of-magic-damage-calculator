@@ -44,7 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
   'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath',
-  'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork', 'pestilence'];
+  'disheartenProphecy', 'hillfort', 'baray', 'hiveNetwork', 'pestilence'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -88,7 +88,7 @@ function globalsWithEveryEnchantmentOn(version) {
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: 'defender',
-    disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
+    disheartenProphecy: true, hillfort: true, baray: true, hiveNetwork: true,
     gospelOfEvangelism: '-3', pestilence: true, cityRace: 'other', combatTile: 'water',
     combatMineral: '4',
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,

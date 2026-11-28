@@ -411,10 +411,16 @@ function migratedSavedLevels(blob) {
 // `globals` with each number field outside the range `version`'s control offers
 // (`fieldNumberRange`, `fields.js`) stated at the value of the range nearest it: CoM 1's Chaos
 // Surge holders, whose count beyond its five wizards states that every wizard holds it, and CoM2's
-// and Warlord's Ranged attack distance, whose 3 states any distance up to 3.
+// and Warlord's Ranged attack distance, whose 3 states any distance up to 3. A select's option
+// `version` does not offer is stated as its row states it (`unofferedAs`): Warlord's City walls
+// with Moats as the walls alone.
 function globalsInVersionRange(globals, version) {
   const next = { ...globals };
   for (const field of GLOBAL_FIELDS) {
+    if (field.unofferedAs && Object.hasOwn(field.unofferedAs, next[field.key])
+      && !fieldValues(field, version).includes(next[field.key])) {
+      next[field.key] = field.unofferedAs[next[field.key]];
+    }
     if (field.type !== 'num') continue;
     const { min, max } = fieldNumberRange(field, version);
     const value = numberControlEntry(field, next[field.key]);
@@ -439,7 +445,8 @@ function cardInVersionRange(card, version) {
 }
 
 // The matrix's rows with each side's row of a card number field above the highest value
-// `version`'s control offers stated at that value, as the card's is (`cardInVersionRange`).
+// `version`'s control offers stated at that value, as the card's is (`cardInVersionRange`), and
+// the global rows as the globals are (`globalsInVersionRange`).
 function matrixInVersionRange(matrix, version) {
   let next = matrix;
   const clamp = (box, key, field) => {
@@ -456,6 +463,14 @@ function matrixInVersionRange(matrix, version) {
   }
   for (const field of GLOBAL_FIELDS.filter(row => (row.maxIn || row.minIn) && row.matrix !== false)) {
     clamp('global', field.key, field);
+  }
+  for (const field of GLOBAL_FIELDS.filter(row => row.unofferedAs && row.matrix !== false)) {
+    if (!Array.isArray(next.global)) continue;
+    const offered = fieldValues(field, version);
+    const rows = next.global.map(row => (row && row.key === field.key
+      && Object.hasOwn(field.unofferedAs, row.value) && !offered.includes(row.value)
+      ? { ...row, value: field.unofferedAs[row.value] } : row));
+    if (rows.some((row, i) => row !== next.global[i])) next = { ...next, global: rows };
   }
   return next;
 }
@@ -588,6 +603,45 @@ function migratedSavedGospel(blob) {
       .filter(row => !(isObject(row) && row.key === 'cityUnrest'))
       .map(row => (isObject(row) && row.key === 'gospelOfEvangelism'
         && typeof row.value === 'boolean' ? { ...row, value: row.value ? unrest : 0 } : row)) };
+  }
+  return migrated;
+}
+
+// The saved page state `blob` with a Warlord Moats tick, the control's form before City walls
+// stated it, stated by the City walls option meaning the same (CITY_WALLS_WITH_MOATS, `fields.js`):
+// Moats with walls Damaged or Intact as that option with Moats, and Moats with walls None, which
+// was refused, as Intact + Moats, the walls the refresh of the city's replaced buildings leaves
+// (CLAUDE.md, *Rulings*). The tick is dropped. In the matrix a Moats row ticked and enabled
+// states the City walls row so, enabled, the walls being that row's value where it is enabled,
+// else None; a Moats row otherwise is dropped alone. Any other value is left for the restore's
+// checks, and so is a part that is not a saved object.
+function migratedSavedMoats(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  if (blob.version !== 'com2_warlord_1.5.12.9') return blob;
+  const withMoats = walls => (walls === 'damaged' ? 'damaged_moats'
+    : walls === 'intact' || walls === 'none' ? 'intact_moats' : walls);
+  const migrated = { ...blob };
+  const globals = blob.globals;
+  if (isObject(globals) && 'fortification' in globals) {
+    const { fortification, ...rest } = globals;
+    migrated.globals = fortification === true
+      ? { ...rest, cityWalls: withMoats(globals.cityWalls) } : rest;
+  }
+  const matrix = blob.matrix;
+  if (isObject(matrix) && Array.isArray(matrix.global)
+    && matrix.global.some(row => isObject(row) && row.key === 'fortification')) {
+    const moats = matrix.global.some(row => isObject(row) && row.key === 'fortification'
+      && row.enabled && row.value === true);
+    const rest = matrix.global.filter(row => !(isObject(row) && row.key === 'fortification'));
+    let global = rest;
+    if (moats) {
+      const walls = rest.find(row => isObject(row) && row.key === 'cityWalls');
+      const stated = { key: 'cityWalls', enabled: true,
+        value: withMoats(walls && walls.enabled ? walls.value : 'none') };
+      global = walls ? rest.map(row => (row === walls ? { ...row, ...stated } : row))
+        : [...rest, stated];
+    }
+    migrated.matrix = { ...matrix, global };
   }
   return migrated;
 }

@@ -131,7 +131,6 @@ function syntheticFixtures(context, selectedVersions = null) {
     weapon: fieldValues(cardField('weapon')),
     armor: fieldValues(cardField('armor')),
     cityPosition: fieldValues(cardField('cityPosition')),
-    cityWalls: fieldValues(globalField('cityWalls')),
     strategicDefender: fieldValues(globalField('strategicDefender')),
     rtbType: fieldValues(cardField('rtbType')),
     modernRangedType: fieldValues(cardField('rangedType')),
@@ -169,6 +168,7 @@ function syntheticFixtures(context, selectedVersions = null) {
     const versions = selectedVersions || Object.keys(VERSION_DATA);
     for (const version of versions) {
       const modern = isModernVersion(version);
+      const cityWalls = fieldValues(globalField('cityWalls'), version);
       for (const variant of variantList) {
         const abilitiesFor = side => {
           const values = {};
@@ -228,7 +228,7 @@ function syntheticFixtures(context, selectedVersions = null) {
         const fixture = fixtures['__gate_' + version + '_' + variant] = {
           version,
           nodeAura: vocabularies.nodeAura[variant % vocabularies.nodeAura.length],
-          cityWalls: vocabularies.cityWalls[variant % vocabularies.cityWalls.length],
+          cityWalls: cityWalls[variant % cityWalls.length],
           strategicDefender: vocabularies.strategicDefender[variant % 2],
           wallOfDarkness: variant % 2 === 1,
           wallOfFire: true,

@@ -710,6 +710,12 @@ function renderControls(state) {
       document.getElementById(field.key).min = String(min);
       document.getElementById(field.key).max = String(max);
     }
+    // A select's options under the version (`fieldOptions`, `fields.js`).
+    for (const field of GLOBAL_FIELDS.filter(row => row.optionVersions)) {
+      document.getElementById(field.key).innerHTML = fieldOptions(field, state.version)
+        .map(([value, label]) => `<option value="${escHtmlAttr(value)}">${escHtmlAttr(label)}`
+          + '</option>').join('');
+    }
     for (const field of CARD_FIELDS.filter(row => row.maxIn)) {
       for (const prefix of ['a', 'b']) {
         document.getElementById(prefix + field.control).max =

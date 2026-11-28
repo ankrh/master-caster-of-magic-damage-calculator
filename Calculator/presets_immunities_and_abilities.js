@@ -2731,48 +2731,39 @@ definePresets({
 
   // --- Fortification ---
   fortificationRangedWarlord: {
-    desc: 'Fortification Ranged (Warlord): Moats grants the strategic defender, inside the city on an Inner square, Large Shield (UnitCalc.CAS!NOHILLFORT! block); the attacker stands on a wall square, so the shot crosses no wall. Missile 4 (100% hit) vs def 1+3=4 (100% block) → 0. City walls Intact: Moats needs them. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    desc: 'Fortification Ranged (Warlord): Moats grants the strategic defender, inside the city on an Inner square, Large Shield (UnitCalc.CAS!NOHILLFORT! block); the attacker stands on a wall square, so the shot crosses no wall. Missile 4 (100% hit) vs def 1+3=4 (100% block) → 0. City walls Intact + Moats. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 1, toBlkMod: 70, hp: 10 },
     rangedCheck: true, rangedDist: 3,
-    fortification: true, cityWalls: 'intact',
+    cityWalls: 'intact_moats',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationBreathWarlord: {
-    desc: 'Fortification Breath (Warlord): the Large Shield Moats grants the defender inside the city (UnitCalc.CAS!NOHILLFORT! block) adds no defense against breath: fire breath 4 (100% hit) vs def 1 (100% block) → 3; melee 1 vs def 1 → 0. The attacker stands on a wall square, so the attack crosses no wall. City walls Intact: Moats needs them. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    desc: 'Fortification Breath (Warlord): the Large Shield Moats grants the defender inside the city (UnitCalc.CAS!NOHILLFORT! block) adds no defense against breath: fire breath 4 (100% hit) vs def 1 (100% block) → 3; melee 1 vs def 1 → 0. The attacker stands on a wall square, so the attack crosses no wall. City walls Intact + Moats. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { cityPosition: 'wall', atk: 1, hitChance:70, modernAttacks: { fireBreath: { strength:4, type:'fire' } }, hp: 10 },
     b: { cityPosition: 'inner', atk: 0, def: 1, toBlkMod: 70, hp: 10 },
-    fortification: true, cityWalls: 'intact',
+    cityWalls: 'intact_moats',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  moatsWithoutCityWallsRefusedWarlord: {
-    desc: 'Moats with City walls None is an invalid matchup (user, 2026-11-28): Fortification requires and replaces City Walls (buildings.ini [41] Requirement1=37, Replaces=37), and each refresh of the city\'s replaced buildings marks City Walls present while it stands (`@City@refreshreplacedbuildings` $005350D1, Reference docs/Caster binary/F938.evidence.md), so no city with Moats lacks walls: zero damage to both sides. fortificationBreathWarlord is this pair under intact walls, 3.000. The refusal is at no engine test, so the attack instrument (tools/caster_attack_compare.js) holds the card to the rule rather than comparing it with the game, which, given the city, makes the click.',
-    version: V_WARLORD,
-    a: { cityPosition: 'wall', atk: 1, hitChance:70, modernAttacks: { fireBreath: { strength:4, type:'fire' } }, hp: 10 },
-    b: { cityPosition: 'inner', atk: 0, def: 1, toBlkMod: 70, hp: 10 },
-    fortification: true, cityWalls: 'none',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
-
   fortificationLargeShieldUpgradeWarlord: {
-    desc: 'Fortification on a unit inside the city that already has Large Shield grants Missile Immunity instead: missile 12 (100% hit) vs def raised to 100 → 0 (would be 12−5=7 with only Large Shield). The attacker stands on a wall square, so the shot crosses no wall. City walls Intact: Moats needs them. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    desc: 'Fortification on a unit inside the city that already has Large Shield grants Missile Immunity instead: missile 12 (100% hit) vs def raised to 100 → 0 (would be 12−5=7 with only Large Shield). The attacker stands on a wall square, so the shot crosses no wall. City walls Intact + Moats. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 2, toBlkMod: 70, hp: 20, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 3,
-    fortification: true, cityWalls: 'intact',
+    cityWalls: 'intact_moats',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationRestoresRustedLargeShieldWarlord: {
-    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0. The defender stands inside the city and the attacker on a wall square, so the shot crosses no wall. City walls Intact: Moats needs them. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0. The defender stands inside the city and the attacker on a wall square, so the shot crosses no wall. City walls Intact + Moats. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_WARLORD,
     a: { cityPosition: 'wall', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitChance:70, hp: 10 },
     b: { cityPosition: 'inner', def: 2, toBlkMod: 70, hp: 20,
       abilities: { largeShield: true, rust: true } },
     rangedCheck: true, rangedDist: 3,
-    fortification: true, cityWalls: 'intact',
+    cityWalls: 'intact_moats',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':

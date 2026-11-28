@@ -55,8 +55,7 @@
 //     since the admission reads the port's (`preClick`);
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
-//     stated city (CLAUDE.md, Deliberate deviations), and in Warlord Moats with City walls None
-//     (CLAUDE.md, Rulings) and the Sorcery Node Combat tile beside a Node aura that changes a
+//     stated city (CLAUDE.md, Deliberate deviations), and in Warlord the Sorcery Node Combat tile beside a Node aura that changes a
 //     unit's bonus (the preparations' `aura_refusal`; the Warlord terrain Ruling), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
@@ -447,7 +446,10 @@ function specOf(context, state, prepared, ranged, squared = true) {
         'Enchantments']) };
     spec.difficulty = 1;
     const walls = same('CD.Wallstate', [sa, sb].map(s => s.CD.Wallstate));
-    if (state.globals.cityWalls === 'damaged') spec.combat.wall_states = nonzero(walls);
+    const { cityWallsCondition } = bindings(context, ['cityWallsCondition']);
+    if (cityWallsCondition(state.globals.cityWalls) === 'damaged') {
+      spec.combat.wall_states = nonzero(walls);
+    }
   }
   // A summoned card's summon (caster_preparation_oracle.py's "summon"): cast by its side's player,
   // first in its side's half-turn, as caster_records_compare.js casts it, a Lesser Demon's by a
@@ -471,8 +473,7 @@ function specOf(context, state, prepared, ranged, squared = true) {
 
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
 // 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit whose base record has
-// Sailing where the fixed settings state a city; Sailing a script grants in the combat is exempt), 'Moats with City walls None' (CLAUDE.md, Rulings; the card refuses
-// it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), 'node terrain
+// Sailing where the fixed settings state a city; Sailing a script grants in the combat is exempt), 'node terrain
 // without its aura' (user, 2026-11-28; the card refuses it at its Node aura, as above), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
 // null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
@@ -482,8 +483,7 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, whose 3
 // states any distance up to 3 (`click_squares`, native/caster/click.c), else 1.
 // The card's refusing test of a rule whose test is not named by the rule itself.
-const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings',
-  'Sorcery Node without its aura': 'Node aura' });
+const RULE_TESTS = Object.freeze({ 'Sorcery Node without its aura': 'Node aura' });
 
 function ruleOf(state, prepared) {
   if (VERSION === WARLORD && (prepared.a.state.aura_refusal || prepared.b.state.aura_refusal)) {
@@ -494,8 +494,6 @@ function ruleOf(state, prepared) {
   if (prepared.a.state.BaseUnits[0].Sailing || prepared.b.state.BaseUnits[1].Sailing) {
     return 'Sailing with a stated city';
   }
-  if (VERSION === WARLORD && state.globals.fortification === true
-    && state.globals.cityWalls === 'none') return 'Moats with City walls None';
   const inside = (x, y) => x >= 6 && x <= 9 && y >= 10 && y <= 13;
   const kind = (x, y) => (!inside(x, y) ? 'outside'
     : x === 6 || x === 9 || y === 10 || y === 13 ? 'wall' : 'inner');
@@ -674,8 +672,7 @@ async function compareFixture(realm, context, name, args) {
     agree: card.verdict === 'ruling' && card.test === (RULE_TESTS[rule] || rule) && zero,
     recordsAgree: true, totalsCompared: true });
   const rule = ruleOf(state, prepared);
-  if (rule === 'Sailing with a stated city' || rule === 'Moats with City walls None'
-    || rule === 'node terrain without its aura') {
+  if (rule === 'Sailing with a stated city' || rule === 'node terrain without its aura') {
     return ruled(rule);
   }
   const made = specOf(context, state, prepared, ranged, !rule);

@@ -2268,8 +2268,9 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     input passes (`UnitCalcPre.CAS~"IF ( CITYRACE(C) <> HOMERACE(A) )"`; casterOtherCardWizard,
 //     caster_translate.js), and against whose strategic defender's value the combat city's race
 //     is stated (casterCombatCityRace);
-//   - global, the combat city's Moats, Hive Network, Baray and Hillfort (MASTER.CAS `BMoats` 41,
-//     `BHiveNetwork` 48, `BBaray` 49, `BHillfort` 50), which `ISBUILT` reads
+//   - global, the combat city's Hive Network, Baray and Hillfort (MASTER.CAS `BHiveNetwork` 48,
+//     `BBaray` 49, `BHillfort` 50), and its Moats (`BMoats` 41), which City walls states with
+//     the walls (CITY_WALLS_WITH_MOATS, fields.js), each of which `ISBUILT` reads
 //     (`UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`, `UnitCalc.CAS!NOTDEFENDER!`,
 //     `UnitCalc.CAS!NOTFIRSTTURN!` onward); and the terrain the Warlord terrain Ruling states
 //     (CLAUDE.md, *Rulings*): the combat tile, Land, Water or the Sorcery Node
@@ -2431,7 +2432,6 @@ const WARLORD_PORTED = Object.freeze({
   pneumaReactor: { kind: 'research', index: 400 },
   cloudOfShadow: { kind: 'global' },
   hillfort: { kind: 'global' },
-  fortification: { kind: 'global' },
   baray: { kind: 'global' },
   hiveNetwork: { kind: 'global' },
   combatSquare: { kind: 'square' },
@@ -2602,7 +2602,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
     ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
-    ['hillfort', 'Hillfort'], ['fortification', 'Moats'], ['baray', 'Baray'],
+    ['hillfort', 'Hillfort'], ['baray', 'Baray'],
     ['hiveNetwork', 'Hive Network'],
     ['gospelOfEvangelism', 'Gospel of Evangelism: city unrest'],
     ['pestilence', 'Pestilence'], ['cityRace', 'City race'],
@@ -3815,8 +3815,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
 
   // The combat city, the strategic defender's (CLAUDE.md, *Rulings*). City walls, Wall of
   // Darkness and the Overland defender are CoM2's; `EnterCombat.CAS`'s Disrupt for the city's
-  // defenders (before `EnterCombat.CAS!NOTMANTHEWALL!`) changes spell charges only.
-  cityWalls: COM2_DESCRIPTIONS.cityWalls,
+  // defenders (before `EnterCombat.CAS!NOTMANTHEWALL!`) changes spell charges only. City walls
+  // also states Moats (CITY_WALLS_WITH_MOATS, fields.js): the block after
+  // `UnitCalc.CAS!NOHILLFORT!`, up to `UnitCalc.CAS!NOFORTIFICATION!`.
+  cityWalls: { tooltip: `${COM2_DESCRIPTIONS.cityWalls.tooltip}\n`
+    + "Moats: units of the city's army inside the city: grants Large Shield, or\n"
+    + 'Missile Immunity to a unit with Large Shield (see ability tooltips).' },
   strategicDefender: COM2_DESCRIPTIONS.strategicDefender,
   // The compiled defenders' package ($0059DF6D..$0059E49E), as CoM2's, its To Hit tail by the
   // persistent record's Fantastic (Apotheosis, $0059A390; Spirit Link,
@@ -3857,14 +3861,6 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `EnterCombat.CAS`, and the click's recalculation rebuilds what they store.
   hillfort: { tooltip: "Units of the city's army inside the city: grants Missile Immunity (see\n"
     + 'ability tooltip).' },
-  // Moats with City walls None is an invalid matchup (CLAUDE.md, *Rulings*: in Warlord the Moats
-  // control is refused where City walls is None; casterContextFromFacts, caster_translate.js):
-  // Fortification requires and replaces City Walls (`buildings.ini` [41]), and each refresh of
-  // the city's replaced buildings marks City Walls replaced while it stands
-  // (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`).
-  fortification: { tooltip: "Units of the city's army inside the city: grants Large Shield, or "
-    + 'Missile\nImmunity to a unit with Large Shield (see ability tooltips).\n'
-    + 'Needs City walls Intact or Damaged: Moats replaces the City Walls.' },
   // The block before `UnitCalc.CAS!NOTDEFENDER!` and the flood before `UnitCalc.CAS!NOBARAY!`,
   // sea where no Ice Age is held, as no control states one.
   baray: { tooltip: "Units of the city's army: grants Water Walking, and inside the city also\n"

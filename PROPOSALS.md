@@ -119,3 +119,13 @@ Text:
   3, below the range penalty's start at 4 (`RangedPenalty`, `VAR_RANGEDPENALTYSTARTS`): the units
   stand at the nearest of those distances that has a pair of squares on which the engine allows
   the attack, and with no city at 3 (user, 2026-11-28).
+
+Document: CLAUDE.md
+Section: Rulings ("In Warlord the Moats control is refused where City walls is None")
+Change: deletion
+Text:
+- In Warlord the Moats control is refused where City walls is None: Fortification requires City
+  Walls and replaces it (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh
+  of the city's replaced buildings marks City Walls present while Fortification stands
+  (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
+  so no city with Moats lacks walls. The reason names both controls.

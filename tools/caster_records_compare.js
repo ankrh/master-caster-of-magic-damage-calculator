@@ -107,8 +107,8 @@
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
 //     Grassland (the oracle's default). In Warlord the combat tile's land type is the one the
 //     globals' Combat tile is stated with (COMBAT_TILE_LAND_TYPES), `GD.Climate` Normal, the
-//     city's buildings beside its walls their Moats, Hive Network, Baray and Hillfort (MASTER.CAS
-//     `B…` ids), and the combat map, after combat entry, holds the card's Combat square on both
+//     city's buildings beside its walls their Moats (from City walls), Hive Network, Baray and
+//     Hillfort (MASTER.CAS `B…` ids), and the combat map, after combat entry, holds the card's Combat square on both
 //     starting squares, (9, 12) and (15, 12), every square of the map for a summoned card or one
 //     marking a return, and sea (2) on (1, 11) and (1, 12) exactly on Water, else grass (1), and
 //     the combat tile's `OreType` the globals' Combat tile mineral (the Warlord terrain Ruling;
@@ -335,9 +335,11 @@ const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38, pestilence: 6 };
 // The `CE…` city enchantments the globals state as a player's who owns neither card's side, and
 // that player: Warlord's `CEDisheartenProphesy`, player 2 (the project CLAUDE.md's Rulings).
 const THIRD_CITY_ENCHANTMENTS = { disheartenProphecy: [40, 2] };
-// The `B…` city buildings the globals state beside the walls: Warlord's Moats, Hive Network, Baray
-// and Hillfort.
-const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort: 50 };
+// The `B…` city buildings the globals state beside the walls: Warlord's Hive Network, Baray and
+// Hillfort, and its Moats, which a City walls option states (CITY_WALLS_WITH_MOATS,
+// Calculator/fields.js).
+const CITY_BUILDINGS = { hiveNetwork: 48, baray: 49, hillfort: 50 };
+const B_MOATS = 41;
 // MASTER.CAS `CTGrass` and `CTSea`, and the combat map's starting squares of the defender's and
 // the attacker's first unit (`CombatUnitStartingPosition`).
 const CT_GRASS = 1;
@@ -464,7 +466,7 @@ function useRealm({ realm, context }, version = COM2) {
   const data = VERSION_DATA[version];
   const bound = bindings(context, [...Object.values(data), 'abilityUiDefs', 'cardStateAbilityUiKey',
     'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards',
-    'casterCombatCityRace']);
+    'casterCombatCityRace', 'cityWallsCondition', 'cityWallsMoats']);
   R = { realm, ...bound };
   for (const [key, name] of Object.entries(data)) R[key] = bound[name];
 }
@@ -1018,7 +1020,8 @@ function specOf(state, side) {
   const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS)
     .filter(key => (key === 'gospelOfEvangelism' ? Number(g[key] ?? 0) !== 0 : g[key]));
   let water = false;
-  const buildings = VERSION === WARLORD ? Object.keys(CITY_BUILDINGS).filter(key => g[key]) : [];
+  const buildings = VERSION === WARLORD ? [...(R.cityWallsMoats(g.cityWalls) ? [B_MOATS] : []),
+    ...Object.keys(CITY_BUILDINGS).filter(key => g[key]).map(key => CITY_BUILDINGS[key])] : [];
   if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length
     || thirdEnchantments.length || buildings.length) {
     // Warlord states the city's race and unrest (City race, against the overland defender's Home
@@ -1029,7 +1032,7 @@ function specOf(state, side) {
       Number(state[g.strategicDefender === 'a' ? 'a' : 'b'].abilities.homeRace)) : 0;
     spec.city = { owner: defender, race: cityRace, ...TILE,
       buildings: { ...(g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {}),
-        ...Object.fromEntries(buildings.map(key => [CITY_BUILDINGS[key], 1])) },
+        ...Object.fromEntries(buildings.map(building => [building, 1])) },
       enchantments: Object.fromEntries([
         ...enchantments.map(key => [CITY_ENCHANTMENTS[key], defender]),
         ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender]),
@@ -1037,7 +1040,7 @@ function specOf(state, side) {
       fields: { Population: CITY_POPULATION,
         ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.gospelOfEvangelism) } } : {}) } };
     spec.difficulty = DIFFICULTY;
-    if (g.cityWalls === 'damaged') {
+    if (R.cityWallsCondition(g.cityWalls) === 'damaged') {
       combat.wall_states = Object.fromEntries(Array.from({ length: WALL_SEGMENTS },
         (_, k) => [k + 1, DAMAGED_WALL]));
     }

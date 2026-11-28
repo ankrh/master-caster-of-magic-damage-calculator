@@ -166,12 +166,10 @@ static void prepare_engine_state(CasterEngineState *g,const CasterPreparation *i
   // `ProductionCompleted` refreshes them after each building it completes ($005F5463), and
   // `CityProductionProgress` at each production step of its owner ($005F59BB, $005F59AE)
   // (F938.evidence.md, *The callers and the loader*). A building it marks replaced counts as
-  // built (`ISBUILT`, the wall tests). Where City walls states None and Moats is stated, the
-  // refresh marks City Walls present ($005350D1): Fortification, `buildings.ini` [41], requires
-  // and replaces it (`Requirement1=37`, `Replaces=37`). That matchup is refused by its fixed
-  // settings (CLAUDE.md, *Rulings*: in Warlord the Moats control is refused where City walls is
-  // None; casterContextFromFacts, Calculator/caster_translate.js), and the card is prepared under
-  // the walls the refresh leaves.
+  // built (`ISBUILT`, the wall tests): with Moats, Fortification, `buildings.ini` [41], which
+  // requires and replaces City Walls (`Requirement1=37`, `Replaces=37`), the refresh marks City
+  // Walls present ($005350D1). Moats is stated only with City Walls (Warlord's City walls options,
+  // CITY_WALLS_WITH_MOATS, Calculator/fields.js).
   if(in->combat_city)refreshreplacedbuildings(g,2);
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
 }

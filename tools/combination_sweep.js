@@ -246,8 +246,8 @@ function markUniverse(core) {
       if (field.type === 'bool') {
         marks.push({ id: `g.${row.key}`, side: null, key: row.key, kind: row.kind, value: true, city });
       } else if (field.type === 'select') {
-        const off = core.fieldValues(field)[0];
-        for (const value of core.fieldValues(field).filter(v => v !== off)) {
+        const off = core.fieldValues(field, core.version)[0];
+        for (const value of core.fieldValues(field, core.version).filter(v => v !== off)) {
           marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value,
             city });
         }
