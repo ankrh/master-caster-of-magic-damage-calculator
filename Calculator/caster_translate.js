@@ -1089,8 +1089,9 @@ const WARLORD_COMPLETION_ORES = Object.freeze(['CAS_OREMITHRIL', 'CAS_OREADAMANT
 // a required building's refuses Built in a city, and a marked building's that building's control.
 // Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another
 // wizard casts on it, held by the other card's side. Each ore lies on as many squares of its range
-// as its control states, each worked by no other city (`GetOreAtCity` counts 2 for each); an ore
-// whose squares the range, 21 squares, no longer holds is refused.
+// as its control states, a count or one square for a checkbox, each worked by no other city
+// (`GetOreAtCity` counts 2 for each); an ore whose squares the range, 21 squares, no longer holds
+// is refused.
 // The completion's `candidates` complete the city with what the card leaves unmarked: Built in a
 // city, its Magic Perimeter and Sorcerer's Stone held by its owner, its Alchemist's Guild with
 // that building's prerequisites (not where the race forbids one), and one tile of each ore of
@@ -1209,7 +1210,7 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
         throw new Error(`Preparation: the ${version} creation row '${row.key}' states no draw.`);
       }
     } else if (row.role === 'ore') {
-      const needed = v;
+      const needed = v === true ? 1 : v;
       if (tiles.length + needed > CASTER_CITY_RANGE.length) {
         builtRefusals.push({ key: row.key, reason: "the city's range holds "
           + `${CASTER_CITY_RANGE.length} tiles, which the ores before it fill` });

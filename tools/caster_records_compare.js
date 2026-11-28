@@ -615,8 +615,10 @@ function creationCityOf(card, side, fields) {
     if (row.role === 'building' && v === true) build(row.index);
     else if ((row.role === 'enchantment' && v === true) || (row.role === 'drawn' && v !== 'none')) {
       enchantments[row.index] = CURSING_ENCHANTMENTS.includes(row.index) ? 1 - PLAYER[side] : PLAYER[side];
-    } else if (row.role === 'ore' && Number(v) > 0) {
-      for (let k = 0; k < Number(v); k++) ores.push({ ...range[ores.length], ore: row.index });
+    } else if (row.role === 'ore' && (v === true || Number(v) > 0)) {
+      // A checkbox row states one tile, a count row its count.
+      const count = v === true ? 1 : Number(v);
+      for (let k = 0; k < count; k++) ores.push({ ...range[ores.length], ore: row.index });
     }
   }
   // The draws in the script's order: Pillar of Faith's, then Chaos Rift's.

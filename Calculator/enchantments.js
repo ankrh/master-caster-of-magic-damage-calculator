@@ -88,21 +88,24 @@ const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
   ['creationPillarOfFaith', 'Creation city: Pillar of Faith', 31, 'drawn'],
   ['creationChaosRift', 'Creation city: Chaos Rift', 2, 'drawn'],
 ].map(Object.freeze));
-// The squares of its range holding each ore that no other city works, each of which
-// `OREINRANGE` counts 2 (`GetOreAtCity`, native/caster/scripts.c).
+// The ores of the creation city's range, `[key, label, ore, type]`: a `num` row states the squares
+// of its range holding the ore that no other city works, each of which `OREINRANGE` counts 2
+// (`GetOreAtCity`, native/caster/scripts.c); a `bool` row, for an ore whose every read on the
+// click's path is `OREINRANGE(C, ore)>0` (`CreateUnit_CAS`, native/caster/scripts_warlord.c),
+// states one such square.
 const WARLORD_CREATION_ORES = Object.freeze([
-  ['creationMithrilSquares', 'Creation city: Mithril in range', 4],
-  ['creationAdamantiumSquares', 'Creation city: Adamantium in range', 3],
-  ['creationOrihalconSquares', 'Creation city: Orihalcon in range', 5],
-  ['creationCrysxSquares', 'Creation city: Crysx in range', 11],
-  ['creationQuorkSquares', 'Creation city: Quork in range', 12],
-  ['creationGemsSquares', 'Creation city: Gems in range', 10],
-  ['creationGoldSquares', 'Creation city: Gold in range', 9],
-  ['creationSilverSquares', 'Creation city: Silver in range', 8],
-  ['creationNightshadeSquares', 'Creation city: Nightshade in range', 2],
-  ['creationWildGameSquares', 'Creation city: Wild Game in range', 1],
-  ['creationCoalSquares', 'Creation city: Coal in range', 7],
-  ['creationIronSquares', 'Creation city: Iron in range', 6],
+  ['creationMithrilSquares', 'Creation city: Mithril in range', 4, 'num'],
+  ['creationAdamantiumSquares', 'Creation city: Adamantium in range', 3, 'num'],
+  ['creationOrihalconSquares', 'Creation city: Orihalcon in range', 5, 'num'],
+  ['creationCrysxSquares', 'Creation city: Crysx in range', 11, 'num'],
+  ['creationQuorkSquares', 'Creation city: Quork in range', 12, 'num'],
+  ['creationGemsSquares', 'Creation city: Gems in range', 10, 'num'],
+  ['creationGoldSquares', 'Creation city: Gold in range', 9, 'num'],
+  ['creationSilverSquares', 'Creation city: Silver in range', 8, 'num'],
+  ['creationNightshadeSquares', 'Creation city: Nightshade in range', 2, 'num'],
+  ['creationWildGame', 'Creation city: Wild Game in range', 1, 'bool'],
+  ['creationCoal', 'Creation city: Coal in range', 7, 'bool'],
+  ['creationIron', 'Creation city: Iron in range', 6, 'bool'],
 ].map(Object.freeze));
 
 // The outcomes of the two draws of a Warlord unit's creation (CLAUDE.md, *Rulings*), as select
@@ -298,8 +301,9 @@ const ENCHANTMENT_DEFS = [
     group: 'Enchantments', realm: 'life' },
   { key: 'creationChaosRift', type: 'select', options: WARLORD_CHAOS_RIFT, group: 'Enchantments',
     realm: 'chaos' },
-  ...WARLORD_CREATION_ORES.map(([key]) => ({ key, type: 'num', min: 0,
-    max: WARLORD_CREATION_ORE_MAX, group: 'Enchantments' })),
+  ...WARLORD_CREATION_ORES.map(([key, , , type]) => (type === 'bool'
+    ? { key, type, group: 'Enchantments' }
+    : { key, type, min: 0, max: WARLORD_CREATION_ORE_MAX, group: 'Enchantments' })),
   { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },
   { key: 'gaiaMastery', type: 'bool', group: 'Enchantments', realm: 'nature' },
   { key: 'aetherMastery', type: 'bool', group: 'Enchantments', realm: 'sorcery' },

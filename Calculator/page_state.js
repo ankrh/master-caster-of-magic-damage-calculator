@@ -478,6 +478,51 @@ function migratedSavedRanges(blob) {
   return migrated;
 }
 
+// The Warlord creation-city ore counts that became checkboxes (`WARLORD_CREATION_ORES`,
+// `enchantments.js`), each retired key with the checkbox that replaced it.
+const SAVED_ORE_COUNTS_RETIRED = Object.freeze({ creationWildGameSquares: 'creationWildGame',
+  creationCoalSquares: 'creationCoal', creationIronSquares: 'creationIron' });
+
+// The saved page state `blob` with each retired ore count of `SAVED_ORE_COUNTS_RETIRED` stated
+// by its checkbox, ticked where the count is above 0: on each card's ability rows, each side's
+// held ability rows and each side's matrix rows. A value that is not a number is carried over
+// unchanged, for the restore's checks; a part that is not a saved object is left for them too.
+function migratedSavedOreChecks(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const checked = value => (typeof value === 'number' ? value > 0 : value);
+  const abilities = rows => {
+    if (!isObject(rows) || !Object.keys(SAVED_ORE_COUNTS_RETIRED).some(key => key in rows)) {
+      return rows;
+    }
+    const next = {};
+    for (const [key, value] of Object.entries(rows)) {
+      if (key in SAVED_ORE_COUNTS_RETIRED) next[SAVED_ORE_COUNTS_RETIRED[key]] = checked(value);
+      else next[key] = value;
+    }
+    return next;
+  };
+  const card = part => (isObject(part) && isObject(part.abilities)
+    ? { ...part, abilities: abilities(part.abilities) } : part);
+  const migrated = { ...blob };
+  for (const side of ['a', 'b']) if (side in blob) migrated[side] = card(blob[side]);
+  if (isObject(blob.held)) {
+    migrated.held = { ...blob.held };
+    for (const side of ['a', 'b']) {
+      if (side in blob.held) migrated.held[side] = card(blob.held[side]);
+    }
+  }
+  if (isObject(blob.matrix)) {
+    migrated.matrix = { ...blob.matrix };
+    for (const box of ['a', 'b']) {
+      if (!Array.isArray(blob.matrix[box])) continue;
+      migrated.matrix[box] = blob.matrix[box].map(row => (isObject(row)
+        && row.key in SAVED_ORE_COUNTS_RETIRED
+        ? { ...row, key: SAVED_ORE_COUNTS_RETIRED[row.key], value: checked(row.value) } : row));
+    }
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

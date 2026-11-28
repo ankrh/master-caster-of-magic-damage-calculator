@@ -48,8 +48,9 @@
 //                  fortress; `famine`, that it starves; `building`, `index`, that it has building
 //                  `index`; `enchantment`, `index`, that it holds city enchantment `index`;
 //                  `drawn`, `index`, city enchantment `index` and the outcome of the draw its
-//                  `CreateUnit.CAS` block makes; `ore`, `index`, the `OREINRANGE` count of ore
-//                  `index` (`casterCreationCity`, `caster_translate.js`);
+//                  `CreateUnit.CAS` block makes; `ore`, `index`, the squares of ore `index` in its
+//                  range, a count or, for a checkbox, one (`casterCreationCity`,
+//                  `caster_translate.js`);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation or CasterPreparation member stating the
@@ -2652,6 +2653,8 @@ const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
 // native/caster/scripts.c).
 const WARLORD_RESOURCE_TILES_LINE = "Uncorrupted tiles of it in the city's range that no other "
   + "city's range\ncovers.\n";
+// A creation-city resource checkbox's meaning: an uncorrupted tile of it in the city's range.
+const WARLORD_RESOURCE_HELD_LINE = "An uncorrupted tile of it lies in the city's range.\n";
 const WARLORD_DESCRIPTIONS = Object.freeze({
   // The unit's abilities (WARLORD_UNITS_INI_ROWS). Those whose effect is the compiled code's alone,
   // with the `MODDING.INI` values CoM2's also has, are CoM2's: no Warlord script on the click's
@@ -3603,15 +3606,14 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   creationNightshadeSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
     + 'Counted by Natural Selection (see Natural Selection '
     + 'tooltip).' },
-  creationWildGameSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + 'Counted by Natural Selection (see Natural Selection '
-    + 'tooltip).' },
-  creationCoalSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + 'Counted by Natural Selection (see Natural Selection '
-    + 'tooltip).' },
-  creationIronSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + 'Counted by Natural Selection (see Natural Selection '
-    + 'tooltip).' },
+  // A checkbox ore: Natural Selection's `OREINRANGE(C, ore)>0` tests are its only reads, and
+  // `GetOreAtCity` skips a corrupted tile.
+  creationWildGame: { tooltip: WARLORD_RESOURCE_HELD_LINE
+    + 'Read by Natural Selection (see Natural Selection tooltip).' },
+  creationCoal: { tooltip: WARLORD_RESOURCE_HELD_LINE
+    + 'Read by Natural Selection (see Natural Selection tooltip).' },
+  creationIron: { tooltip: WARLORD_RESOURCE_HELD_LINE
+    + 'Read by Natural Selection (see Natural Selection tooltip).' },
 
   // What the card's side's off-card units in the combat supply (ally_units,
   // native/caster/scripts_warlord.c), each visited as a unit of the card's original side. The Wind
