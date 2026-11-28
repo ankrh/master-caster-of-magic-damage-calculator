@@ -495,8 +495,9 @@ that set. The CoM 2 helptext welds that true clause to a false defense clause.
 
 **Resolved (binary).** Bless gives no defense against breath or gaze. The calculator's gate is
 already correct and F211's tooltip stands; nothing moved. Because `ApplyAttack` passes `spellid` 0,
-an `or isbreath` would not change this: the term admits no unit attack. Whether that is an engine
-bug rather than a design choice is **H2**.
+an `or isbreath` would not change this: the term admits no unit attack. The game's author answered
+that this is intended and that the description needs updating (Realms Beyond,
+`showthread.php?tid=11443`, post #7, 2026-11-01).
 
 ## 18. CoM 1 High Prayer — attack and To Hit
 

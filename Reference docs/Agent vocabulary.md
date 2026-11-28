@@ -200,7 +200,7 @@ Standalone item prefixes:
 | `F` | Filed item — defect, refactor, documentation or port work. Sequential; the letter carries no meaning. |
 | `Q` | Open evidence question awaiting an answer from a source. |
 | `T` | An older multi-subtask item (`T8`, `T15`), split as `T8.1`, `T8.2` … |
-| `H` | `H1`, `H2` — blocked on a person (contacting Seravy). |
+| `H` | Blocked on a person, such as contacting Seravy. |
 
 **Legacy migration ids.** Absorbed rows keep ids from the retired cast-migration plan, such as
 `C01.a.D`, `C05.c.M` and `C13.a`: a group letter and number (`C` was cast effects), lettered

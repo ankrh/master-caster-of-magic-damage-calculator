@@ -12,7 +12,8 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
   `CGADEnemy`, the side opposite the side whose turn it is, not the defender's side. The initial
   strike reads the target's Blur, but the counterattack reads the counterattacker's own Blur, so
   an army's Blur weakens its own retaliation. `Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`
-  (H1); a question to the author is `TASKS.md` H1.
+  (H1). Seravy confirmed it and fixed it for the next version (Realms Beyond,
+  `showthread.php?tid=11443`, post #7, 2026-11-01).
 - **A multi-figure defender's front-figure wound is overwritten, not added.** Each attacking
   figure's volley is defended by one `DefenseRoll`, and every further defending figure the volley
   spills into rolls again. At the end of the volley the front figure's damage is set to what the
@@ -35,7 +36,8 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
   and `ApplyAttack` passes `spellid` 0 (`$005B28ED`) for every unit attack, breath and gaze
   included. So Bless defends only against Chaos and Death damage spells (`DamageSpell`), although
   the helptext also promises breath, gaze and touch attacks. Adding `or isbreath` would not change
-  this. `Source discrepancies.md` §17; a question to the author is `TASKS.md` H2.
+  this. `Source discrepancies.md` §17. Seravy answered that it is intended and that the
+  description needs updating (same thread, post #7).
 - **Cause Fear's Death Immunity shortcut reads the base record** (`$005B1D1C`), so Death Immunity
   that recalculation grants does not take it, and `GetEffectiveResistance` has no Death Immunity
   test to catch it later. Recalculation's Undead block (`$0059FCAD`) and Divine Protection write

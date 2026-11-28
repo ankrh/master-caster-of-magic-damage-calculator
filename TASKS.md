@@ -41,19 +41,17 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
 | 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 21 | **H1** | Contact Seravy about the Blur bug. |
-| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
-| 23 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 21 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 24 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 25 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 26 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 27 | **F41.3** | The modern nine-step hero table. |
-| 28 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 22 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 23 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 24 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 25 | **F41.3** | The modern nine-step hero table. |
+| 26 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -253,7 +251,7 @@ and whether Seravy's announced fixes (post #7) already change it. For the Warps,
 reads the display word: the game has no hover breakdown. The Darkness entry's summary and
 `Units.RecalculateUnits.pas` disagree on the Life branch's guards, and the two open entries
 (Wall Crusher, group 15/16) must close as reachable or not. Correct the bugs file with the
-results, including its stale `TASKS.md` pointers (H1, H2, F293). Then draft a post for the user to
+results, including its stale `TASKS.md` pointer (F293). Then draft a post for the user to
 review; the user decides what is sent.
 
 ## Heroes
@@ -300,16 +298,3 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 | Q8 | Warlord: Wraith Life Steal magnitude. MoM 1.31, CP 1.60 and CoM 1 are resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*, CoM2 in `Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconians and Wraiths*. |
 | Q12 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
 | Q26 | The R9-G1a-R3 evidence-scope disagreement. The base, target address/value and constructor linkage are undisputed. |
-
-## Blocked on people
-
-**H2** — Contact Seravy about the Bless defense term admitting no unit attack. The `EncBless`
-term at `Caster.exe` `0x5966B8`-`0x596703` requires `spellid > 0` and a Chaos or Death realm, and
-`ApplyAttack` passes `spellid` 0 (`0x5B28ED`), so Bless defends against no breath, gaze, touch or
-other unit attack, only against Chaos and Death damage spells. The CoM 2 helptext promises breath,
-gaze and touch too. Ask whether this is intended. Evidence in `Reference docs/Source
-discrepancies.md` §17, which records the resolution.
-
-**H1** — Contact Seravy about the confirmed CoM2/Warlord Blur bug: turn-relative `CGADEnemy` makes
-the opposing army's Blur reduce that army's own retaliation gazes and counterattack. Record whether
-it is intended and whether a future engine build should change it.
