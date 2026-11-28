@@ -37,3 +37,21 @@ A stated grant is attempted as a request is
   does (a unit no city builds, a grant the card's marked controls force otherwise, or one every
   completion would buy with another change the click reads), the control has no effect, and is
   marked so on the card and in the matrix.
+
+Document: CLAUDE.md
+Section: Rulings, after the bullet "- A click the game would not let the player make is still modelled: ..."
+Change: addition
+Text:
+- The attack is admitted and resolved by the human's rules, whichever card's side the computer
+  plays (user, 2026-11-28). Where the computer's attack path admits an attack the human's click
+  refuses, or refuses one the click admits (its target chooser, its move map and path finder,
+  its base-record ammunition gate), the click's tests decide. This is a Ruling under the
+  player-number Ruling, not a model of the computer's choice.
+
+Document: CLAUDE.md
+Section: Purpose and scope, the "Out of scope:" sentence
+Change: addition
+Text:
+Auto combat is out of scope (user, 2026-11-28): no side is under the engine's automatic combat
+control, and its reads (CoM2 and Warlord `HandleAutoTurn`'s player-0 tests in
+`@Aicombat@AiCombatUnitOrders`) are not run.

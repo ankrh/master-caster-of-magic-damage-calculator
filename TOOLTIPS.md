@@ -7,9 +7,8 @@ version. A version's ability, enchantment, DOS special-flag and globals-frame de
 control table's (`Calculator/control_tables.js`). Card-condition descriptions are shared with
 matrix rows in `ui_abilities.js`. Do not select sentences by filtering version names from prose.
 
-MoM 1.31, MoM CP 1.60, CoM 6.08 and CoM2 1.05.11 have authored descriptions. Other versions show that combat
-calculation is not yet implemented. A control a version with authored descriptions offers but its
-port does not yet execute reads
+Every version has authored descriptions. A control a version offers but its port does not yet
+execute reads
 `Not yet supported on <version>: a card that marks it shows no result.`
 
 A version switch refreshes control, label and matrix tooltips, including a tooltip already open.

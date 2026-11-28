@@ -563,12 +563,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   In Warlord the card's Weapon and Armor controls state the weapons and Orihalcon that
   `CreateUnit.CAS` granted the unit when it was built (user, 2026-11-28): Magic, Mithril and
   Adamantium weapons and Orihalcon (`CreateUnit.CAS~"ORELEVEL=0;"` block, the Magic Perimeter
-  block, the Alchemist retort's block and the Artificer retort's). A card stating a grant states that its
-  unit was built in a city, and the translation completes the creation city with buildings, city
-  enchantments and ores in range that produce exactly the stated grant. The card is refused where
-  no completion does: on a unit built by no city or that Built in a city refuses, under Evil
-  Presence, or where its marked buildings, its required buildings and their prerequisites, its
-  marked ores in range or its Artificer retort force a different grant. The reason names the controls.
+  block, the Alchemist retort's block and the Artificer retort's). A stated grant is attempted as a request is
+  (user, 2026-11-28): the translation completes the creation city with what the card leaves
+  unmarked (Built in a city, buildings, city enchantments, ores in range), choosing a completion
+  that produces exactly the stated grant and changes nothing else the click reads. Where none
+  does (a unit no city builds, a grant the card's marked controls force otherwise, or one every
+  completion would buy with another change the click reads), the control has no effect, and is
+  marked so on the card and in the matrix.
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
