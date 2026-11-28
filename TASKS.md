@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone, Magic Perimeter and the Alchemist retort retired. Category: faithfulness. |
 | 9 | **F973** | Warlord Uphill Battle as a select stating the computer's side (user, 2026-11-28). Category: faithfulness. |
 | 10 | **F974** | MoM 1.31, CP 1.60 and CoM 1: the human's click against the computer's attack path. Category: other. |
 | 11 | **F975** | CoM2 and Warlord: the human's click against the computer's attack path. Category: other. |
@@ -44,16 +43,17 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 21 | **H1** | Contact Seravy about the Blur bug. |
 | 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 23 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 23 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 24 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 25 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 26 | **F41.3** | The modern nine-step hero table. |
-| 27 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 24 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 25 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 26 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 27 | **F41.3** | The modern nine-step hero table. |
+| 28 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -88,23 +88,6 @@ computing when it published Warlord (user, 2026-11-28). Ask before a run longer 
 ### F923 — Warlord sweep
 
 Category: **other**. The CoM2 sweep's comparison with Caster.exe (F861) for Warlord.
-
-### F962–F968 — Warlord's unported controls
-
-Approved 2026-11-28 by the user in conversation. Category: **faithfulness**. Each row ports its
-controls in `WARLORD_CONTROLS` (`Calculator/control_tables.js`, the rows `WARLORD_PORTED` lacks) or
-its support-table entry (`CASTER_SUPPORT_TABLES`, `Calculator/caster_translate.js`): the
-translation into engine state, the compiled reads CoM2's port already makes, every Warlord script
-read of them on the click's path (`native/caster/scripts_warlord.c`), and their descriptions
-(`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
-`Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
-state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F967: the Weapon and Armor controls as the city-build Ruling's Warlord sentence states them
-  (CLAUDE.md, user 2026-11-28): Warlord's support table offers Magic, Mithril, Adamantium and
-  Orihalcon; the translation completes the creation city that produces the stated grant and
-  refuses a card none does; the creation city's Alchemist's Guild, Sorcerer's Stone and Magic
-  Perimeter controls and the Alchemist retort control are retired (*Purpose and scope*). The Warlord weapon fixtures that state
-  their material through those controls (e257a44c) restate it by the Weapon control.
 
 ## CoM2 control set
 
@@ -244,6 +227,34 @@ no longer that line. Unchecked: `unitcalc.c:3336-3344` (:1956) and `unitcalc.c:3
 (:2368) in the same file, and the `.pas` line citations into `Reference docs/Caster binary/` in it
 and in `Calculator/control_tables.js`. Re-derive each target and cite it by routine and address
 where the reconstruction gives one, or correct the line. Comments and fixture `desc` strings only.
+
+### F977 — the next batch of CoM2 bug reports
+
+Approved 2026-11-28 by the user in conversation. Category: **other**. Read-only; no calculator
+change. Nothing more goes to Seravy until this row is done. Seravy answered the nine items of the
+2026-11-01 post on the Realms Beyond calculator thread (`showthread.php?tid=11443`, post #7). The
+next batch is these entries of `Reference docs/CoM2 apparent bugs.md`:
+- `PerformRangedAttack`'s Wall Crusher test on `CAAttackerunit`;
+- a combat-summoned unit dying of mostly undead damage keeps both death flags;
+- Spell Ward's three realm-membership tests;
+- the three Warps' assigned penalty display word;
+- Black Prayer's ungated writes;
+- Darkness's Death-unit bonuses and its Life and Death branches' guards;
+- Entangle undone for fliers;
+- The Chosen's calculated-only `Fantastic`;
+- the group-15 and group-16 `Fantastic` reads;
+- the `Missile` spell flag tested against Cold Immunity;
+- Animate Ammo's base `Fantastic`.
+
+Left out by the user: Destruction's 150 (in effect infinite), Lionheart's missing HP floor (likely
+intended). For each entry, re-derive it from the binary, not from the summary, and settle:
+whether the reading holds, the concrete effect in a game with the shipped data, a minimal example,
+and whether Seravy's announced fixes (post #7) already change it. For the Warps, establish what
+reads the display word: the game has no hover breakdown. The Darkness entry's summary and
+`Units.RecalculateUnits.pas` disagree on the Life branch's guards, and the two open entries
+(Wall Crusher, group 15/16) must close as reachable or not. Correct the bugs file with the
+results, including its stale `TASKS.md` pointers (H1, H2, F293). Then draft a post for the user to
+review; the user decides what is sent.
 
 ## Heroes
 
