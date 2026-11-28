@@ -994,6 +994,64 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.900, sdDmgToB: 0.794 },
   },
 
+  // --- Combat globals (Warlord): the node aura and the events, read only by the compiled code ---
+  nodeAuraNatureWarlord: {
+    desc: 'Node aura (Warlord): a Nature node aura on the combat tile, which the compiled recalculation reads at the unit\'s own overland tile (`RecalculateUnits` $005A2671, arm 1 for calculated race 16, $005A26DC; CLAUDE.md, *Rulings*), on a Fantastic Nature unit: `applynodeaura` adds 2 to its positive melee, 2 to 4 at 100% vs def 0, 4.000 (without the aura, 2.000). The combat tile is Grassland: the aura, not the land type, is what the compiled code reads. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    nodeAura: 'nature',
+    a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Nature' } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  chaosConjunctionImmolationWarlord: {
+    desc: 'Chaos Conjunction (Warlord): `DamageSpell` takes Trunc(10 * 1.34) = 13 for Immolation, spell 99 of `SChaosConjunctionScaled`, with `GD.Events[2].startturn` above 0 ($005C1141..$005C118D); Warlord\'s spells.ini keeps Immolation [99] at Attack 10. Melee 1 at 100% vs def 0, then 13 Immolation dice at 30%: 1 + 3.9 = 4.900 (without the event, 4.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    chaosConjunction: true,
+    a: { atk:1, hitChance:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.900, sdDmgToB: 1.652 },
+  },
+  goodMoonSkipsApotheosisWarlord: {
+    desc: 'Good Moon (Warlord) tests the persistent record\'s Fantastic (`not B.Fantastic`, $005A2863..$005A2894), which Apotheosis sets ($0059A390): A, under Apotheosis, gets no +1, while B, a normal unit, gets +1 defense. Melee 2 doubled by Apotheosis is 4 at 100% vs def 1, one die blocking at 30%: 3.700 (with A\'s +1, 4.700). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    goodMoon: true,
+    a: { atk:2, hitChance:70, hp:10, abilities: { apotheosis: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
+  },
+  goodMoonNormalWarlord: {
+    desc: 'Good Moon (Warlord) on two normal units (`not B.Fantastic`, $005A2863..$005A2894): A\'s melee 2 + 1 = 3 at 100%, against B\'s defense 0 + 1, one die blocking at 30%: 2.700 (without the event, 2.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    goodMoon: true,
+    a: { atk:2, hitChance:70, hp:10 },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 0.458 },
+  },
+  natureConjunctionSeesApotheosisWarlord: {
+    desc: 'Nature Conjunction (Warlord) tests the persistent record\'s Fantastic (`B.Fantastic`, $005A2BBB..$005A2BEC), which Apotheosis sets ($0059A390), so a unit built normal takes it: melee 1 doubled by Apotheosis is 2, +2 is 4, at 100% vs def 0: 4.000 (without the event, 2.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    natureConjunction: true,
+    a: { atk:1, hitChance:70, hp:10, abilities: { apotheosis: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  natureConjunctionSkipsSpiritLinkWarlord: {
+    desc: 'Nature Conjunction (Warlord) skips a Fantastic unit with Spirit Link, whose cast clears the persistent Fantastic (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") that the event tests (`B.Fantastic`, $005A2BBB..$005A2BEC): melee 1 at 100% vs def 0 stays 1, 1.000 (without Spirit Link, 3.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    natureConjunction: true,
+    a: { atk:1, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Nature' }, abilities: { spiritLink: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  badMoonNormalWarlord: {
+    desc: 'Bad Moon (Warlord) on a normal unit in combat (`B.incombat and not B.Fantastic`, $005A2741..$005A27A4): resistance 9 − 3 = 6, and Stoning Gaze −3 leaves 3, so each figure fails at 0.7: 7.000 of 10 HP (without the event, 0.4 and 4.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    badMoon: true,
+    a: { hp:10, abilities: { stoningGaze: -3 } },
+    b: { res:9, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+  },
+
   // --- Soul Flay (Warlord Death curse: −1 melee / −1 ranged / −2 armor / −2 resistance per experience level; Recruit counts as level 1) ---
   soulFlayMeleeRecruitWarlord: {
     desc: 'Soul Flay (Warlord) on a Recruit (normal level = level 1): melee 5 − 1 = 4, 100% hit vs def 0 → 4.0 (without Soul Flay it would be 5.0)',

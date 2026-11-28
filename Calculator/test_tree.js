@@ -371,6 +371,10 @@ const TEST_TREE = [
         keys: ['receivedHolyMeleeWarlord', 'receivedHolyProviderMaxWarlord', 'receivedResistanceToAllWarlord'],
       },
       {
+        name: 'Combat globals (Warlord)',
+        keys: ['nodeAuraNatureWarlord', 'chaosConjunctionImmolationWarlord', 'goodMoonSkipsApotheosisWarlord', 'goodMoonNormalWarlord', 'natureConjunctionSeesApotheosisWarlord', 'natureConjunctionSkipsSpiritLinkWarlord', 'badMoonNormalWarlord'],
+      },
+      {
         name: 'Spell Ward',
         keys: ['spellWardChaosCoM1', 'spellWardNatureCoM1', 'spellWardSorceryCoM1', 'spellWardLifeCoM1', 'spellWardDeathCoM1', 'spellWardDeathWrongRealmCoM1'],
       },

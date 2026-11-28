@@ -1605,7 +1605,7 @@ function casterGameOptions(version, globals, factsA, factsB) {
 
 // CasterPreparation's `node_aura` (conventions): the aura the globals state on the combat square,
 // which every participant reads at its own persistent tile, the combat square (CLAUDE.md,
-// *Rulings*, as proposed; user, 2026-11-04).
+// *Rulings*; user, 2026-11-04).
 function casterNodeAura(globals) {
   const code = CASTER_NODE_AURAS.indexOf(globals.nodeAura);
   if (code < 0) {

@@ -2289,6 +2289,15 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     but `EnterCombat.CAS`'s Lava Smelter block (`EnterCombat.CAS~"IF (ISBUILT(C,BLavaSmelter)=1)"`),
 //     on a building no control states; and the Ranged attack and its distance, the click's own
 //     settings (native/caster/click.c);
+//   - global, the globals frame's node aura, the combat tile's `NodeAuraOn` (CLAUDE.md, *Rulings*:
+//     the node-aura Ruling), which only the compiled recalculation reads ($005A2671; no script
+//     reads a node aura, only the combat tile's land type, `combatTerrain`); the combat city's
+//     Heavenly Light, `Enchantments[22]`, which only the compiled defenders' package reads
+//     ($0059DFF6; the click's scripts read `CEHeavenlyLight` only of the creation city, its own
+//     control, and of the caster's fortress in Air Support Doctrine's summon, not executed); and
+//     the events Chaos Conjunction, Nature Conjunction, Good Moon and Bad Moon (`GD.Events[2]` to
+//     `[5]`), which only the compiled `DamageSpell` ($005C1141) and recalculation ($005A2741 to
+//     $005A2BEC) read: no script on the click's path reads `EVENTTURN` of them;
 //   - receivedBonus, `field` as CoM2's: the off-card units' strongest contribution, which
 //     `BuildAuraTable` enters under the Holy Bonus and Prayermaster kinds (CLAUDE.md, *Rulings*;
 //     native/caster/recalculate.c); no Warlord script reads the aura table or these kinds;
@@ -2340,6 +2349,12 @@ const WARLORD_PORTED = Object.freeze({
   poxHost: { kind: 'global' },
   cityWalls: { kind: 'global' },
   strategicDefender: { kind: 'global' },
+  nodeAura: { kind: 'global' },
+  heavenlyLight: { kind: 'global' },
+  chaosConjunction: { kind: 'global' },
+  badMoon: { kind: 'global' },
+  goodMoon: { kind: 'global' },
+  natureConjunction: { kind: 'global' },
   wallOfFire: { kind: 'global' },
   wallOfDarkness: { kind: 'global' },
   flyingFortress: { kind: 'global' },
@@ -3669,6 +3684,21 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Night Goblins of both armies: +10% To hit and +10% To block; does not\n'
     + 'stack with Eternal Night.' },
   warpReality: COM2_DESCRIPTIONS.warpReality,
+  // The compiled node aura ($005A2671), as CoM2's; no script reads it.
+  nodeAura: COM2_DESCRIPTIONS.nodeAura,
+  // `DamageSpell`'s Chaos Conjunction ($005C1141..$005C118D), as CoM2's: Warlord's `spells.ini`
+  // keeps Immolation [99] at 10 and Wall of Fire [87], which the scaled set omits, at 12.
+  chaosConjunction: COM2_DESCRIPTIONS.chaosConjunction,
+  // The compiled events ($005A2741..$005A2E86), as CoM2's, each by the persistent record's
+  // Fantastic, which Apotheosis sets ($0059A390) and Spirit Link clears on a Fantastic unit
+  // (`OLSpell.CAS!NOTAIRSUPPORT!` block).
+  badMoon: { tooltip: 'Normal units, including those made undead or Fantastic (except by\n'
+    + 'Apotheosis), and Fantastic units with Spirit Link: −3 resistance.' },
+  goodMoon: { tooltip: 'Normal units, including those made undead or Fantastic (except by\n'
+    + 'Apotheosis), and Fantastic units with Spirit Link: +1 melee and ranged\n'
+    + 'strength, and +1 defense.' },
+  natureConjunction: { tooltip: 'Fantastic units without Spirit Link, and units under '
+    + 'Apotheosis: +2 melee\nand ranged strength, +2 defense and +2 resistance.' },
   defenderBlur: { tooltip: "Cast by the Defender card's army.\n"
     + 'Each hit scored on its units has a 20% chance to be negated, or 40% with\n'
     + 'Invisibility.\nDoes not apply to Immolation or Wall of Fire.\n'
@@ -3768,6 +3798,18 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // defenders (before `EnterCombat.CAS!NOTMANTHEWALL!`) changes spell charges only.
   cityWalls: COM2_DESCRIPTIONS.cityWalls,
   strategicDefender: COM2_DESCRIPTIONS.strategicDefender,
+  // The compiled defenders' package ($0059DF6D..$0059E49E), as CoM2's, its To Hit tail by the
+  // persistent record's Fantastic (Apotheosis, $0059A390; Spirit Link,
+  // `OLSpell.CAS!NOTAIRSUPPORT!` block). It also stands for a node the defenders' Guardian Spirit
+  // melded (user, 2026-10-21), whose node record no preparation states.
+  heavenlyLight: { tooltip: "Units of the city's army: +1 melee and ranged strength, +1 defense "
+    + 'and\n+1 resistance.\n'
+    + 'Normal units with Normal weapons, including those made undead or Fantastic\n'
+    + '(except by Apotheosis), and Fantastic units with Spirit Link: +10% To hit\n'
+    + 'for melee, thrown, missile and boulder attacks.\n'
+    + 'Gives magical weapons.\n'
+    + "Also stands for a node melded by the defenders' Guardian Spirit: same\n"
+    + 'bonus, and the combat counts as a city combat.' },
   // The compiled Wall of Fire, and the block before `UnitCalcPre.CAS!NOWALLOFFIRE!` for the city's
   // defenders not persistently Fantastic: the calculated magic flag, which `ApplyMagicWeapons`'s
   // To Hit test does not read, and ranged types 1..29.

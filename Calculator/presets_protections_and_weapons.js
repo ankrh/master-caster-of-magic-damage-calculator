@@ -1061,7 +1061,7 @@ definePresets({
     },
   },
   heavenlyLightTailRefusedByApotheosisWarlord: {
-    desc: 'The material tail is `not B.Fantastic and not B.ishero` (Units.RecalculateUnits.pas:1447-1448) — the `B.` selector, so the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 on that permanent record. The strength half has no such gate and still lands: melee 2 doubled by that cast is 4, +1 from the block is 5, and the To Hit stays at the base 30% -> 1.500. Negative claim on the tail alone; reading the training-time flag instead would grant the +10% for 5 at 40% = 2.000.',
+    desc: 'The material tail is `not B.Fantastic and not B.ishero` (Units.RecalculateUnits.pas:1447-1448) — the `B.` selector, so the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 on that permanent record. The strength half has no such gate and still lands: melee 2 doubled by that cast is 4, +1 from the block is 5, and the To Hit stays at the base 30% -> 1.500. Negative claim on the tail alone; reading the training-time flag instead would grant the +10% for 5 at 40% = 2.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1074,7 +1074,7 @@ definePresets({
     },
   },
   heavenlyLightTailReachesSpiritLinkedFantasticWarlord: {
-    desc: 'The positive direction of the same permanent-record read: the `SETSTAT(TU,AFantastic,1,0)` of Spirit Link clears the flag ahead of the copy, so a base-Fantastic unit passes `not B.Fantastic` and takes the tail. melee 2 + 1 = 3 at 40% -> 1.200; reading the training-time flag instead withheld the tail for 3 at 30% = 0.900.',
+    desc: 'The positive direction of the same permanent-record read: the `SETSTAT(TU,AFantastic,1,0)` of Spirit Link clears the flag ahead of the copy, so a base-Fantastic unit passes `not B.Fantastic` and takes the tail. melee 2 + 1 = 3 at 40% -> 1.200; reading the training-time flag instead withheld the tail for 3 at 30% = 0.900. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1084,7 +1084,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
   },
   heavenlyLightRangedTailRefusedByApotheosisWarlord: {
-    desc: 'The secondary To Hit half of the same tail, : the Ranged threshold is withheld on an Apotheosis unit for the same `not B.Fantastic` reason. Missile 2 doubled by that cast is 4, +1 from the block is 5, at the base 30% -> 1.500, against the 2.000 the granted threshold gives. Paired with heavenlyLightTailRefusedByApotheosisWarlord, the melee half of the same claim.',
+    desc: 'The secondary To Hit half of the same tail, : the Ranged threshold is withheld on an Apotheosis unit for the same `not B.Fantastic` reason. Missile 2 doubled by that cast is 4, +1 from the block is 5, at the base 30% -> 1.500, against the 2.000 the granted threshold gives. Paired with heavenlyLightTailRefusedByApotheosisWarlord, the melee half of the same claim. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1095,7 +1095,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   heavenlyLightRangedTailReachesSpiritLinkedFantasticWarlord: {
-    desc: 'The positive direction of the secondary half: missile 2 + 1 = 3 at 40% -> 1.200 on a Spirit-Linked base-Fantastic unit, against 3 at 30% = 0.900 when the tail is read off the training-time flag.',
+    desc: 'The positive direction of the secondary half: missile 2 + 1 = 3 at 40% -> 1.200 on a Spirit-Linked base-Fantastic unit, against 3 at 30% = 0.900 when the tail is read off the training-time flag. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1806,7 +1806,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   spiritLinkApotheosisKeepsPermanentFantasticWarlord: {
-    desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both.',
+    desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { hp:10, abilities: { stoningGaze: -3 } },
     b: { res:6, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { spiritLink: true, apotheosis: true } },
