@@ -3290,6 +3290,20 @@ static int64_t enter_combat_dice(const CasterEngineState *g,int64_t u){
   return least[g->dice];
 }
 
+// The `CGHurricane` slots the globals' Hurricane holders state, `hurricane_holders` of them
+// (CLAUDE.md, *Rulings*: the storm's Hurricane is stated by the Hurricane holders), stored where
+// the storm stores them, by the storm's own statements on the defender `d`: two holders are the
+// storm's two, and one holder the first, the defender's own slot:
+// `EnterCombat.CAS!NOWETMODIFY!-9..-8 "SETCOMBATGLOBAL(D,CGHurricane,1,1);" "SETCOMBATGLOBAL(D,CGHurricane,2,1);"`.
+// The block after `UnitCalc.CAS!NOAETHERSURGE!` reads both slots alike, and no other read on the
+// click's path stores by either (`CombatEndTurn.CAS`'s clear of the opposing slot is a draw that
+// stores nothing, CLAUDE.md, *Rulings*), so which slot one holder takes changes no number.
+static void hurricane_stated(CasterEngineState *g,int64_t d){
+  if(g->hurricane_holders>2)HALT("hurricane_stated: more than two Hurricane holders are stated.");
+  if(g->hurricane_holders>=1)Run_SETCOMBATGLOBAL(g,d,CAS_CGHURRICANE,1,1,CAUSE_HURRICANE);
+  if(g->hurricane_holders==2)Run_SETCOMBATGLOBAL(g,d,CAS_CGHURRICANE,2,1,CAUSE_HURRICANE);
+}
+
 // `EnterCombat.CAS`, which `CombatInitialize` runs once at combat entry
 // (`RunScript(EnterCombatScript, True)`, $00594FD8), after its recalculation. Each label is a C label
 // of the same name, the target of the script's `GOTO`s. Its tactical-combat test is taken as true
@@ -3395,6 +3409,7 @@ NOTTACTICALCOMBAT:
   if(IF_TRUE(script_gt(C,N(0))))goto NOWETMODIFY;
 NOWETMODIFY:
   // EnterCombat.CAS!NOWETMODIFY!
+  hurricane_stated(g,ARG(D));
   // Ice Age: Freezing Rain on its holder's side.
   if(IF_TRUE(N(script_HASGLOBAL(g,ARG(A),CAS_GEICEAGE))))
     Run_SETCOMBATGLOBAL(g,ARG(A),CAS_CGFREEZINGRAIN,1,1,CAUSE_ICE_AGE);

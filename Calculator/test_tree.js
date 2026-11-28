@@ -375,6 +375,10 @@ const TEST_TREE = [
         keys: ['nodeAuraNatureWarlord', 'chaosConjunctionImmolationWarlord', 'goodMoonSkipsApotheosisWarlord', 'goodMoonNormalWarlord', 'natureConjunctionSeesApotheosisWarlord', 'natureConjunctionSkipsSpiritLinkWarlord', 'badMoonNormalWarlord'],
       },
       {
+        name: 'Holder counts (Warlord)',
+        keys: ['chaosSurgeTwoHoldersWarlord', 'hurricaneTwoHoldersRangedWarlord'],
+      },
+      {
         name: 'Spell Ward',
         keys: ['spellWardChaosCoM1', 'spellWardNatureCoM1', 'spellWardSorceryCoM1', 'spellWardLifeCoM1', 'spellWardDeathCoM1', 'spellWardDeathWrongRealmCoM1'],
       },

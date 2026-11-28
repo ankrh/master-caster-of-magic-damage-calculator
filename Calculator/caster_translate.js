@@ -761,7 +761,7 @@ function casterTranslateCard(state, version, side) {
     options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
     square_kind: squareKind,
     summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null), dice,
-    poxbearers: [0, 0],
+    poxbearers: [0, 0], hurricane_holders: 0,
   }, requests, refusals };
 }
 
@@ -1483,6 +1483,7 @@ function casterContextFromFacts(factsA, factsB, globals) {
     water, terrain,
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals, factsA, factsB),
     poxbearers: casterPoxbearers(factsA, factsB, globals),
+    hurricaneHolders: casterHurricaneHolders(version, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
 }
@@ -1613,6 +1614,22 @@ function casterNodeAura(globals) {
       + `${CASTER_NODE_AURAS.join(', ')}.`);
   }
   return code;
+}
+
+// CasterPreparation's `hurricane_holders`: the number of `CGHurricane` slots the globals' Hurricane
+// holders state (CLAUDE.md, *Rulings*: the storm's Hurricane is stated by the Hurricane holders;
+// hurricane_stated, native/caster/scripts_warlord.c); 0 where the version does not port the
+// control.
+function casterHurricaneHolders(version, globals) {
+  const row = controlTable(version).globals.get('hurricaneHolders');
+  if (!row || row.kind !== 'global') return 0;
+  const value = numberControlEntry(fieldNumberRange(globalField('hurricaneHolders'), version),
+    globals.hurricaneHolders);
+  if (value === null) {
+    throw new Error('Preparation: global hurricaneHolders '
+      + `${JSON.stringify(globals.hurricaneHolders)} is outside its integer range.`);
+  }
+  return value;
 }
 
 // The strategic defender's player (conventions): card A's side's where the globals' Overland
@@ -1777,7 +1794,7 @@ function casterPreparationInput(state, side, context) {
       ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
-      poxbearers: context.poxbearers[side],
+      poxbearers: context.poxbearers[side], hurricane_holders: context.hurricaneHolders,
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };

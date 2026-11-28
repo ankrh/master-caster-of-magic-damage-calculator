@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x979E9F7Au
+#define NATIVE_FINGERPRINT 0x52063E09u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8808,6 +8808,7 @@ typedef struct {
   uint8_t ally_goblins;                  // ally_goblins
   uint8_t ally_warboss;                  // ally_warboss
   uint8_t ally_engineer;                 // ally_engineer
+  uint8_t hurricane_holders;             // hurricane_holders
 } CasterPreparation;
 _Static_assert(sizeof(CasterPreparation)==5224,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
@@ -8879,6 +8880,7 @@ _Static_assert(__builtin_offsetof(CasterPreparation,ally_lucky_star)==5217,"Cast
 _Static_assert(__builtin_offsetof(CasterPreparation,ally_goblins)==5218,"CasterPreparation.ally_goblins");
 _Static_assert(__builtin_offsetof(CasterPreparation,ally_warboss)==5219,"CasterPreparation.ally_warboss");
 _Static_assert(__builtin_offsetof(CasterPreparation,ally_engineer)==5220,"CasterPreparation.ally_engineer");
+_Static_assert(__builtin_offsetof(CasterPreparation,hurricane_holders)==5221,"CasterPreparation.hurricane_holders");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -8920,9 +8922,10 @@ typedef struct {
   uint8_t ally_goblins;                  // the off-card Goblin units of the card's side in the combat
   uint8_t ally_warboss;                  // whether an off-card Goblin Warboss of the card's side is in the combat
   uint8_t ally_engineer;                 // whether an off-card engineer of the card's side is in the combat
+  uint8_t hurricane_holders;             // the slots of CGHurricane the globals' Hurricane holders state
   uint8_t card;                          // the card's side's player, 0 for card a and 1 for b
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==47236,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==47240,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
 _Static_assert(__builtin_offsetof(CasterEngineState,Vars)==160,"CasterEngineState.Vars");
 _Static_assert(__builtin_offsetof(CasterEngineState,CD)==224,"CasterEngineState.CD");
@@ -8962,7 +8965,8 @@ _Static_assert(__builtin_offsetof(CasterEngineState,ally_lucky_star)==47231,"Cas
 _Static_assert(__builtin_offsetof(CasterEngineState,ally_goblins)==47232,"CasterEngineState.ally_goblins");
 _Static_assert(__builtin_offsetof(CasterEngineState,ally_warboss)==47233,"CasterEngineState.ally_warboss");
 _Static_assert(__builtin_offsetof(CasterEngineState,ally_engineer)==47234,"CasterEngineState.ally_engineer");
-_Static_assert(__builtin_offsetof(CasterEngineState,card)==47235,"CasterEngineState.card");
+_Static_assert(__builtin_offsetof(CasterEngineState,hurricane_holders)==47235,"CasterEngineState.hurricane_holders");
+_Static_assert(__builtin_offsetof(CasterEngineState,card)==47236,"CasterEngineState.card");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

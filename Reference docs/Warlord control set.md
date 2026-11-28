@@ -134,7 +134,7 @@ permanently Fantastic target (F293).
 | `trueLight` | move to each card: "own side holds True Light" (user, 2026-11-21) | globalRequest 270, the card's side's slot | True Light reads both slots, and only the opponent's for the Illusion penalty (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` block) |
 | `chaosSurge` | change type: holders 0–14, as CoM2 | — | relabel "Chaos Surge holders" |
 | `blazingEyes` | keep, relabel "Chaos Embrace holders" | `GEBlazingEyes` 32 is Warlord's Chaos Embrace [227] | `Globals-frame control census.md`, BE |
-| `hurricane` | change type: holders 0–2 | globalRequest [247], `CGHurricane` 24 | `UnitCalc.CAS!NOAETHERSURGE!` block: strength 1 + holders, every unit alike |
+| `hurricane` | change type: holders 0–2 | global `hurricaneHolders`: `CGHurricane` 24 slots, stated where the storm stores them (`EnterCombat.CAS!NOWETMODIFY!`) | `UnitCalc.CAS!NOAETHERSURGE!` block: strength 1 + holders, every unit alike |
 | `poxHost` | keep, relabel "Off-card Poxbearers in the combat" (F920, user 2026-11-21) | `CGGoblinPox` 25 for card A's side; a fixed setting, also on when either card's unit is Poxbearers (type 358) | `UnitCalcPre.CAS!NOPLAGUE!` block; a Poxbearer raises its side's (`UnitCalc.CAS!NOTCOUNTGOBLIN!` block), and `CombatEndTurn.CAS` recounts |
 | `spellWard` | change type: five checkboxes, as CoM2 | city enchantments 10–14 | F381; the ward-counter deviation (CLAUDE.md) |
 

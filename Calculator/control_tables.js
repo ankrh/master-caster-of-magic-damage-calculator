@@ -2298,6 +2298,14 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     the events Chaos Conjunction, Nature Conjunction, Good Moon and Bad Moon (`GD.Events[2]` to
 //     `[5]`), which only the compiled `DamageSpell` ($005C1141) and recalculation ($005A2741 to
 //     $005A2BEC) read: no script on the click's path reads `EVENTTURN` of them;
+//   - global, the globals frame's Chaos Surge and Chaos Embrace holders, as CoM2's: the
+//     `GlobalEnchantments` 11 and 32 (`GEChaosSurge`, `GEBlazingEyes`) of players 0 upward
+//     (CASTER_HOLDER_COUNTS, caster_translate.js; CLAUDE.md, *Rulings*), which only the compiled
+//     recalculation reads ($005A1286, $005A1E26; no script on the click's path reads them or
+//     `CHAOSEMBRACECOUNT`); and the Hurricane holders, the slots of `CGHurricane` (24) the storm
+//     of `EnterCombat.CAS` stores (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling), which only
+//     the block after `UnitCalc.CAS!NOAETHERSURGE!` reads (hurricane_stated,
+//     native/caster/scripts_warlord.c);
 //   - receivedBonus, `field` as CoM2's: the off-card units' strongest contribution, which
 //     `BuildAuraTable` enters under the Holy Bonus and Prayermaster kinds (CLAUDE.md, *Rulings*;
 //     native/caster/recalculate.c); no Warlord script reads the aura table or these kinds;
@@ -2355,6 +2363,9 @@ const WARLORD_PORTED = Object.freeze({
   badMoon: { kind: 'global' },
   goodMoon: { kind: 'global' },
   natureConjunction: { kind: 'global' },
+  chaosSurge: { kind: 'global' },
+  blazingEyes: { kind: 'global' },
+  hurricaneHolders: { kind: 'global' },
   wallOfFire: { kind: 'global' },
   wallOfDarkness: { kind: 'global' },
   flyingFortress: { kind: 'global' },
@@ -3699,6 +3710,20 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'strength, and +1 defense.' },
   natureConjunction: { tooltip: 'Fantastic units without Spirit Link, and units under '
     + 'Apotheosis: +2 melee\nand ranged strength, +2 defense and +2 resistance.' },
+  // The compiled Chaos Surge ($005A1274..$005A165C), as CoM2's; no script on the click's path
+  // reads `GEChaosSurge`.
+  chaosSurge: COM2_DESCRIPTIONS.chaosSurge,
+  // The compiled Blazing Eyes ($005A1E19..$005A1F0C), Warlord's Chaos Embrace (`spells.ini` [227]
+  // `EnchantmentID=32`); no script on the click's path reads `GEBlazingEyes` or
+  // `CHAOSEMBRACECOUNT`.
+  blazingEyes: { tooltip: 'The number of wizards holding Chaos Embrace, N. With N above 0, '
+    + 'Chaos\nunits get a strength-(N+2) Doom Gaze, or +N to the Doom Gaze they have.' },
+  // `CGHurricane`'s two slots, which the block after `UnitCalc.CAS!NOAETHERSURGE!` reads for every
+  // unit alike, HURRICANESTR 1 plus one per slot held (hurricane_stated,
+  // native/caster/scripts_warlord.c); its Sailing units' combat moves change no click.
+  hurricaneHolders: { tooltip: 'The number of armies holding Hurricane, N. With N above 0, '
+    + 'units\nwithout Lord of Storm lose Flying, and get −(10N+10)% To hit with ranged\n'
+    + 'and thrown attacks and −(15N+15)% To hit with breath attacks.' },
   defenderBlur: { tooltip: "Cast by the Defender card's army.\n"
     + 'Each hit scored on its units has a 20% chance to be negated, or 40% with\n'
     + 'Invisibility.\nDoes not apply to Immolation or Wall of Fire.\n'

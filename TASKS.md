@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F965** | Warlord holder counts: Chaos Surge, Chaos Embrace, Hurricane. Category: faithfulness. |
 | 8 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
 | 9 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
 | 10 | **F968** | Warlord Werewolves. Category: faithfulness. |
@@ -81,8 +80,7 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 once its input is executed or decided, and confirm against them the fixtures the page began
 computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
 - The pending fixtures wait on an unported input: heroes, Weapon Magic
-  and Adamantium, Hurricane, Chaos Surge and Chaos Embrace holders, and
-  Dishearten Prophecy. `levelThrownGateHeroCalculatedWarlord` states
+  and Adamantium, and Dishearten Prophecy. `levelThrownGateHeroCalculatedWarlord` states
   Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
   names), mostly in `vacuity` notes of Warlord fixtures.
@@ -101,7 +99,6 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F965: Chaos Surge, Chaos Embrace and Hurricane holders (`UnitCalc.CAS!NOAETHERSURGE!` block).
 - F966: Spell Ward per realm (the spell-ward deviation) and Dishearten Prophecy
   (`UnitCalcPre.CAS!NOLUCKYSTAR!` block).
 - F967: the weapon and armor values the support table refuses, and the city-build Ruling's grants.

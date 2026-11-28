@@ -455,6 +455,11 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->ally_goblins=in->ally_goblins;
   g->ally_warboss=in->ally_warboss;
   g->ally_engineer=in->ally_engineer;
+  // The `CGHurricane` slots the globals' Hurricane holders state (CLAUDE.md, *Rulings*: the storm's
+  // Hurricane is stated by the Hurricane holders), which `EnterCombat.CAS`'s statement of them reads
+  // (hurricane_stated, native/caster/scripts_warlord.c).
+  if(in->hurricane_holders>2)HALT("The preparation input states more than two Hurricane holders.");
+  g->hurricane_holders=in->hurricane_holders;
   // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
   // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
   // refused (casterPreparedStats, Calculator/caster_card.js).
@@ -487,6 +492,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->ally_goblins=0;
   g->ally_warboss=0;
   g->ally_engineer=0;
+  if(in->hurricane_holders)
+    HALT("The preparation input states a Hurricane holder, which no CoM2 control states.");
+  g->hurricane_holders=0;
   for(int r=0;r<in->request_count&&r<CASTER_REQUESTS;r++)
     if(in->requests[r].statement)
       HALT("The preparation input states a Warlord statement, which no CoM2 control states.");

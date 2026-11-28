@@ -85,6 +85,9 @@
 //     as players 0 upward, the other Eternal Night holders as players 2 upward, and the other Ruler
 //     of Underworld holder as player 2; `GD.Maxwizards` the highest player stated, at least 1;
 //     Bad Moon, Good Moon and Nature Conjunction as `GD.Events[5]`, `[4]` and `[3]` begun on turn 1;
+//   - in Warlord the Hurricane holders as `CGHurricane` (24) slots of the combat state, the
+//     defender's for one holder and both for two, stated at the oracle's step 10 (the storm's
+//     Hurricane is stated by the holders: CLAUDE.md, Rulings);
 //   - the combat city, where the globals state one (City walls other than None, a city
 //     enchantment, or in Warlord a city building: the project CLAUDE.md's Ruling on city context), is the oracle's city on the
 //     combat tile, owned by the strategic defender, of the globals' City race in Warlord and race
@@ -305,6 +308,9 @@ const LIGHTNING_RANGED_TYPE = 30;
 const GE = { chaosSurge: 11, blazingEyes: 32, eternalNight: 1, kingOfUnderworld: 30 };
 const HOLDERS = [['chaosSurge', GE.chaosSurge, 0], ['blazingEyes', GE.blazingEyes, 0],
   ['eternalNightOthers', GE.eternalNight, 2]];
+// MASTER.CAS `CGHurricane`, and the sides of its slots the Hurricane holders state, in order.
+const CG_HURRICANE = 24;
+const HURRICANE_SLOTS = ['defender', 'attacker'];
 // MASTER.CAS `EvChaosC`, `EvNatureC`, `EvGoodMoon`, `EvBadMoon`.
 const EVENTS = { chaosConjunction: 2, natureConjunction: 3, goodMoon: 4, badMoon: 5 };
 // MASTER.CAS `BCityWalls` and the `CE…` city enchantments the globals state.
@@ -851,6 +857,11 @@ function specOf(state, side) {
   if (VERSION === WARLORD && godsPlayDices(state)) game[`options[${GODS_PLAY_DICES}]`] = 1;
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
+  // Warlord's Hurricane holders: `CGHurricane`'s slots, the defender's own first (HURRICANE_SLOTS).
+  if (VERSION === WARLORD && Number(g.hurricaneHolders || 0) > 0) {
+    combat.enchantments = Object.fromEntries(HURRICANE_SLOTS.slice(0, Number(g.hurricaneHolders))
+      .map(side => [side, { [CG_HURRICANE]: 1 }]));
+  }
   const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
   // Warlord's ETERNALNIGHTCOUNT: the count `OLSpell.CAS!GLOBALCOUNT!` makes of the Eternal Night
   // holders the controls state (CLAUDE.md, Rulings), which the oracle takes as stated.

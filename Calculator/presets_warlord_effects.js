@@ -1052,6 +1052,25 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
   },
 
+  // --- Holder counts (Warlord): Chaos Surge, read by the compiled code, and Hurricane's slots ---
+  chaosSurgeTwoHoldersWarlord: {
+    desc: 'Chaos Surge (Warlord) held by two wizards: the compiled block counts every player\'s copy, k = 2, adds 1, and gives a Chaos unit\'s melee k + 1 = 4 more (`RecalculateUnits` $005A1274..$005A152C): melee 2 + 4 = 6 at 100% vs def 0, 6.000 (one holder, 5.000; none, 2.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    chaosSurge: 2,
+    a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Chaos' } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
+  },
+  hurricaneTwoHoldersRangedWarlord: {
+    desc: 'Hurricane (Warlord) held by both armies: both `CGHurricane` slots, so HURRICANESTR is 1 + 2 = 3 (UnitCalc.CAS!NOAETHERSURGE!+9..+10 "HURRICANESTR=1;" "IF (HASCOMBATGLOBAL(W,CGHurricane,1)>0) THEN { HURRICANESTR=HURRICANESTR+1; }") and To Hit with ranged attacks falls by 30: missile 3 at 100% drops to 70%, 2.100 (one holder, 80% and 2.400; none, 3.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    hurricaneHolders: 2,
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
+    b: { def:0, hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 0.794 },
+  },
+
   // --- Soul Flay (Warlord Death curse: −1 melee / −1 ranged / −2 armor / −2 resistance per experience level; Recruit counts as level 1) ---
   soulFlayMeleeRecruitWarlord: {
     desc: 'Soul Flay (Warlord) on a Recruit (normal level = level 1): melee 5 − 1 = 4, 100% hit vs def 0 → 4.0 (without Soul Flay it would be 5.0)',
