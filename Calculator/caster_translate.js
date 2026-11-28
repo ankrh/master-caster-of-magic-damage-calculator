@@ -761,6 +761,7 @@ function casterTranslateCard(state, version, side) {
     else {
       research[row.index - 1] = 1;
       if (row.retort) retorts[player * 18 + row.retort - 1] = 1;
+      if (row.wizardData) wizardData[row.wizardData.index - 1] = row.wizardData.value;
     }
   }
   return { supported: true, source: {

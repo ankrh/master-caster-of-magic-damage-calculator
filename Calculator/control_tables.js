@@ -2233,7 +2233,13 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     `SPELLSTATE(W, ST…)=2` tests it (`Reference docs/Warlord control set.md`, the research rows):
 //     the Outlander reforms the combat part of `UnitCalcPre.CAS` reads, Ballistics Training (387),
 //     Explosive (386), Magitek Engineering (`STMagitekPowerEngine`, 395), Radio (379),
-//     Xenopsychology (377) and Xenoveterinary (396); and the five Masteries the Specialist block
+//     Xenopsychology (377) and Xenoveterinary (396), the first five and Psycho Converter (399)
+//     each with `wizardData` the Outlander wizard, which its mark also states: every read of them
+//     on the click's path sits under a `WDMuggleWizard` test, whose blocks (up to
+//     `UnitCalcPre.CAS!NOOUTLANDER!`, `UnitCalcPre.CAS!NOTCOMBATOUTLANDER!` and
+//     `UnitCalc.CAS!NOTCOMBATOUTLANDER!`) change nothing but by research, whereas Xenoveterinary,
+//     Energy Beam Weapons (398) and Pneuma Reactor (400) are also read outside them, by
+//     `CreateUnit.CAS` or the Obsolescence Rearmament pass; and the five Masteries the Specialist block
 //     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324), each with `retort`
 //     the Specialist retort (3) the block also requires (`UnitCalcPre.CAS!NOGOBLINPOX!`), which
 //     no other read on the click's path takes;
@@ -2355,15 +2361,16 @@ const WARLORD_UNITS_INI_ROWS = Object.freeze(['stoningGaze', 'stoningTouch', 'de
   'bloodSucker', 'rage', 'customAttribute', 'sailing', 'forester', 'sapiens', 'lordOfStorm',
   'waterWalking', 'mariner', 'caster', 'transport', 'wallCrusher', 'noHealing',
   'innateWindWalking', 'innateDarkForce']);
+const WARLORD_OUTLANDER = Object.freeze({ kind: 'wizardData', index: 7, value: 1 });
 const WARLORD_PORTED = Object.freeze({
   ...Object.fromEntries(WARLORD_UNITS_INI_ROWS.map(key => [key, { kind: 'unitsIni' }])),
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
-  outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
-  ballisticsTraining: { kind: 'research', index: 387 },
-  explosive: { kind: 'research', index: 386 },
-  magitekEngineering: { kind: 'research', index: 395 },
-  radio: { kind: 'research', index: 379 },
-  xenopsychology: { kind: 'research', index: 377 },
+  outlanderWizard: WARLORD_OUTLANDER,
+  ballisticsTraining: { kind: 'research', index: 387, wizardData: WARLORD_OUTLANDER },
+  explosive: { kind: 'research', index: 386, wizardData: WARLORD_OUTLANDER },
+  magitekEngineering: { kind: 'research', index: 395, wizardData: WARLORD_OUTLANDER },
+  radio: { kind: 'research', index: 379, wizardData: WARLORD_OUTLANDER },
+  xenopsychology: { kind: 'research', index: 377, wizardData: WARLORD_OUTLANDER },
   xenoveterinary: { kind: 'research', index: 396 },
   uphillBattle: { kind: 'global', option: 35, computerSide: true },
   godsPlayDicesFlag: { kind: 'dice' },
@@ -2425,7 +2432,7 @@ const WARLORD_PORTED = Object.freeze({
   rulerOfUnderworldOther: { kind: 'global' },
   stateOfRot: { kind: 'perSide', index: 47 },
   energyBeamWeapons: { kind: 'research', index: 398 },
-  psychoConverter: { kind: 'research', index: 399 },
+  psychoConverter: { kind: 'research', index: 399, wizardData: WARLORD_OUTLANDER },
   pneumaReactor: { kind: 'research', index: 400 },
   cloudOfShadow: { kind: 'global' },
   hillfort: { kind: 'global' },
@@ -3240,38 +3247,45 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // The Outlander wizard (`WDMuggleWizard`) gates the combat reforms from
   // `UnitCalcPre.CAS!NOOUTLANDER!` to `UnitCalcPre.CAS!NOTCOMBATOUTLANDER!` and from
   // `UnitCalc.CAS!COMBATOVERRIDE!` to `UnitCalc.CAS!NOTCOMBATOUTLANDER!`, not `CreateUnit.CAS` or
-  // the Obsolescence Rearmament pass.
-  outlanderWizard: { tooltip: 'Needed for the combat bonuses of the Outlander reforms (see the '
-    + 'research\ntooltips).' },
+  // the Obsolescence Rearmament pass. The reforms read only under it state it (WARLORD_PORTED).
+  outlanderWizard: { tooltip: 'Needed for the combat bonuses of Xenoveterinary, Armorclad, Energy '
+    + 'Beam\nWeapons and Pneuma Reactor (see their tooltips).\n'
+    + 'Ballistics Training, Explosive reform, Magitek Engineering, Radio,\n'
+    + 'Xenopsychology and Psycho Converter each state an Outlander wizard.' },
   // The block before `UnitCalcPre.CAS!NOXENOVET!`, by the calculated Fantastic: `%I` of a quarter
   // of the HP.
   xenoveterinary: { tooltip: 'Outlander wizards, Fantastic units: +25% HP, rounded down, at least '
     + '+1 HP;\n+10% To hit.' },
   // The block before `UnitCalcPre.CAS!NOMAGITEKENGINE!` (`STMagitekPowerEngine`), by the
   // calculated Power Engine.
-  magitekEngineering: { tooltip: 'Outlander wizards, units with a Power Engine (see Heat Power '
-    + 'Engine\ntooltip): +20% To block; grants Large Shield (see ability tooltip).' },
+  magitekEngineering: { tooltip: 'Units with a Power Engine (see Heat Power Engine tooltip): +20% '
+    + 'To block;\ngrants Large Shield (see ability tooltip).\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
   // The reforms from `UnitCalcPre.CAS!NOMAGITEKENGINE!` to `UnitCalcPre.CAS!NOTSAPIENS!`, for a
   // unit not persistently Fantastic or of `SMultiLabel` 14, Sapiens. Explosive, before
   // `UnitCalcPre.CAS!NOEXPLOSIVE!`: for a unit with base melee or Flying, thrown
   // `%I(8-(figures/2))`; for the blackpowder upgrade, +2 ranged and twice the Fire Breath.
-  explosive: { tooltip: 'Outlander wizards, normal units (including those made undead or '
-    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens:\n'
+  explosive: { tooltip: 'Normal units (including those made undead or Fantastic, except by\n'
+    + 'Apotheosis) and Fantastic units with Sapiens:\n'
     + 'Units with a melee attack or innate Flying: +8 thrown strength, less half\n'
     + 'its figures, rounded down; a unit without a thrown attack gets one.\n'
     + 'Grants Wall Crusher (see ability tooltip).\n'
     + 'Units with the blackpowder upgrade (see Rocketry tooltip): +2 ranged\n'
-    + 'strength and doubled Fire Breath strength.' },
+    + 'strength and doubled Fire Breath strength.\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
   // Ballistics Training, before `UnitCalcPre.CAS!NOBALLISTICS!`.
-  ballisticsTraining: { tooltip: 'Outlander wizards, normal units (including those made undead or '
-    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +10% To hit for\n'
-    + 'ranged attacks, and +20% To hit for thrown and breath attacks.' },
+  ballisticsTraining: { tooltip: 'Normal units (including those made undead or Fantastic, except by\n'
+    + 'Apotheosis) and Fantastic units with Sapiens: +10% To hit for ranged\n'
+    + 'attacks, and +20% To hit for thrown and breath attacks.\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
   // Xenopsychology and Radio, after `UnitCalcPre.CAS!NOBALLISTICS!`.
-  xenopsychology: { tooltip: 'Outlander wizards, normal units (including those made undead or '
-    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +1 resistance.' },
-  radio: { tooltip: 'Outlander wizards, normal units (including those made undead or '
-    + 'Fantastic,\nexcept by Apotheosis) and Fantastic units with Sapiens: +10% To hit, +10%\n'
-    + 'To block and +1 resistance.' },
+  xenopsychology: { tooltip: 'Normal units (including those made undead or Fantastic, except by\n'
+    + 'Apotheosis) and Fantastic units with Sapiens: +1 resistance.\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
+  radio: { tooltip: 'Normal units (including those made undead or Fantastic, except by\n'
+    + 'Apotheosis) and Fantastic units with Sapiens: +10% To hit, +10% To block\n'
+    + 'and +1 resistance.\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
   // `UnitCalcPre.CAS!NOTSAPIENS!` block, for a unit neither Mechanical nor base Armorclad; and
   // `CreateUnit.CAS`'s Armorclad for a Mechanical unit, before `CreateUnit.CAS!NOMECHUPGRADE!`.
   armorcladReform: { tooltip: 'Outlander wizards, normal units (including those made undead or '
@@ -3294,11 +3308,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'its ranged To hit less 30%, at most 100, divided by 15 and rounded down\n'
     + '(see Destruction tooltip).' },
   // `UnitCalc.CAS!COMBATOVERRIDE!` block's `%I(r*l/2)`, of the calculated resistance and level.
-  psychoConverter: { tooltip: 'Outlander wizards, Armorclad units and normal units (including '
-    + 'those made\nundead or Fantastic, except by Apotheosis) other than Mechanical ones: +N%\n'
-    + 'To hit and +N% To block, where N is its resistance times half its level,\n'
+  psychoConverter: { tooltip: 'Armorclad units and normal units (including those made undead or\n'
+    + 'Fantastic, except by Apotheosis) other than Mechanical ones: +N% To hit\n'
+    + 'and +N% To block, where N is its resistance times half its level,\n'
     + 'rounded down; its level is 1 at Recruit to 4 at Elite, at least 4 with\n'
-    + 'Heroism, and 1 more each for Crusade and the Warlord retort.' },
+    + 'Heroism, and 1 more each for Crusade and the Warlord retort.\n'
+    + 'States an Outlander wizard (see Outlander wizard tooltip).' },
   // `UnitCalc.CAS!COMBATOVERRIDE!` block's Life Steal on the attack flags, where 100 is none
   // (F925.4); and the Necropolis block after `CreateUnit.CAS!NOMECHUPGRADE!`, whose Frenzy is
   // Warlord's Blood Lust.

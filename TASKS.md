@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4.12 | **F998** | Warlord Outlander-only research rows imply the Outlander control. Category: other. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
@@ -69,15 +68,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `MASTER.CAS` values Warlord changes.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F987–F998 — controls that offer only what changes a number
-
-Approved 2026-11-28 by the user in conversation, from the audit of the Warlord controls after the
-terrain change (3d7ba70b). Category: **other**. Each row drops options or merges controls so that
-a control offers only what changes a number, and no combination is only refused. A row that
-changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
-every read before relying on it; the audit's pointers are leads.
-- F998: the Outlander rows are read inside the Outlander test, some also outside it.
 
 ### F922 — Warlord fixtures from the oracles
 

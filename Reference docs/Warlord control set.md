@@ -60,8 +60,8 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `enchantment_resistanceToAll`, `enchantment_holyBonus` | keep | receivedBonus, as CoM2 | — |
 | `artificer` | keep (D1) | retort 13 | Read at creation (`CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`) and by the Air Support drone summon; its Marionette read is hero-only |
 | `outlanderWizard` | keep | wizardData `WDMuggleWizard` | `UnitCalcPre.CAS!NOZOMBIEMASTERY!` and `UnitCalc.CAS!COMBATOVERRIDE!` blocks gate every reform |
-| `ballisticsTraining` `explosive` `magitekEngineering` `radio` `xenopsychology` `xenoveterinary` | keep | research 387, 386, 395, 379, 377, 396 | `UnitCalcPre.CAS!COMRADENOTSURVIVE!`..`!NOTCOMBATOUTLANDER!` blocks (combat). `magitekEngineering` is `STMagitekPowerEngine` and also needs base `EncPowerEngine` (a creation grant, D1) |
-| `energyBeamWeapons` `psychoConverter` `pneumaReactor` | keep | research 398, 399, 400 | `UnitCalc.CAS!COMBATOVERRIDE!` block; 398 and 400 are also read at creation (D1) |
+| `ballisticsTraining` `explosive` `magitekEngineering` `radio` `xenopsychology` `xenoveterinary` | keep | research 387, 386, 395, 379, 377, 396 | `UnitCalcPre.CAS!COMRADENOTSURVIVE!`..`!NOTCOMBATOUTLANDER!` blocks (combat). `magitekEngineering` is `STMagitekPowerEngine` and also needs base `EncPowerEngine` (a creation grant, D1). All but `xenoveterinary`, which the Obsolescence Rearmament pass also reads, are read only there and state the Outlander wizard |
+| `energyBeamWeapons` `psychoConverter` `pneumaReactor` | keep | research 398, 399, 400 | `UnitCalc.CAS!COMBATOVERRIDE!` block; 398 and 400 are also read at creation (D1). `psychoConverter` is read only there and states the Outlander wizard |
 | `godsPlayDices` | keep | a select of the unit's dice flag (`EncDICE1..4`: −1, −2, +1, +2, or none); option 36 is on where either card states a flag (user, 2026-11-26) | Flags drawn by a hash at entry (`EnterCombat.CAS!NODEISSOULESS!` block), read at `UnitCalcPre.CAS!NOTCITY!` block. The hash's Ruling is in `CLAUDE.md`'s *Rulings* |
 
 ### 1c. Spells cast on the unit (requests)

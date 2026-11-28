@@ -999,6 +999,7 @@ function specOf(state, side) {
         // Researched: `Spells[k]` 2, which `SPELLSTATE(W, k)=2` tests.
         hold(PLAYER[s], 'Spells', row.index, 2);
         if (row.retort) hold(PLAYER[s], 'retorts', row.retort);
+        if (row.wizardData) hold(PLAYER[s], 'Custom', row.wizardData.index, row.wizardData.value);
       } else if (row.kind === 'wizardData' && state[s].abilities[row.key] === true) {
         hold(PLAYER[s], 'Custom', row.index, row.value);
       } else if (row.kind === 'homeRace') {
