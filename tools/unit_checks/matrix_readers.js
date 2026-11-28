@@ -394,7 +394,7 @@ function runMatrixValueRestoreChecks(context, state) {
     'a level no option names');
   state.version = 'com2_warlord_1.5.12.9';
   haltsOn({ b: [{ key: 'allyGoblins', enabled: true, value: -1 }] },
-    /allyGoblins=-1 \(offered: integers 0 to 99\)/, 'a Warlord number below its min');
+    /allyGoblins=-1 \(offered: integers 0 to 6\)/, 'a Warlord number below its min');
 
   const kept = restore({
     a: [{ key: 'level', enabled: true, value: 'elite' }, { key: 'noSuchControl', enabled: 1 },

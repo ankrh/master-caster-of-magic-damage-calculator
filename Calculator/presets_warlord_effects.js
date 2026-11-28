@@ -1303,9 +1303,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.518 },
   },
   allyGoblinsWarbossCapWarlord: {
-    desc: 'Nine off-card Goblins and a Goblin Warboss of the side (Warlord): the Goblin unit itself, the nine and the Warboss count 3 each, 33, capped at 20 (UnitCalc.CAS!NOWARBOSS!-4 "IF (GOBLIN>20) THEN { GOBLIN=20; }"): To Hit 30% + 20% = 50%. 10 atk vs def 0 → E[dmg] = 5.0 (uncapped, 6.3).',
+    desc: 'Six off-card Goblins and a Goblin Warboss of the side (Warlord): the Goblin unit itself, the six and the Warboss count 3 each, 24, capped at 20 (UnitCalc.CAS!NOWARBOSS!-4 "IF (GOBLIN>20) THEN { GOBLIN=20; }"): To Hit 30% + 20% = 50%. 10 atk vs def 0 → E[dmg] = 5.0 (uncapped, 5.4).',
     version: V_WARLORD,
-    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyGoblins: 9, allyWarboss: true } },
+    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyGoblins: 6, allyWarboss: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
   },

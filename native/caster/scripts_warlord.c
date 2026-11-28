@@ -43,7 +43,7 @@ static int64_t script_unit_square(CasterEngineState *g,int64_t u){
 // loop names what its visits read. A visit supplies no other state, and a store the loop makes on
 // a visited unit falls on that unit, which no later read of the preparation reaches.
 typedef struct { uint8_t wind_walking,lucky_star,goblin,warboss,engineer; } AllyUnit;
-#define ALLY_UNITS_MAX (1+1+99+1+1)
+#define ALLY_UNITS_MAX (1+1+6+1+1)
 static int ally_units(const CasterEngineState *g,AllyUnit out[ALLY_UNITS_MAX]){
   int n=0;
   if(g->card>1)HALT("ally_units: the preparation's card is neither 0 nor 1.");

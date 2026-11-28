@@ -256,7 +256,7 @@ const ENCHANTMENT_DEFS = [
     ['dice2', '−2'], ['dice3', '+1'], ['dice4', '+2']], group: 'Enchantments' },
   // Warlord: what the side's other units on the combat square supply.
   { key: 'luckyStarAlly', type: 'bool', group: 'Enchantments', realm: 'arcane' },
-  { key: 'allyGoblins', type: 'num', min: 0, max: 99, group: 'Enchantments' },
+  { key: 'allyGoblins', type: 'num', min: 0, max: 6, group: 'Enchantments' },
   { key: 'allyWarboss', type: 'bool', group: 'Enchantments' },
   // Warlord: the owning wizard's global enchantments, retorts and research, and its side's
   // combat enchantments.

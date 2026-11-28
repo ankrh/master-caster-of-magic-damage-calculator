@@ -744,7 +744,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('city_famine'), flag('pillar_lucky'),
     at('chaos_rift_warp', 'uint8', { max: 3 }), at('dice', 'uint8', { max: 4 }),
     at('poxbearers', 'uint8', { count: 2, max: 1 }),
-    flag('ally_lucky_star'), at('ally_goblins', 'uint8', { max: 99 }), flag('ally_warboss'),
+    flag('ally_lucky_star'), at('ally_goblins', 'uint8', { max: 6 }), flag('ally_warboss'),
     flag('ally_engineer'), at('hurricane_holders', 'uint8', { max: 2 }),
     at('uphill_battle', 'uint8', { max: 2 }),
   ] });

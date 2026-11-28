@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4.2 | **F988** | Warlord Ally Goblins: cap it where the Warboss bonus saturates. Category: other. |
 | 4.3 | **F989** | CoM2 and Warlord Ranged attack distance: cap at 9, and one value for 1–3. Category: other. |
 | 4.4 | **F990** | Warlord creation city: Wild Game, Coal and Iron in range become checkboxes. Category: other. |
 | 4.5 | **F991** | Warlord City race: two options, the defender's home race or another. Category: other. |
@@ -87,8 +86,6 @@ terrain change (3d7ba70b). Category: **other**. Each row drops options or merges
 a control offers only what changes a number, and no combination is only refused. A row that
 changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
 every read before relying on it; the audit's pointers are leads.
-- F988: `GOBLIN` is 3 per Goblin, capped at 20, read only with a Warboss (the
-  `UnitCalc.CAS!NOWARBOSS!` block).
 - F989: `click_squares` admits 1..9 (`native/caster/click.c`); `RangedPenalty` starts at
   `VAR_RANGEDPENALTYSTARTS` 4 (`native/caster/apply_attack.c`).
 - F990: the three ores' only reads are `ORE>0` in `CreateUnit_CAS`.

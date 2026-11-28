@@ -451,7 +451,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // scripts' loops visit (ally_units, native/caster/scripts_warlord.c).
   if(in->ally_lucky_star>1||in->ally_warboss>1||in->ally_engineer>1)
     HALT("The preparation input's ally statement is not a flag.");
-  if(in->ally_goblins>99)HALT("The preparation input states more than 99 ally Goblins.");
+  if(in->ally_goblins>6)HALT("The preparation input states more than 6 ally Goblins.");
   g->ally_lucky_star=in->ally_lucky_star;
   g->ally_goblins=in->ally_goblins;
   g->ally_warboss=in->ally_warboss;
