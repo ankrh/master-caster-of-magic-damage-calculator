@@ -215,10 +215,8 @@ for (const version of portedVersions()) {
     const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| b'));
     expect(melee, 'the melee row has a base-roll slot on the defender side').toBeTruthy();
     expect(melee[1]).toBe('Melee');
-    // The DOS engines resolve the counter-attack inside the melee row; CoM2 draws it as a row of
-    // its own.
-    const counter = entries.find(([label]) => /^(Melee|Counter-attack)/.test(label)
-      && label.endsWith('| a'));
+    // Every engine resolves the counter-attack inside the melee exchange's row.
+    const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| a'));
     expect(counter, 'the counter half names the counter-attack').toBeTruthy();
     expect(counter[1]).toBe('Counter-attack');
     expectNoConsoleErrors(errors);

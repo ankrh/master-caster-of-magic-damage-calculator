@@ -850,38 +850,44 @@ const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[4];
 //   Life Steal margins the side's heals drained and the HP its heals restored, each call's heals
 //   read as the difference of the side's `TotalHpLeft`, floored at zero, on the record the closing
 //   recalculation would leave from its row words after and before them.
-// - CASTER_NATIVE_CARD_PHASES: the kind of each phase record. A record is one step of the click's
-//   plan, a call of the routine (`wall_of_fire` Wall of Fire's `ApplyDamageSpell`; `gaze`,
+// - CASTER_NATIVE_CARD_PHASES: the kind of each phase record. A call record is one step of the
+//   click's plan, a call of the routine (`wall_of_fire` Wall of Fire's `ApplyDamageSpell`; `gaze`,
 //   `breath`, `thrown` and `ranged` an `ApplyAttack` dealt at once, `ranged` a volley;
-//   `first_strike` the melee `dam` dealt at once where First Strike's record terms pass, `melee`
-//   it otherwise, `haste` the Haste repeat `dam3`, `counter` the counterattack `dam2`), or the
-//   `fear` record of the Cause Fear draws inside the call after it, the figures they remove from
-//   its attacker. A call record's marginal on its target is the result it books, capped at the
-//   target's remaining HP on entry, read as the call reads the target, with `dam` dealt before
-//   the Haste repeat's entry; the side it does not strike has none (no bins). The record's
-//   `phase_attacker` is the call's attacking side (0 card A's), `phase_at` its attack type
-//   (`Combat.ApplyAttack.pas`'s const section; 0 for Wall of Fire) and `phase_repeat` its place
-//   among the Haste repeats of its call (0 or 1).
-// - CASTER_NATIVE_CARD_RIDERS: the riders of a record's call, in the page's display order. Each
-//   record has a distribution per rider of its attacking side: the uncapped damage the call books
-//   by that rider (`melee` the figures' strikes, the Doom arm's included; `lifeSteal` the drain;
+//   `first_strike` the melee `dam` dealt at once where First Strike's record terms pass), or the
+//   melee exchange's steps together (`exchange`: the melee `dam` outside First Strike, the Haste
+//   repeat `dam3` and the counterattack `dam2`, which `PerformMeleeAttack` computes before it deals
+//   any of them, `Combat.PerformAttacks.pas` $005B3B4B..$005B3BEE). A `fear` record holds the Cause
+//   Fear draws inside one call, the figures they remove from its attacker; it comes before its
+//   call's record, and the exchange's are all before the exchange's, in its calls' order. A call
+//   record's marginal on its target is the result it books, capped at the target's remaining HP on
+//   entry, read as the call reads the target; the exchange's on B is `dam` and `dam3` together,
+//   capped at B's remaining HP on entry to its first call on B, with a First Strike step's held
+//   `dam` dealt before the Haste repeat's entry; on A it is `dam2`. The side a record does not
+//   strike has none (no bins). The record's `phase_attacker` is the call's attacking side (0 card
+//   A's; the exchange's, card A's), `phase_at` its attack type (`Combat.ApplyAttack.pas`'s const
+//   section; 0 for Wall of Fire) and `phase_repeat` its place among the Haste repeats of its call
+//   (0 or 1; the exchange's 0). `step_record` is the call record each step of the plan books into,
+//   -1 past the plan's steps.
+// - CASTER_NATIVE_CARD_RIDERS: the riders of a step's call, in the page's display order. Each step
+//   has a distribution per rider of its attacking side: the uncapped damage the call books by that
+//   rider (`melee` the figures' strikes, the Doom arm's included; `lifeSteal` the drain;
 //   `destruction` the 150 its assignment leaves, and each touch the damage left after the last
 //   assignment), or `lifeStealHeal`, the HP the heals restored to the attacker, read as `healed`
-//   is. A row whose call
-//   does not place a placed rider folds in at 0. `rider_present` marks, per record j and side s at
-//   2 * j + s, the riders placed. `panel` and `title` are as DOS_NATIVE_CARD_RIDERS' (`dos_abi.js`).
-// Distribution i is laid out as DOS_NATIVE_CARD_RESULT's: side s's metric m at
-// s * CARD_METRIC_COUNT + m, record j's marginal on side s at CARD_DIST_PHASE + 2 * j + s, and its
-// rider r of side s at CARD_DIST_RIDER + (2 * j + s) * CARD_RIDER_COUNT + r. `destroyed` holds
-// each side's probability of being `dead` at the end of the click (index s) and after record j
-// (CARD_DESTROYED_PHASE + 2 * j + s), the exchange's `melee` and `haste` records once its deals
-// are made. `figures`, `hits`, `damage` and `start_hp` are each side's `BaseUnits.figures`,
+//   is. A row whose call does not place a placed rider folds in at 0. `rider_present` marks, per
+//   step k and side s at 2 * k + s, the riders placed. `panel` and `title` are as
+//   DOS_NATIVE_CARD_RIDERS' (`dos_abi.js`).
+// Distribution i is laid out as DOS_NATIVE_CARD_RESULT's, with the riders by step: side s's metric
+// m at s * CARD_METRIC_COUNT + m, record j's marginal on side s at CARD_DIST_PHASE + 2 * j + s, and
+// step k's rider r of side s at CARD_DIST_RIDER + (2 * k + s) * CARD_RIDER_COUNT + r. `destroyed`
+// holds each side's probability of being `dead` at the end of the click (index s) and after record
+// j (CARD_DESTROYED_PHASE + 2 * j + s), the exchange's once its deals are made. `figures`, `hits`,
+// `damage` and `start_hp` are each side's `BaseUnits.figures`,
 // `HpPerFigure`, `Totaldamage` and `TotalHpLeft` at the click. `status` is the solve's
 // (NATIVE_STATUS.solve).
 const CASTER_NATIVE_CARD_METRICS = Object.freeze(['damage', 'regular', 'undead', 'irreversible',
   'extra_hits', 'raw_drain', 'healed']);
 const CASTER_NATIVE_CARD_PHASES = Object.freeze(['wall_of_fire', 'gaze', 'breath', 'thrown',
-  'ranged', 'first_strike', 'melee', 'haste', 'counter', 'fear']);
+  'ranged', 'first_strike', 'exchange', 'fear']);
 const CASTER_NATIVE_CARD_RIDERS = Object.freeze([
   ['immolation', 'Immolation', 'Immolation'],
   ['stoningGaze', 'Stoning Gaze', 'Stoning Gaze'],
@@ -896,8 +902,8 @@ const CASTER_NATIVE_CARD_RIDERS = Object.freeze([
   ['melee', null, null],
   ['lifeStealHeal', 'Life Steal healing', null],
 ].map(([key, panel, title]) => Object.freeze({ key, panel, title })));
-// The plan's steps (CLICK_MAX_STEPS, native/caster/click.c), each a call record and at most one
-// Cause Fear record.
+// The plan's steps (CLICK_MAX_STEPS, native/caster/click.c), each a rider slot, at most one Cause
+// Fear record and a call record or a share of the exchange's.
 const CASTER_CLICK_MAX_STEPS = 24;
 const CASTER_NATIVE_CARD_INDEX = (() => {
   const records = 2 * CASTER_CLICK_MAX_STEPS;
@@ -912,7 +918,8 @@ const CASTER_NATIVE_CARD_INDEX = (() => {
     CLICK_MAX_STEPS: CASTER_CLICK_MAX_STEPS });
 })();
 const CASTER_NATIVE_CARD_RESULT = (() => {
-  const { CARD_PHASE_CAP, CARD_DIST_COUNT, CARD_DESTROYED_COUNT } = CASTER_NATIVE_CARD_INDEX;
+  const { CARD_PHASE_CAP, CARD_DIST_COUNT, CARD_DESTROYED_COUNT, CLICK_MAX_STEPS } =
+    CASTER_NATIVE_CARD_INDEX;
   const field = (name, type, about, count = null) => nativeField(name, type, { about, count });
   return nativeLayout({ name: 'CasterCardResult', members: [
     field('status', 'int32', 'the solve status'),
@@ -925,7 +932,8 @@ const CASTER_NATIVE_CARD_RESULT = (() => {
     field('hits', 'int32', 'each side\'s HpPerFigure', 2),
     field('damage', 'int32', 'each side\'s Totaldamage', 2),
     field('start_hp', 'int32', 'each side\'s TotalHpLeft at the click', 2),
-    field('rider_present', 'int32', 'each record\'s placed riders per side', 2 * CARD_PHASE_CAP),
+    field('step_record', 'int32', 'each step\'s call record', CLICK_MAX_STEPS),
+    field('rider_present', 'int32', 'each step\'s placed riders per side', 2 * CARD_PHASE_CAP),
     field('dist_low', 'int32', 'each distribution\'s lowest value', CARD_DIST_COUNT),
     field('dist_count', 'int32', 'each distribution\'s bins', CARD_DIST_COUNT),
     field('dist_bins', 'int32', 'each distribution\'s bins\' address', CARD_DIST_COUNT),

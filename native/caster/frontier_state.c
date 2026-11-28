@@ -46,12 +46,17 @@ enum { DAMAGE_irrecoverable = 0, DAMAGE_undead = 1, DAMAGE_normal = 2, FRONTIER_
 // counterattack can heal B, the results the exchange holds before dealing them, `dam` and `dam3`,
 // each by kind: the counterattack's call reads B's record without them, and its deals add them to
 // the record its heals leave, each skipped once B is `dead`. Where it cannot, they are dealt at
-// once and `read_total` is B's `Totaldamage` as the exchange's calls read it, before them. Outside
-// the exchange all are zero.
+// once and `read_total` is B's `Totaldamage` as the exchange's calls read it, before them. On the
+// card's run, `card_booked` is the result the exchange's record books on B at the counterattack's
+// step, the summed totals of its calls on B so far capped at `card_entry`, B's remaining HP on
+// entry to that record (native/caster/card_sink.c); capped at each call, it is the same sum capped
+// once, and rows whose calls overkill B by different amounts stay one row. Outside the exchange all
+// are zero.
 enum { HELD_dam = 0, HELD_dam3 = 1, HELD_RESULTS = 2 };
 typedef struct {
   int64_t held[HELD_RESULTS][FRONTIER_OUTCOME_KINDS];
   int64_t read_total;
+  int64_t card_booked,card_entry;
 } FrontierRowExtension;
 static void row_extension_start(FrontierRowExtension *ext){*ext=(FrontierRowExtension){0};}
 static uint32_t row_extension_word(uint32_t h,int64_t word){
@@ -62,12 +67,15 @@ static uint32_t row_extension_word(uint32_t h,int64_t word){
 static uint32_t row_extension_hash(uint32_t h,const FrontierRowExtension *ext){
   for(int r=0;r<HELD_RESULTS;r++)for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)
     h=row_extension_word(h,ext->held[r][k]);
-  return row_extension_word(h,ext->read_total);
+  h=row_extension_word(h,ext->read_total);
+  h=row_extension_word(h,ext->card_booked);
+  return row_extension_word(h,ext->card_entry);
 }
 static int row_extension_same(const FrontierRowExtension *a,const FrontierRowExtension *b){
   for(int r=0;r<HELD_RESULTS;r++)for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)
     if(a->held[r][k]!=b->held[r][k])return 0;
-  return a->read_total==b->read_total;
+  return a->read_total==b->read_total&&a->card_booked==b->card_booked&&
+    a->card_entry==b->card_entry;
 }
 
 // --- A side's record on a frontier row ---

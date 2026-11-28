@@ -14,7 +14,8 @@ static struct {
   CardDist dist[CARD_DIST_COUNT];
   double destroyed[CARD_DESTROYED_COUNT];
   int32_t phase_count,phase_kind[CARD_PHASE_CAP];
-  // Each record's placed riders per striking side, and the open Cause Fear record (-1 for none).
+  // Each rider slot's placed riders per striking side, and the open Cause Fear record (-1 for
+  // none).
   uint32_t rider_present[2*CARD_PHASE_CAP];
   int32_t fear_record;
   // The row frontier_run is on: its probability, and each side's remaining HP on it.
@@ -100,14 +101,15 @@ static SolveStatus card_fear(int side,int64_t removed,double weight){
 }
 
 // --- Riders ---
-// The distribution of rider `key` of side `source`'s strikes in record `record`, which the engine's
-// card sink fills and marks placed in card.rider_present.
+// The distribution of rider `key` of side `source`'s strikes in rider slot `record`, which the
+// engine's card sink fills and marks placed in card.rider_present. A slot is the engine's: DOS's
+// is a phase record, the Caster's a step of the plan (native/caster/card_sink.c).
 static int card_rider_dist(int record,int source,int key){
   return CARD_DIST_RIDER+(2*record+source)*CARD_RIDER_COUNT+key;
 }
 // Each placed rider's mass on the rows that did not make its strike, at 0.
 static SolveStatus card_riders_finish(void){
-  for(int record=0;record<card.phase_count;record++)for(int source=0;source<2;source++)
+  for(int record=0;record<CARD_PHASE_CAP;record++)for(int source=0;source<2;source++)
     for(int key=0;key<CARD_RIDER_COUNT;key++)
       if(card.rider_present[2*record+source]>>key&1){
         int index=card_rider_dist(record,source,key);

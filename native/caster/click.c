@@ -338,6 +338,20 @@ static int click_exchange_held(const ApplyAttackCall *counter){
   return !counter->exits&&((counter->lifesteal&&!counter->simul)||counter->bloodsucker);
 }
 
+// The exchange's card record (native/caster/card_sink.c): one record for `dam`, `dam3` and `dam2`,
+// which the routine computes before it deals any of them ($005B3B4B..$005B3BEE), except that the
+// melee `dam` of a step whose First Strike record terms pass keeps its own record. Whether step `s`
+// books its result on B into the exchange's record rather than its own (the melee `dam` outside
+// First Strike, and the Haste repeat `dam3`), and whether it is the first step of that record.
+static int click_exchange_books_b(const CasterStep *s){
+  return (s->kind==CSTEP_MELEE&&!s->first_strike)||s->kind==CSTEP_HASTE;
+}
+static int click_exchange_opens(const CasterStep *s){
+  if(s->kind==CSTEP_MELEE)return !s->first_strike;
+  return (s->kind==CSTEP_HASTE||s->kind==CSTEP_COUNTER)&&s[-1].kind==CSTEP_MELEE&&
+    s[-1].first_strike;
+}
+
 // `@Combat@PerformMeleeAttack(au, du)` ($005B35A4..$005B3ECB): Wall of Fire, the gazes, breaths and
 // thrown attack dealt call by call, then the exchange. Its `CrushWall`/`destroywall` is as the
 // ranged routine's.
@@ -537,7 +551,8 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   int32_t count;
   if(frontier.card&&(status=card_row_begin(row,s->as)))return status;
   // The target's remaining HP on entry, where the card's run books the result: as the target's row
-  // words stand, with the exchange's held `dam` dealt before the Haste repeat's.
+  // words stand, with the exchange's held `dam` dealt before the Haste repeat's, which opens the
+  // exchange's record after a First Strike step's.
   int64_t entry=0;
   if(frontier.card){
     int64_t entered[SIDE_WORDS];
@@ -604,6 +619,11 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   const CallOutcome *outcomes;
   if((status=click_call_outcomes(s,attacker,target,figs,&outcomes,&count)))return status;
   const int64_t healer_before=frontier.card?card_heal_hp(s->as,attacker):0;
+  // The exchange's record books on B, at the counterattack's step, the summed results of its calls
+  // on B, capped at B's remaining HP on entry to it (click_exchange_books_b), where it has any.
+  const int books_b=click_exchange_books_b(s);
+  if(frontier.card&&s->kind==CSTEP_COUNTER&&!click_exchange_opens(s)&&
+     (status=card_book(s->as,row->ext.card_booked,row->ext.card_entry,1)))return status;
   for(int32_t n=0;n<count;n++){
     const CallOutcome *o=&outcomes[n];
     FrontierRow next=*row;
@@ -611,7 +631,8 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
     call_outcome_attacker(&s->call,o,attacker,after);
     if(frontier.card){
       healed=card_heal_hp(s->as,after)-healer_before;
-      if((status=card_book(s->ts,outcome_total(o->kind),entry,o->probability)))return status;
+      if(!books_b&&(status=card_book(s->ts,outcome_total(o->kind),entry,o->probability)))
+        return status;
     }
     if(!(viewed&&s->kind==CSTEP_COUNTER))for(int i=0;i<SIDE_WORDS;i++)next.side[s->as][i]=after[i];
     switch(s->kind){
@@ -652,6 +673,11 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
         if(!status&&s->haste)status=click_deal(&next,s->as,next.ext.held[HELD_dam3]);
         row_extension_start(&next.ext);
         break;
+    }
+    if(frontier.card&&books_b){
+      if(click_exchange_opens(s)){next.ext.card_booked=0;next.ext.card_entry=entry;}
+      next.ext.card_booked=card_shown(next.ext.card_booked+outcome_total(o->kind),
+        next.ext.card_entry);
     }
     if(status||(status=click_keep_heal(dst,row,&next,o->probability,s->as,o->raw,healed)))
       return status;

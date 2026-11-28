@@ -109,31 +109,36 @@ const CASTER_ATTACK_NAMES = Object.freeze({ 0: 'Wall of Fire', 1: 'Ranged', 2: '
 // figures removed rather than damage.
 const CASTER_CARD_FEAR_PHASES = Object.freeze(['fear']);
 
-// The name of card result record `j`'s call, by its kind, attack type and Haste repeat.
+// The name of the call of card result record `j`, a call record other than the exchange's or the
+// Cause Fear record of one call, by its kind, attack type, attacking side and Haste repeat. A Cause
+// Fear record's call is the record after it where that is First Strike's; else a melee call is the
+// counterattack (B's) or A's melee or its Haste repeat.
 function casterCardCallName(card, j) {
   const kind = CASTER_NATIVE_CARD_PHASES[card.phase_kind[j]];
   const repeat = card.phase_repeat[j] ? ' (Haste repeat)' : '';
-  switch (kind) {
-    case 'first_strike': return FIRST_STRIKE_ATTACK_NAME;
-    case 'melee': return meleeAttackName(false);
-    case 'haste': return 'Hasted Melee (Haste repeat)';
-    case 'counter': return counterAttackName(false);
-    default: return CASTER_ATTACK_NAMES[card.phase_at[j]] + repeat;
+  if (kind === 'first_strike') return FIRST_STRIKE_ATTACK_NAME;
+  if (kind === 'exchange') throw new Error('casterCardCallName: the exchange is no one call.');
+  if (kind === 'fear' && CASTER_NATIVE_CARD_PHASES[card.phase_kind[j + 1]] === 'first_strike') {
+    return FIRST_STRIKE_ATTACK_NAME;
   }
+  if (CASTER_ATTACK_NAMES[card.phase_at[j]] === 'Melee') {
+    return card.phase_attacker[j] ? counterAttackName(false) : meleeAttackName(false) + repeat;
+  }
+  return CASTER_ATTACK_NAMES[card.phase_at[j]] + repeat;
 }
 
-// The rider rows of card result record `j`, of its attacking side `source` (0 for A), in the
-// page's order (CASTER_NATIVE_CARD_RIDERS): each placed rider's histogram, under the target's side
-// for damage and under the attacking side for Life Steal's healing, with its panel name.
-function casterNativeCardRiderRows(card, j, source) {
+// The rider rows of step `k`'s call by its attacking side `source` (0 for A), in the page's order
+// (CASTER_NATIVE_CARD_RIDERS): each placed rider's histogram, under the target's side for damage
+// and under the attacking side for Life Steal's healing, with its panel name.
+function casterNativeCardRiderRows(card, k, source) {
   const { CARD_DIST_RIDER, CARD_RIDER_TARGETS } = CASTER_NATIVE_CARD_INDEX;
-  const present = card.rider_present[2 * j + source];
+  const present = card.rider_present[2 * k + source];
   const [own, other] = source === 0 ? ['a', 'b'] : ['b', 'a'];
   const rows = [];
   CASTER_NATIVE_CARD_RIDERS.forEach(({ key, panel }, r) => {
     if (!(present & (1 << r))) return;
     const dist = card.dists[CARD_DIST_RIDER
-      + (2 * j + source) * CASTER_NATIVE_CARD_RIDERS.length + r];
+      + (2 * k + source) * CASTER_NATIVE_CARD_RIDERS.length + r];
     if (!dist) throw new Error(`Caster card: placed rider ${key} has no distribution.`);
     rows.push(r < CARD_RIDER_TARGETS ? { key, panel, side: other, quantity: 'targetHp', dist }
       : { key, panel, side: own, quantity: 'sourceHp', dist });
@@ -141,53 +146,89 @@ function casterNativeCardRiderRows(card, j, source) {
   return rows;
 }
 
+// The label and attack labels of the exchange's record, as the DOS card titles its exchange
+// (dosNativeCardRowLabels, `dos_card.js`), from whether a First Strike record precedes it (`first`),
+// whether A's melee is hasted (`hasted`), and the riders its calls place (`titled`). The Haste
+// repeat's riders beside A's melee in the same record are named as its own (casterNativeCardPhases).
+function casterExchangeLabels(first, hasted, titled) {
+  const counter = counterAttackName(false);
+  if (first && hasted) {
+    const attack = secondStrikeAttackName(true);
+    return { label: phaseTitle(attack, titled, counter), attackLabels: { b: attack, a: counter } };
+  }
+  if (first) return { label: phaseTitle(counter, titled), attackLabels: { a: counter } };
+  return { label: phaseTitle(meleeAttackName(hasted), titled, counter),
+    attackLabels: { b: meleeAttackName(false), a: counter } };
+}
+
 // The phase rows of the card result `card`, one per record, in order. Each row states its kind
 // (CASTER_NATIVE_CARD_PHASES) and label, and by side its marginal, `dist`. A Cause Fear row's
 // marginals are the figures removed from its call's attacker (CASTER_CARD_FEAR_PHASES); a call
 // row's are damage, and it also states by side its probability of being `dead` after it, the
-// attack its target takes (`attackLabels`) and its riders, each with its hover chains
-// (casterRidersWithChains). Each step of the plan opens one call record, in order, so the k-th
-// call record is step k's; a card whose call records are not the plan's steps halts.
+// attack each side takes (`attackLabels`) and its riders, each with its hover chains
+// (casterRidersWithChains). The riders are by step of the plan, each step's call booking into the
+// record `step_record` names: one step per call record, except the exchange's, whose last step is
+// B's counterattack and whose others are A's. Where A's melee and its Haste repeat share the
+// exchange's record, the repeat's riders carry its name. A card whose call records are not the
+// plan's steps halts.
 function casterNativeCardPhases(card, plan) {
   const { CARD_DIST_PHASE, CARD_DESTROYED_PHASE } = CASTER_NATIVE_CARD_INDEX;
   const dist = (j, k) => card.dists[CARD_DIST_PHASE + 2 * j + k] || [1];
   const destroyed = (j, k) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + k];
   const sideName = k => (k === 0 ? 'Attacker' : 'Defender');
+  const steps = plan.consults.length;
+  const kinds = Array.from({ length: card.phase_count },
+    (_, j) => CASTER_NATIVE_CARD_PHASES[card.phase_kind[j]]);
   const phases = [];
   let step = 0;
   for (let j = 0; j < card.phase_count; j++) {
-    const kind = CASTER_NATIVE_CARD_PHASES[card.phase_kind[j]];
+    const kind = kinds[j];
     const source = card.phase_attacker[j];
-    const target = source === 0 ? 'b' : 'a';
     if (CASTER_CARD_FEAR_PHASES.includes(kind)) {
       phases.push({ kind, label: `${sideName(1 - source)} Cause Fear on the `
-        + `${casterCardCallName(card, j + 1)}`,
+        + `${casterCardCallName(card, j)}`,
       sides: { a: { dist: dist(j, 0) }, b: { dist: dist(j, 1) } } });
       continue;
     }
-    const attack = casterCardCallName(card, j);
-    if (step >= plan.consults.length) {
-      throw new Error(`Caster card: call record ${j} has no step of the plan's ${
-        plan.consults.length}.`);
+    const own = [];
+    while (step < steps && card.step_record[step] === j) own.push(step++);
+    if (!own.length || (kind !== 'exchange' && own.length !== 1)) {
+      throw new Error(`Caster card: call record ${j} (${kind}) books ${own.length} of the plan's `
+        + `${steps} steps.`);
     }
-    const riders = casterRidersWithChains(casterNativeCardRiderRows(card, j, source), kind,
-      source, plan.chains[step], plan.consults[step]);
-    step++;
+    const exchange = kind === 'exchange';
+    const first = exchange && kinds.slice(0, j).includes('first_strike');
+    const melee = own.length - 1;
+    const riders = own.flatMap((k, n) => {
+      const from = exchange ? (n === melee ? 1 : 0) : source;
+      let rows = casterNativeCardRiderRows(card, k, from);
+      if (exchange && n === 1 && from === 0) {
+        rows = rows.map(row => ({ ...row,
+          panel: `${row.panel || meleeAttackName(false)} (Haste repeat)` }));
+      }
+      return casterRidersWithChains(rows, kind, from, plan.chains[k], plan.consults[k]);
+    });
     // A gaze row's call names its kills; its base roll is the Doom arm's damage, or the strike of
     // a Stoning or Death Gaze's strength 0.
     const gaze = kind === 'gaze';
     const titled = CASTER_NATIVE_CARD_RIDERS.filter(({ key }) => riders.some(rider =>
       rider.key === key) && !(gaze && (key === 'stoningGaze' || key === 'deathGaze')));
-    const base = gaze ? (card.phase_at[j] === 6 ? 'Doom Gaze' : 'Hidden Gaze Attack') : attack;
-    phases.push({ kind, label: phaseTitle((gaze ? `${sideName(source)} ` : '') + attack, titled),
-      attackLabels: { [target]: base },
+    let labels;
+    if (exchange) {
+      labels = casterExchangeLabels(first, first ? melee === 1 : melee === 2, titled);
+    } else {
+      const attack = casterCardCallName(card, j);
+      const base = gaze ? (card.phase_at[j] === 6 ? 'Doom Gaze' : 'Hidden Gaze Attack') : attack;
+      labels = { label: phaseTitle((gaze ? `${sideName(source)} ` : '') + attack, titled),
+        attackLabels: { [source === 0 ? 'b' : 'a']: base } };
+    }
+    phases.push({ kind, ...labels,
       sides: { a: { dist: dist(j, 0), destroyed: destroyed(j, 0) },
         b: { dist: dist(j, 1), destroyed: destroyed(j, 1) } },
       riders });
   }
-  if (step !== plan.consults.length) {
-    throw new Error(`Caster card: ${step} call records for the plan's ${plan.consults.length} `
-      + 'steps.');
+  if (step !== steps) {
+    throw new Error(`Caster card: the call records book ${step} of the plan's ${steps} steps.`);
   }
   return phases;
 }

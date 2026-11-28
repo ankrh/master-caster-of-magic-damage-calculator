@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xF9C92B9Eu
+#define NATIVE_FINGERPRINT 0xF5F7595Au
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8971,7 +8971,7 @@ _Static_assert(__builtin_offsetof(CasterEngineState,card)==47227,"CasterEngineSt
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).
 enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
-enum { CARD_PHASE_WALL_OF_FIRE = 0, CARD_PHASE_GAZE = 1, CARD_PHASE_BREATH = 2, CARD_PHASE_THROWN = 3, CARD_PHASE_RANGED = 4, CARD_PHASE_FIRST_STRIKE = 5, CARD_PHASE_MELEE = 6, CARD_PHASE_HASTE = 7, CARD_PHASE_COUNTER = 8, CARD_PHASE_FEAR = 9 };
+enum { CARD_PHASE_WALL_OF_FIRE = 0, CARD_PHASE_GAZE = 1, CARD_PHASE_BREATH = 2, CARD_PHASE_THROWN = 3, CARD_PHASE_RANGED = 4, CARD_PHASE_FIRST_STRIKE = 5, CARD_PHASE_EXCHANGE = 6, CARD_PHASE_FEAR = 7 };
 enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DEATH_GAZE = 2, CARD_RIDER_EXORCISE = 3, CARD_RIDER_STONING_TOUCH = 4, CARD_RIDER_DEATH_TOUCH = 5, CARD_RIDER_LIFE_STEAL = 6, CARD_RIDER_DESTRUCTION = 7, CARD_RIDER_POISON = 8, CARD_RIDER_BLOOD_SUCKER = 9, CARD_RIDER_MELEE = 10, CARD_RIDER_LIFE_STEAL_HEAL = 11, CARD_RIDER_COUNT = 12 };
 // The card result's indices (CASTER_NATIVE_CARD_INDEX).
 #define CARD_PHASE_CAP 48
@@ -8995,12 +8995,13 @@ typedef struct {
   int32_t hits[2];                       // each side's HpPerFigure
   int32_t damage[2];                     // each side's Totaldamage
   int32_t start_hp[2];                   // each side's TotalHpLeft at the click
-  int32_t rider_present[96];             // each record's placed riders per side
+  int32_t step_record[24];               // each step's call record
+  int32_t rider_present[96];             // each step's placed riders per side
   int32_t dist_low[1262];                // each distribution's lowest value
   int32_t dist_count[1262];              // each distribution's bins
   int32_t dist_bins[1262];               // each distribution's bins' address
 } CasterCardResult;
-_Static_assert(sizeof(CasterCardResult)==17120,"CasterCardResult size");
+_Static_assert(sizeof(CasterCardResult)==17216,"CasterCardResult size");
 _Static_assert(__builtin_offsetof(CasterCardResult,destroyed)==0,"CasterCardResult.destroyed");
 _Static_assert(__builtin_offsetof(CasterCardResult,status)==784,"CasterCardResult.status");
 _Static_assert(__builtin_offsetof(CasterCardResult,phase_count)==788,"CasterCardResult.phase_count");
@@ -9012,10 +9013,11 @@ _Static_assert(__builtin_offsetof(CasterCardResult,figures)==1560,"CasterCardRes
 _Static_assert(__builtin_offsetof(CasterCardResult,hits)==1568,"CasterCardResult.hits");
 _Static_assert(__builtin_offsetof(CasterCardResult,damage)==1576,"CasterCardResult.damage");
 _Static_assert(__builtin_offsetof(CasterCardResult,start_hp)==1584,"CasterCardResult.start_hp");
-_Static_assert(__builtin_offsetof(CasterCardResult,rider_present)==1592,"CasterCardResult.rider_present");
-_Static_assert(__builtin_offsetof(CasterCardResult,dist_low)==1976,"CasterCardResult.dist_low");
-_Static_assert(__builtin_offsetof(CasterCardResult,dist_count)==7024,"CasterCardResult.dist_count");
-_Static_assert(__builtin_offsetof(CasterCardResult,dist_bins)==12072,"CasterCardResult.dist_bins");
+_Static_assert(__builtin_offsetof(CasterCardResult,step_record)==1592,"CasterCardResult.step_record");
+_Static_assert(__builtin_offsetof(CasterCardResult,rider_present)==1688,"CasterCardResult.rider_present");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_low)==2072,"CasterCardResult.dist_low");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_count)==7120,"CasterCardResult.dist_count");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_bins)==12168,"CasterCardResult.dist_bins");
 
 // The matrix batch's indices (CASTER_NATIVE_MATRIX_INDEX) and cell (CASTER_NATIVE_MATRIX_CELL).
 #define MATRIX_BATCH_CAP 256

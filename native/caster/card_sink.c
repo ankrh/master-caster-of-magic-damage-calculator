@@ -9,10 +9,13 @@
 // side's final record as the means' terminal does (native/caster/terminal.c).
 // Part of the engine module; included by native/caster/engine.c, not compiled alone.
 
-// Each record's attacking side, attack type and Haste repeat (CASTER_NATIVE_CARD_RESULT), and the
-// first record whose destroyed probabilities are not yet stated.
+// Each record's attacking side, attack type and Haste repeat, and each step's call record and Cause
+// Fear record (CASTER_NATIVE_CARD_RESULT); the step running, whose riders the kernel tallies; and
+// the first record whose destroyed probabilities are not yet stated.
 static struct {
   int32_t attacker[CARD_PHASE_CAP],at[CARD_PHASE_CAP],repeat[CARD_PHASE_CAP];
+  int32_t step_record[CLICK_MAX_STEPS],step_fear[CLICK_MAX_STEPS];
+  int32_t step;
   int32_t destroyed_from;
 } card_records;
 
@@ -21,9 +24,8 @@ static int card_step_kind(const CasterStep *s){
   switch(s->kind){
     case CSTEP_SPELL: return CARD_PHASE_WALL_OF_FIRE;
     case CSTEP_VOLLEY: return CARD_PHASE_RANGED;
-    case CSTEP_MELEE: return s->first_strike?CARD_PHASE_FIRST_STRIKE:CARD_PHASE_MELEE;
-    case CSTEP_HASTE: return CARD_PHASE_HASTE;
-    case CSTEP_COUNTER: return CARD_PHASE_COUNTER;
+    case CSTEP_MELEE: return s->first_strike?CARD_PHASE_FIRST_STRIKE:CARD_PHASE_EXCHANGE;
+    case CSTEP_HASTE: case CSTEP_COUNTER: return CARD_PHASE_EXCHANGE;
   }
   switch(s->call.at){
     case AT_DOOMGAZE: case AT_DEATHGAZE: case AT_STONINGGAZE: return CARD_PHASE_GAZE;
@@ -40,23 +42,57 @@ static void card_record_note(const CasterStep *s){
   card_records.at[j]=s->kind==CSTEP_SPELL?0:(int32_t)s->call.at;
   card_records.repeat[j]=s->repeat;
 }
+// Whether step `s`'s call makes Cause Fear draws: where Melee Fear's loop runs.
+static int card_step_fears(const CasterStep *s){
+  return s->kind!=CSTEP_SPELL&&s->call.fear&&!s->call.exits;
+}
 
-// Opens step `s`'s records: the Cause Fear record of the draws inside its call, where Melee Fear's
-// loop runs, then the call's.
+// Opens step `s`'s records: the Cause Fear record of the draws inside its call, then the call's.
+// The exchange's steps share one call record (click_exchange_opens, native/caster/click.c): its
+// first opens, ahead of it, the Cause Fear record of each of the exchange's calls that draws, in
+// the steps' order, and the later ones open none. The exchange's record is the clicking unit's
+// melee, card A's.
 static SolveStatus card_step_open(const CasterStep *s){
-  SolveStatus status=card_fear_phase(CARD_PHASE_FEAR,s->kind!=CSTEP_SPELL&&s->call.fear&&
-    !s->call.exits);
-  if(status)return status;
+  const int k=(int)(s-click_plan.step);
+  SolveStatus status;
+  card_records.step=k;
+  int exchange=card_step_kind(s)==CARD_PHASE_EXCHANGE;
+  if(exchange&&!click_exchange_opens(s)){
+    card.fear_record=card_records.step_fear[k];
+    card_records.step_record[k]=card.phase_count-1;
+    return SOLVE_OK;
+  }
+  if(exchange){
+    for(int i=k;i<click_plan.step_count;i++){
+      const CasterStep *e=&click_plan.step[i];
+      card_records.step_fear[i]=-1;
+      if(card_step_fears(e)){
+        if((status=card_phase(CARD_PHASE_FEAR)))return status;
+        card_record_note(e);
+        card_records.step_fear[i]=card.phase_count-1;
+      }
+      if(e->kind==CSTEP_COUNTER)break;
+    }
+    if((status=card_phase(CARD_PHASE_EXCHANGE)))return status;
+    card_record_note(s);
+    card_records.attacker[card.phase_count-1]=0;
+    card_records.repeat[card.phase_count-1]=0;
+    card.fear_record=card_records.step_fear[k];
+    card_records.step_record[k]=card.phase_count-1;
+    return SOLVE_OK;
+  }
+  if((status=card_fear_phase(CARD_PHASE_FEAR,card_step_fears(s))))return status;
   if(card.fear_record>=0)card_record_note(s);
   if((status=card_phase(card_step_kind(s))))return status;
   card_record_note(s);
+  card_records.step_record[k]=card.phase_count-1;
   return SOLVE_OK;
 }
 // Closes step `s`'s records: each record from card_records.destroyed_from states each side's
-// probability of being `dead` on the bank the step leaves, except after the exchange's `melee` and
-// `haste` calls, whose results the counterattack's step deals or reads.
+// probability of being `dead` on the bank the step leaves, except after the exchange's steps before
+// the counterattack's, whose record that step closes.
 static SolveStatus card_step_close(const CasterStep *s){
-  if((s->kind==CSTEP_MELEE&&!s->first_strike)||s->kind==CSTEP_HASTE)return SOLVE_OK;
+  if(card_step_kind(s)==CARD_PHASE_EXCHANGE&&s->kind!=CSTEP_COUNTER)return SOLVE_OK;
   if(card_destroyed(frontier.current))return SOLVE_NATIVE_GAP;
   int last=card.phase_count-1;
   for(int j=card_records.destroyed_from;j<last;j++)for(int side=0;side<2;side++)
@@ -80,13 +116,14 @@ static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p){
 }
 
 // --- Riders ---
-// Rider `key` of the call the kernel runs, of `value` at probability `weight`, into the open
-// record's riders of the call's attacking side, which it marks placed.
+// Rider `key` of the call the kernel runs, of `value` at probability `weight`, into the riders of
+// the running step's call by its attacking side, which it marks placed: the riders' slots are the
+// steps (card_rider_dist), so each call of the exchange's record keeps its own.
 static void card_call_rider(int key,int64_t value,double weight){
-  int record=card.phase_count-1;
-  card.rider_present[2*record+card_call.as]|=1u<<key;
+  int slot=card_records.step;
+  card.rider_present[2*slot+card_call.as]|=1u<<key;
   if(!(weight>0))return;
-  if(card_add(card_rider_dist(record,card_call.as,key),value,weight))
+  if(card_add(card_rider_dist(slot,card_call.as,key),value,weight))
     HALT("card_call_rider: a rider's distribution cannot grow.");
 }
 
@@ -154,6 +191,8 @@ static void card_publish(SolveStatus status){
     native_card.phase_at[j]=card_records.at[j];
     native_card.phase_repeat[j]=card_records.repeat[j];
   }
+  for(int k=0;k<CLICK_MAX_STEPS;k++)
+    native_card.step_record[k]=k<click_plan.step_count?card_records.step_record[k]:-1;
   for(int i=0;i<2*CARD_PHASE_CAP;i++)native_card.rider_present[i]=(int32_t)card.rider_present[i];
   for(int side=0;side<2;side++){
     native_card.figures[side]=(int32_t)row_side[side].figures;
