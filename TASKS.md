@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 13 | **F960** | Unsourced engine claims in `Calculator/versions.js` and `control_tables.js`. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -152,15 +151,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 `SETENCHANTMENTFLAG`, `SETCOMBATENCHANTMENTFLAG`, `SETSTAT`'s dispatch and selector 26,
 `CreateUnit.CAS`'s functions (`F854.3c`) and `GETTERRAIN` (`F459.7`). A row may split by arm where
 one prompt cannot hold it.
-
-## Structure and duplication
-
-### F960 — unsourced engine claims in the page sources
-
-Approved 2026-11-27 by the user in conversation. Category: **documentation**. Low priority.
-Engine claims in `Calculator/versions.js` and `Calculator/control_tables.js` carry no source;
-`tools/comment_citation_census.js` lists them. Cite or correct each, as T8.5 did for the other
-sources. Comments only.
 
 ## Heroes
 

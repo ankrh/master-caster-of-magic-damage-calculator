@@ -393,7 +393,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: 'Doubles melee strength.\nSets defense to 0.' },
   // Combat enchantments: a side spell on the card is its side's (the descriptions of Prayer, High
   // Prayer, Metal Fires, Blur and Mass Invisibility), and Black Prayer's penalty is the enemy's
-  // cast.
+  // cast. The store keeps each in its caster side's byte of `combat_enchantments` (`0x827D2`,
+  // `Reference docs/DOS reconstructed/F402.combat-enchantment-store.evidence.md`).
   { key: 'prayer', label: 'Prayer', kind: 'request',
     request: { spell: SPELL_PRAYER, beneficial: true },
     tooltip: '+10% To hit, +10% To block and +1 resistance.\n'
@@ -1911,7 +1912,7 @@ const COM2_CONTROLS = Object.freeze([
     ['destiny', 'Destiny'], ['mislead', 'Mislead'],
     // Frozen: the other side's Ice Bolt (`spells.ini` [13]) left the unit Frozen (CLAUDE.md,
     // *Rulings*): `CombatSpellEffect`'s SpellGroup 4 arm, whose `ApplyDamageSpell` stores the
-    // combat-layer `EncFrozen` (Caster binary/F933.evidence.md).
+    // combat-layer `EncFrozen` (`Reference docs/Caster binary/F933.evidence.md`).
     ['frozen', 'Frozen'],
     // Buried: the other side's Cracks Call (`spells.ini` [11]) buried the unit (CLAUDE.md,
     // *Rulings*): `CombatSpellEffect`'s arm for it, whose `SpellCracksCall.CAS` stores the
@@ -2802,14 +2803,16 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `UnitCalcPre.CAS!NOCONJURERINGPACT!-4 "SETSTAT( U,SToHit,0,(GetStat(U,SToHit,0)-10) );"`.
   nausea: { tooltip: 'Valid targets: units that are not Fantastic, with resistance < 10.\n'
     + '−10% To hit and −10% To block.\nTo hit does not drop below 10%.' },
-  // Wall of Darkness's one reader, `Rangedattackvalid` (`Caster binary/F901.evidence.md`), which no
-  // Warlord script changes.
+  // Wall of Darkness's one reader, `Rangedattackvalid`
+  // (`Reference docs/Caster binary/F901.evidence.md`), which no Warlord script changes.
   wallOfDarkness: { tooltip: 'Units outside the city cannot make ranged attacks on units '
     + 'inside.' },
 
-  // The buffs whose effect is the compiled recalculation's alone, as CoM2's: no Warlord script on
-  // the click's path reads their flags but the hero part and the owner's turn, which no card
-  // reaches.
+  // The buffs Warlord shares with CoM2, with CoM2's descriptions of the compiled recalculation's
+  // effect. Warlord's scripts also read some of their flags on the click's path, in blocks for one
+  // unit type, such as Wraith Form's in the Midget Submarine block before
+  // `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!` and Flight's in the Sacred Ancient block before
+  // `UnitCalc.CAS!NOTSACREDANCIENT!`, which the descriptions do not state.
   enchantment_magicImmunity: COM2_DESCRIPTIONS.enchantment_magicImmunity,
   guardianWind: COM2_DESCRIPTIONS.guardianWind,
   enchantment_immolation: COM2_DESCRIPTIONS.enchantment_immolation,
@@ -3244,7 +3247,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   heatPowerEngine: { tooltip: 'Built in a city, Mechanical units get a Power Engine (see Magitek\n'
     + 'Engineering, Temporal Engineering and Energy Beam Weapons tooltips).' },
   // Temporal Engineering (`STMagitekAntiGravityDrive`): the Heat Power Engine block's Haste, and a
-  // sailing unit's base Flying and Illusion Immunity. Its overland Stealth changes no click.
+  // sailing unit's base Flying and Illusion Immunity
+  // (`CreateUnit.CAS~"IF (SPELLSTATE(W,STMagitekAntiGravityDrive)=2) THEN {"`). Its Stealth, the
+  // block before `UnitCalcPre.CAS!NOTEMPORALDRIVE!`, skips a unit in combat, so it changes no
+  // click.
   temporalEngineering: { tooltip: 'Built in a city with Heat Power Engine researched, Mechanical '
     + 'units:\ngrants Haste (see Haste tooltip); a unit with Sailing also gets Flying\n'
     + 'and Illusion Immunity (see ability tooltips).' },
@@ -3445,11 +3451,13 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + "Needed for Crusade's Holy Armor (see Crusade tooltip)." },
   creationHeavenlyLight: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of '
     + 'Faith tooltip).' },
-  // What Evil Presence skips (above): every building's block and Pillar of Faith's, and of the
+  // What Evil Presence skips (above), of what the controls state: Magic Perimeter's block and the
+  // Sorcerer's Stone or Alchemist's Guild block (`CreateUnit.CAS~"ORELEVEL=0;"`), every building's
+  // block and Pillar of Faith's (the span to `CreateUnit.CAS!HASEVILPRESENCE!`), and of the
   // research, retorts and global enchantments, Rocketry, Survival Instinct, Natural Selection and
-  // the enchantment block's Crusade, Enlightenment, Military Drilling and mechanical upgrades.
-  // The Alchemist and Artificer retorts, the generic conversion, the famine, Chaos Rift and
-  // Necropolis precede or follow the skipped spans.
+  // the enchantment block's Crusade, Enlightenment, Military Drilling and mechanical upgrades (to
+  // `CreateUnit.CAS!NOMECHUPGRADE!`). The Alchemist and Artificer retorts, the generic conversion,
+  // the famine, Chaos Rift and Necropolis precede or follow the skipped spans.
   creationEvilPresence: { tooltip: "Blocks the grants of the city's buildings, Magic Perimeter, "
     + "Sorcerer's\nStone and Pillar of Faith.\n"
     + 'Blocks the grants to a unit built in a city of Crusade, Survival\n'
@@ -3462,9 +3470,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
     + '(see ability tooltips).\n'
     + 'Grants Wraith Form (see Wraith Form tooltip).' },
-  // The Pillar of Faith block: eleven faith terms, the Oracle's under Ruler of Underworld, added
-  // to the base resistance read before them; and Lucky where the unit has no base Lucky and the
-  // stated draw is 5 (creation_draw).
+  // The Pillar of Faith block before `CreateUnit.CAS!NOPILLAROFFAITH!`: eleven faith terms, the
+  // Oracle's under Ruler of Underworld (`GEKingOfUnderworld`), added to the base resistance read
+  // before them; and Lucky where the unit has no base Lucky and the stated draw is 5
+  // (creation_draw).
   creationPillarOfFaith: { tooltip: '+1 resistance for each of the Heavenly Light, Shrine, '
     + 'Monastery,\n'
     + "Witches' Convent, Cathedral, Temple, Altar of Storm, Altar of the Sun,\n"
@@ -3475,8 +3484,11 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // which the compiled warps read.
   creationChaosRift: { tooltip: "The warp the city's Chaos Rift gave the unit when it was built, "
     + 'with no\nresistance check (see the Warp tooltips).' },
-  // The readers of each ore's `OREINRANGE` count: the Sorcerer's Stone or Alchemist's Guild block,
-  // the Lava Smelter block, Natural Selection's and Survival Instinct's.
+  // The readers of each ore's `OREINRANGE` count: the Sorcerer's Stone or Alchemist's Guild block
+  // (`CreateUnit.CAS~"ORELEVEL=0;"`), the Lava Smelter block before
+  // `CreateUnit.CAS!NOLAVASMELTER!`, Natural Selection's before
+  // `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!` and Survival Instinct's
+  // (`CreateUnit.CAS~"OREGUILED=%I("`).
   creationMithrilSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
     + 'Smelter and\nNatural Selection (see their tooltips).' },
   creationAdamantiumSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
@@ -3708,7 +3720,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'ability tooltip).' },
   // Moats with City walls None is an invalid matchup (CLAUDE.md, *Rulings*: in Warlord the Moats
   // control is refused where City walls is None; casterContextFromFacts, caster_translate.js):
-  // Fortification requires and replaces City Walls (`buildings.ini` [41]).
+  // Fortification requires and replaces City Walls (`buildings.ini` [41]), and each refresh of
+  // the city's replaced buildings marks City Walls replaced while it stands
+  // (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`).
   fortification: { tooltip: "Units of the city's army inside the city: grants Large Shield, or "
     + 'Missile\nImmunity to a unit with Large Shield (see ability tooltips).\n'
     + 'Needs City walls Intact or Damaged: Moats replaces the City Walls.' },
