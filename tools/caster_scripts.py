@@ -27,6 +27,8 @@ pointer at +$34), one binary tree per level rooted at `[$1ABC6688 + 4*level]`, c
 `find_var` is `@Scripts@FindVar` ($00582B18, E7).
 """
 import bisect
+import hashlib
+import json
 import os
 import re
 import struct
@@ -224,6 +226,39 @@ def cut(name, src, keep):
     return out
 
 
+_CUTS = {}
+
+
+def cut_cache_dir():
+    return os.environ.get('CASTER_SCRIPT_CUT_CACHE') or os.path.join(
+        os.path.expanduser('~'), '.cache', 'caster-script-cuts')
+
+
+def cut_cached(name, src, keep):
+    """`cut(name, src, keep)`, remembered in this process and, outside the repository, on disk
+    (`$CASTER_SCRIPT_CUT_CACHE`, else ~/.cache/caster-script-cuts), keyed by this module's source,
+    the file's name and bytes and the keep list: a cut is a function of them alone, and a cached
+    one passed its checks."""
+    h = hashlib.sha256()
+    for part in (open(__file__, 'rb').read(), name.encode(), src, json.dumps(keep).encode()):
+        h.update(hashlib.sha256(part).digest())
+    key = h.hexdigest()
+    if key in _CUTS:
+        return _CUTS[key]
+    path = os.path.join(cut_cache_dir(), key + '.cas')
+    if os.path.exists(path):
+        out = open(path, 'rb').read()
+    else:
+        out = cut(name, src, keep)
+        os.makedirs(cut_cache_dir(), exist_ok=True)
+        tmp = f'{path}.{os.getpid()}.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(out)
+        os.replace(tmp, path)
+    _CUTS[key] = out
+    return out
+
+
 def script_set(spec):
     """The spec's "scripts" as {file name: replacement bytes}, checked (the module docstring)."""
     out = {}
@@ -237,7 +272,7 @@ def script_set(spec):
         if how == 'empty':
             out[name] = b''
         elif isinstance(how, dict) and set(how) == {'keep'}:
-            out[name] = cut(name, src, how['keep'])
+            out[name] = cut_cached(name, src, how['keep'])
         else:
             raise SystemExit(f'scripts: {name}: "empty" or {{"keep": [...]}}, not {how!r}')
     return out

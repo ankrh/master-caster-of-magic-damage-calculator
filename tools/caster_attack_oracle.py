@@ -183,10 +183,8 @@ ranges. That set starts as the stack page holding the attack's starting ESP.
 Cache. enumerate, sample and auto results are cached, one file per key, outside the repository:
 --cache DIR, else $CASTER_ATTACK_ORACLE_CACHE, else ~/.cache/caster-attack-oracle; --no-cache
 neither reads nor writes it. The key is the sha256 of the spec, the mode and the arguments the
-mode reads, and `fingerprint(version)`: the version, the sha256 of each Python source under tools/
-this process has imported, the executable's md5, the sha256 of each file of the version's virtual
-install, and unicorn's version. An enumeration that exceeds --seconds is cached as that outcome, so
-auto goes straight to its sample; no other error is cached. An entry is written to a temporary file
+mode reads, and `caster_oracle.fingerprint(version)`. An enumeration that exceeds --seconds is
+cached as that outcome, so auto goes straight to its sample; no other error is cached. An entry is written to a temporary file
 renamed into place, and records its wall time.
 
 Usage:
@@ -1096,22 +1094,6 @@ def run_sample(spec, version, samples, seed, jobs):
 
 # -- cache --------------------------------------------------------------------------------------
 
-def fingerprint(version):
-    """What a result depends on beside the spec and the arguments (the module docstring)."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
-    sources = {}
-    for mod in list(sys.modules.values()):
-        f = getattr(mod, '__file__', None)
-        if f and os.path.dirname(os.path.abspath(f)) == here:
-            sources[os.path.basename(f)] = sha(open(f, 'rb').read())
-    files, _ini = cm.game_files(version)
-    return {'version': version, 'sources': dict(sorted(sources.items())),
-            'Caster.exe md5': cm.identity()[1],
-            'virtual install': {k: sha(v) for k, v in sorted(files.items())},
-            'unicorn': sys.modules['unicorn'].__version__}
-
-
 def cache_dir(arg):
     return arg or os.environ.get('CASTER_ATTACK_ORACLE_CACHE') or os.path.join(
         os.path.expanduser('~'), '.cache', 'caster-attack-oracle')
@@ -1119,7 +1101,7 @@ def cache_dir(arg):
 
 def cache_key(spec, version, mode, args):
     h = hashlib.sha256()
-    h.update(json.dumps([spec, mode, args, fingerprint(version)], sort_keys=True).encode())
+    h.update(json.dumps([spec, mode, args, co.fingerprint(version)], sort_keys=True).encode())
     return h.hexdigest()
 
 
@@ -1165,7 +1147,7 @@ def main():
                          'twice --seconds; none for an unbounded enumeration)')
     a = ap.parse_args()
     if a.fingerprint:
-        print(json.dumps(fingerprint(a.version), indent=1))
+        print(json.dumps(co.fingerprint(a.version), indent=1))
         return
     if a.spec is None:
         ap.error('a spec is required')

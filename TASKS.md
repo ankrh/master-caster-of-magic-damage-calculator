@@ -74,11 +74,10 @@ answers, cited below as control-set D1–D10.
 Category: **faithfulness**. Each computed Warlord fixture is to agree with
 `tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or be one those skip
 (off-card allies; Gods Play Dices). Ask before a run longer than a few minutes.
-- Not yet confirmed under the oracles' current sources (user, 2026-11-28): about 336 fixtures have
-  no cached attack result (`node tools/caster_attack_compare.js --version com2_warlord_1.5.12.9
-  --all`, about 6–13 s each uncached, so 40–70 min), and the records tool, which caches nothing,
-  has run on 5 (`node tools/caster_records_compare.js --version com2_warlord_1.5.12.9`, about 15 s
-  each, so about 2 h for the corpus).
+- Not yet confirmed under the oracles' current sources: the corpus through both tools, `node
+  tools/caster_attack_compare.js --version com2_warlord_1.5.12.9 --all --parallel 6` (about
+  1.3 s a fixture, so about 10 min) and `node tools/caster_records_compare.js --version
+  com2_warlord_1.5.12.9` (about 2.5 s a fixture, so about 20 min).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 

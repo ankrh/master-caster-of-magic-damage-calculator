@@ -543,7 +543,7 @@ function census(list) {
   return Object.entries(out).sort((x, y) => y[1] - x[1]);
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const seed = Number(option(args, '--seed', '1'));
   const count = Number(option(args, '--cases', '50'));
@@ -683,7 +683,7 @@ function main() {
     try {
       matrixInto(realm, c.name, c.preset, result);
       if (!matrixOnly) {
-        if (modern) compareCaster(realm, context, c.name, passed, oracleSeed, result);
+        if (modern) await compareCaster(realm, context, c.name, passed, oracleSeed, result);
         else compareDos(realm, c.name, passed, oracleSeed, result);
       }
     } catch (err) {
@@ -793,26 +793,26 @@ function compareDos(realm, name, passed, oracleSeed, result) {
 // tools/caster_records_compare.js, and its attack and the records the click leaves by
 // tools/caster_attack_compare.js, a sampled disagreement re-sampled (RECHECK_SEEDS). A records skip
 // does not stop the attack comparison, which states the port's records to the game.
-function compareCaster(realm, context, name, passed, oracleSeed, result) {
+async function compareCaster(realm, context, name, passed, oracleSeed, result) {
   recordsInto(casterRecords.compareFixtures(realm, [name]), result);
   if (result.pending) return;
   if (result.skip) {
     result.recordsSkip = result.skip;
     delete result.skip;
   }
-  const run = args => {
+  const run = async args => {
     const t0 = Date.now();
-    const a = casterAttack.compareFixture(realm, context, name, args);
+    const a = await casterAttack.compareFixture(realm, context, name, args);
     return { ...a, timing: { seconds: (Date.now() - t0) / 1000 } };
   };
-  let a = run(passed);
+  let a = await run(passed);
   if (a.method === 'sample' && !a.error && !a.agree) {
     const seed = RECHECK_SEEDS.find(x => x !== oracleSeed);
     const recheck = [...passed];
     const at = recheck.indexOf('--seed');
     if (at >= 0) recheck[at + 1] = seed;
     else recheck.push('--seed', seed);
-    const again = run(recheck);
+    const again = await run(recheck);
     if (again.method !== 'sample') {
       throw new Error(`${name}: the re-sample with oracle seed ${seed} ran as ${again.method}`);
     }
@@ -987,4 +987,4 @@ function summary(version, results, cases, covered, universePairs, what, universe
   }
 }
 
-main();
+main().catch(err => { console.error(err); process.exitCode = 1; });

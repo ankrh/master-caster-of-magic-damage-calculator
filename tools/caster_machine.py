@@ -32,6 +32,7 @@ boots afresh.
 Known limits: no structured exception dispatch (`RaiseException` halts), no threads, and a run
 that reaches GUI, sound or rendering code halts at its first import.
 """
+import array
 import collections
 import hashlib
 import os
@@ -283,6 +284,10 @@ class Machine:
         """The k-th stdcall argument of the import being handled."""
         return self.u32(self.uc.reg_read(UC_X86_REG_ESP) + 4 + 4 * k)
 
+    def args(self, n):
+        """The first `n` stdcall arguments of the import being handled."""
+        return struct.unpack(f'<{n}I', self.read(self.uc.reg_read(UC_X86_REG_ESP) + 4, 4 * n))
+
     def _intr(self, uc, intno, user):
         self.halt = 'interrupt %d at %s' % (intno, self.sym.name(uc.reg_read(UC_X86_REG_EIP)))
         uc.emu_stop()
@@ -369,16 +374,18 @@ class Machine:
 # Win32 ------------------------------------------------------------------------------------------
 
 def wstr(m, a, maxlen=4096):
+    """The UTF-16 string at `a`, up to its first zero unit or `maxlen` units, each unit one
+    character (a surrogate is not paired). It reads, and so maps, the whole `maxlen` span."""
     if not a:
         return None
     b = m.read(a, maxlen * 2)
-    out = []
-    for k in range(0, len(b), 2):
-        c = b[k] | (b[k + 1] << 8)
-        if c == 0:
-            break
-        out.append(chr(c))
-    return ''.join(out)
+    k = b.find(b'\0\0')
+    while k >= 0 and k % 2:
+        k = b.find(b'\0\0', k + 1)
+    units = array.array('H', b[:len(b) if k < 0 else k])
+    if sys.byteorder != 'little':
+        units.byteswap()
+    return ''.join(map(chr, units))
 
 
 def astr(m, a, maxlen=4096):
@@ -725,7 +732,7 @@ class Win:
 
     # files
     def GetPrivateProfileStringW(self, mm):
-        sec, key, dflt, buf, size, fname = [mm.arg(i) for i in range(6)]
+        sec, key, dflt, buf, size, fname = mm.args(6)
         sec_s, key_s, d_s, f_s = wstr(mm, sec), wstr(mm, key), wstr(mm, dflt) or '', wstr(mm, fname)
         table = self.ini.get(resolve(f_s).rsplit('\\', 1)[-1])
         if table is None:

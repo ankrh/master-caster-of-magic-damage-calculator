@@ -118,10 +118,12 @@
 //
 // Usage: node tools/caster_attack_compare.js [--version com2_1.05.11|com2_warlord_1.5.12.9]
 //          fixtureName ... | --all [--mode auto|enumerate|sample]
-//          [--samples N] [--seconds S] [--seed S] [--cache DIR | --no-cache] [--json]
+//          [--samples N] [--seconds S] [--seed S] [--jobs N] [--cache DIR | --no-cache]
+//          [--parallel N] [--json]
 // Requires python with unicorn and numpy on PATH (see tools/caster_attack_oracle.py).
 
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
+const os = require('os');
 const path = require('path');
 const { prepareRealm, resolvePreset } = require('./preset_evaluation');
 const { bindings, defaultSelectedVersion } = require('./calculator_sources');
@@ -545,17 +547,22 @@ const verdictText = v => (v.verdict === 'admitted' ? `admitted ${v.ranged ? 'ran
 
 function runOracle(spec, args) {
   const py = [ORACLE, '--version', VERSION, '-', '--mode', option(args, '--mode', 'auto')];
-  for (const flag of ['--samples', '--seconds', '--seed', '--cache']) {
+  for (const flag of ['--samples', '--seconds', '--seed', '--cache', '--jobs']) {
     const value = option(args, flag, undefined);
     if (value !== undefined) py.push(flag, value);
   }
   if (args.includes('--no-cache')) py.push('--no-cache');
-  try {
-    return JSON.parse(execFileSync('python', py, { input: JSON.stringify(spec),
-      maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString());
-  } catch (err) {
-    return { error: String(err.stderr || err.message).trim() };
-  }
+  return new Promise(resolve => {
+    const child = execFile('python', py, { maxBuffer: 1 << 28 }, (err, stdout, stderr) => {
+      if (err) { resolve({ error: String(stderr || err.message).trim() }); return; }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (parseErr) {
+        resolve({ error: String(stderr || parseErr.message).trim() });
+      }
+    });
+    child.stdin.end(JSON.stringify(spec));
+  });
 }
 
 // A pmf of the oracle's (value: probability, or [probability, standard error]) as a distribution.
@@ -645,7 +652,7 @@ function resolveCard(realm, context, name, preset) {
   return { state, prepared, card, result: card.result };
 }
 
-function compareFixture(realm, context, name, args) {
+async function compareFixture(realm, context, name, args) {
   const preset = realm.PRESETS[name];
   if (!preset) throw new Error(`no fixture ${name}`);
   if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
@@ -675,7 +682,7 @@ function compareFixture(realm, context, name, args) {
   }
   const made = specOf(context, state, prepared, ranged, !rule);
   if (made.skip) return { name, skip: made.skip };
-  const out = runOracle(made.spec, args);
+  const out = await runOracle(made.spec, args);
   if (out.error) return { name, error: out.error };
   const game = gameVerdict(out.admission);
   const preClick = [];
@@ -805,24 +812,43 @@ function print(report, args, all) {
   }
 }
 
-function main() {
+// --parallel N fixtures are in flight at once (default 1), each its own oracle process, and the
+// report keeps the fixtures' order. With N above 1 and no --jobs, each oracle gets --jobs of the
+// cores over N, at least 1, so that their enumeration pools do not contend. An enumeration over
+// fewer workers sums its paths in another order (a difference near 1e-16), and its bound
+// (--seconds) is wall time, so a long one can pass it into its sample, which the report names as
+// the method.
+async function main() {
   const args = process.argv.slice(2);
-  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--cache', '--version']);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--cache', '--version',
+    '--parallel', '--jobs']);
   useVersion(option(args, '--version', COM2));
+  const parallel = Number(option(args, '--parallel', 1));
+  if (!Number.isInteger(parallel) || parallel < 1) throw new Error('--parallel takes a count >= 1');
+  if (parallel > 1 && !args.includes('--jobs')) {
+    args.push('--jobs', String(Math.max(1, Math.floor(os.cpus().length / parallel))));
+  }
   const { realm, context } = prepareRealm(defaultSelectedVersion());
   const all = args.includes('--all');
   const names = all ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!names.length) throw new Error(`name at least one ${VERSION} fixture, or pass --all`);
-  const report = [];
-  for (const name of names) {
-    const entry = compareFixture(realm, context, name, args);
-    report.push(entry);
-    if (all && !entry.skip) {
-      process.stderr.write(`[${report.length}/${names.length}] ${name}: ${entry.error ? 'error'
-        : `${entry.agree ? 'agree' : 'DISAGREE'}${entry.recordsAgree ? '' : ', RECORDS DISAGREE'}`}\n`);
+  const report = new Array(names.length);
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (next < names.length) {
+      const k = next++;
+      const entry = await compareFixture(realm, context, names[k], args);
+      report[k] = entry;
+      done++;
+      if (all && !entry.skip) {
+        process.stderr.write(`[${done}/${names.length}] ${names[k]}: ${entry.error ? 'error'
+          : `${entry.agree ? 'agree' : 'DISAGREE'}${entry.recordsAgree ? '' : ', RECORDS DISAGREE'}`}\n`);
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, names.length) }, worker));
   print(report, args, all);
 }
 
@@ -834,4 +860,6 @@ function useVersion(version) {
 
 module.exports = { compareFixture, specOf, layoutName, useVersion };
 
-if (require.main === module) main();
+if (require.main === module) {
+  main().catch(err => { console.error(err); process.exitCode = 1; });
+}

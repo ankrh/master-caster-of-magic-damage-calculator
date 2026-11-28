@@ -1645,6 +1645,24 @@ SPT_NAMES = {}
 _STARTS = {}
 
 
+def fingerprint(version):
+    """What a cached oracle result depends on beside its spec and arguments: the version, the
+    sha256 of each Python source under tools/ this process has imported, the executable's md5,
+    the sha256 of each file of the version's virtual install, and unicorn's version."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+    sources = {}
+    for mod in list(sys.modules.values()):
+        f = getattr(mod, '__file__', None)
+        if f and os.path.dirname(os.path.abspath(f)) == here:
+            sources[os.path.basename(f)] = sha(open(f, 'rb').read())
+    files, _ini = caster_machine.game_files(version)
+    return {'version': version, 'sources': dict(sorted(sources.items())),
+            'Caster.exe md5': caster_machine.identity()[1],
+            'virtual install': {k: sha(v) for k, v in sorted(files.items())},
+            'unicorn': sys.modules['unicorn'].__version__}
+
+
 def machine(version, scripts=None):
     """The post-startup machine of `version` with the script set `scripts` and its snapshot, from
     which each spec starts; one per process for each set."""

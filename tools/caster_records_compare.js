@@ -201,7 +201,9 @@
 //          [fixtureName ...] [--bare unitName ...] [--all] [--json]
 //   the version is CoM2's unless stated; with --bare and no fixture named, only the bare pairs;
 //   default prints disagreements and a skip census; --all prints every compared field of each.
-// Requires python with unicorn on PATH (see tools/caster_oracle.py).
+// Requires python with unicorn on PATH (see tools/caster_oracle.py). The oracle runs each batch of
+// specs on worker processes, one per core, and caches each result outside the repository
+// (tools/caster_preparation_oracle.py, above `main`).
 
 const { execFileSync } = require('child_process');
 const path = require('path');

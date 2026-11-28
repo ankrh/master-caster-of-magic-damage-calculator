@@ -2,7 +2,7 @@
 """`tools/caster_oracle.py`'s protocol, extended by the steps a card's preparation needs.
 
 It is a separate module, not an edit of `caster_oracle.py`, so that the attack oracle's result
-cache, keyed by the sources of the modules it loads (`caster_attack_oracle.fingerprint`), is not
+cache, keyed by the sources of the modules it loads (`caster_oracle.fingerprint`), is not
 invalidated by it, but for the attack specs that run on it (a summoned card's). Each step is the game's own routine unless marked CONVENTION. Addresses are
 `Caster.exe`'s; CLAUDE.md is the project contract, whose Rulings the conventions state.
 
@@ -156,6 +156,7 @@ post-startup machine of its script set (`caster_oracle.py`, "scripts"); the reco
 """
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import sys
@@ -165,6 +166,7 @@ from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EIP, UC
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
 import caster_oracle as co  # noqa: E402
+from attack_oracle import Workers  # noqa: E402
 
 COM2 = 'com2_1.05.11'
 P_MAXUNITTYPES = 0x708AF8      # pointer to `Maxunittypes`, read by the loader at $628D88
@@ -717,15 +719,71 @@ def run(spec, start, version):
     return {'protocol': o.trace, 'casts': o.casts, 'units': units}
 
 
+# A batch's specs are independent: each run restores the started machine's snapshot and undoes its
+# `UNITS.INI` sections and city slot. So a batch runs on up to --jobs worker processes, each with
+# its own started machine, and each result is cached, one file per key, outside the repository:
+# --cache DIR, else $CASTER_PREPARATION_ORACLE_CACHE, else ~/.cache/caster-preparation-oracle;
+# --no-cache neither reads nor writes it. The key is the sha256 of the spec, the version and
+# `caster_oracle.fingerprint(version)`. A result with an error is not cached.
+_worker = None
+
+
+def _start_worker(version):
+    global _worker
+    _worker = (co.machine(version), version)
+
+
+def _run_one(spec):
+    return run(spec, *_worker)
+
+
+def cache_dir(arg):
+    return arg or os.environ.get('CASTER_PREPARATION_ORACLE_CACHE') or os.path.join(
+        os.path.expanduser('~'), '.cache', 'caster-preparation-oracle')
+
+
+def run_batch(batch, version, jobs, directory):
+    results = [None] * len(batch)
+    paths = [None] * len(batch)
+    if directory:
+        fp = co.fingerprint(version)
+        for k, one in enumerate(batch):
+            key = hashlib.sha256(json.dumps([one, version, fp], sort_keys=True).encode())
+            paths[k] = os.path.join(directory, key.hexdigest() + '.json')
+            if os.path.exists(paths[k]):
+                results[k] = json.load(open(paths[k]))
+    todo = [k for k, r in enumerate(results) if r is None]
+    if len(todo) > 1 and jobs > 1:
+        pool = Workers(min(jobs, len(todo)), _start_worker, (version,))
+        try:
+            outs = list(pool.map(_run_one, [batch[k] for k in todo]))
+        finally:
+            pool.close()
+    else:
+        start = co.machine(version) if todo else None
+        outs = [run(batch[k], start, version) for k in todo]
+    for k, res in zip(todo, outs):
+        results[k] = res
+        if paths[k] and 'error' not in res:
+            os.makedirs(directory, exist_ok=True)
+            tmp = f'{paths[k]}.{os.getpid()}.tmp'
+            with open(tmp, 'w') as f:
+                json.dump(res, f)
+            os.replace(tmp, paths[k])
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('spec', nargs='?', default='-')
     ap.add_argument('--version', default=COM2, choices=co.VERSIONS)
+    ap.add_argument('--jobs', type=int, default=os.cpu_count())
+    ap.add_argument('--cache', help='the cache directory (the comment above)')
+    ap.add_argument('--no-cache', action='store_true')
     a = ap.parse_args()
     spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
     batch = spec if isinstance(spec, list) else [spec]
-    start = co.machine(a.version)
-    results = [run(one, start, a.version) for one in batch]
+    results = run_batch(batch, a.version, a.jobs, None if a.no_cache else cache_dir(a.cache))
     print(json.dumps(results if isinstance(spec, list) else results[0]))
 
 
