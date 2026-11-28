@@ -20,8 +20,9 @@
 //     preparation, and card b's in card a's, which lies above `Maxunits` and which only the combat
 //     square's unit list visits (CLAUDE.md, *Rulings*: a Warlord script's loop over the units on
 //     the combat tile visits the two cards' units); the players are those two
-//     and the other holders the globals state (casterStatedWizards), `GD.Maxwizards` the highest
-//     player that holds a stated retort or global, and at least 1;
+//     and the other holders the globals state (casterStatedWizards, and a city enchantment's,
+//     CASTER_CITY_ENCHANTMENT_GLOBALS), `GD.Maxwizards` the highest player that holds a stated
+//     retort, global or city enchantment, and at least 1;
 //   - the unit is created outside combat: the combat square's cells hold `SetOutsideCombat`'s -1
 //     (`F852.evidence.md`, F852.1), so `NewUnit` sets no `incombat` and recalculates it overland;
 //   - a roster card's unit is `NewUnit` of its own template row (COM2_UNIT_TYPES), and every number
@@ -179,18 +180,21 @@ const CASTER_CITY_POSITIONS = Object.freeze(['outside', 'wall', 'inner']);
 // CasterPreparation's codes of the node aura, by their values: `NodeAuraOn`'s realms, 1 Nature,
 // 2 Sorcery and 3 Chaos (`RecalculateUnits` $005A26AB..$005A2737, F897.evidence.md).
 const CASTER_NODE_AURAS = Object.freeze(['none', 'nature', 'sorcery', 'chaos']);
-// The city enchantment each city global states, by MASTER.CAS's index: `CEWallofFire`,
-// `CECloudofShadow`, `CEFlyingFortress`, the wards `CENatureWard`..`CEDeathWard`,
-// `CEHeavenlyLight` and `CEWallofDarkness`.
-const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfShadow: 7,
-  flyingFortress: 9,
-  spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
-  spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
-// The city enchantment each city global states that the strategic attacker holds, by MASTER.CAS's
-// index: `CEGospelOfEvangelism` and `CEPestilence`, a city curse, which its reader tests only for
-// any holder (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`).
-const CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ gospelOfEvangelism: 38,
-  pestilence: 6 });
+// The city enchantment each city global states, by MASTER.CAS's index, and its holder: the
+// strategic defender's `CEWallofFire`, `CECloudofShadow`, `CEFlyingFortress`, the wards
+// `CENatureWard`..`CEDeathWard`, `CEHeavenlyLight` and `CEWallofDarkness`; the strategic
+// attacker's `CEGospelOfEvangelism` and `CEPestilence`, a city curse, which its reader tests only
+// for any holder (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`); and
+// `CEDisheartenProphesy`, a city curse held by player 2, a wizard who owns neither card's side
+// (CLAUDE.md, *Rulings*; user, 2026-11-28), whose reader tests its holder above player 0
+// (`UnitCalcPre.CAS~"IF (CITYENCHANT(C,CEDisheartenProphesy)>0) THEN {"`).
+const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: [1, 'defender'],
+  cloudOfShadow: [7, 'defender'], flyingFortress: [9, 'defender'],
+  spellWardNature: [10, 'defender'], spellWardSorcery: [11, 'defender'],
+  spellWardChaos: [12, 'defender'], spellWardLife: [13, 'defender'],
+  spellWardDeath: [14, 'defender'], heavenlyLight: [22, 'defender'],
+  wallOfDarkness: [24, 'defender'], gospelOfEvangelism: [38, 'attacker'],
+  pestilence: [6, 'attacker'], disheartenProphecy: [40, 2] });
 // The building of the combat city each city global states, by MASTER.CAS's index, where the
 // version offers it as a ported global: `BMoats`, `BHiveNetwork`, `BBaray` and `BHillfort`.
 const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ fortification: 41, hiveNetwork: 48,
@@ -1646,19 +1650,14 @@ function casterStrategicDefender(globals) {
 }
 
 // CasterPreparation's combat city members (conventions): none where `globals` is null, else the
-// city the globals state, with its City walls, the city enchantments its globals mark
-// (CASTER_CITY_ENCHANTMENT_GLOBALS, and those the strategic attacker holds,
-// CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS) and, where the version offers them, its race and its
-// unrest. It is the strategic defender's (`strategic_defender`).
+// city the globals state, with its City walls, the city enchantments its globals mark, each held
+// by its holder (CASTER_CITY_ENCHANTMENT_GLOBALS), and, where the version offers them, its
+// buildings, its race and its unrest. It is the strategic defender's (`strategic_defender`).
 function casterCombatCity(globals) {
-  const enchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
-  const attackerEnchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
+  const holders = new Array(CASTER_CITY_ENCHANTMENTS).fill(-1);
   const buildings = new Array(CASTER_CITY_BUILDINGS).fill(0);
   if (!globals) {
-    return { combat_city: false, city_walls: 0,
-      combat_city_enchantment_count: 0, combat_city_enchantments: enchantments,
-      combat_city_attacker_enchantment_count: 0,
-      combat_city_attacker_enchantments: attackerEnchantments,
+    return { combat_city: false, city_walls: 0, combat_city_enchantment_holders: holders,
       combat_city_race: 0, combat_city_unrest: 0,
       combat_city_building_count: 0, combat_city_buildings: buildings };
   }
@@ -1667,27 +1666,19 @@ function casterCombatCity(globals) {
     throw new Error(`Preparation: City walls ${JSON.stringify(globals.cityWalls)} is none of `
       + `${CASTER_CITY_WALLS.join(', ')}.`);
   }
-  const marked = Object.keys(CASTER_CITY_ENCHANTMENT_GLOBALS).filter(field => {
-    if (typeof globals[field] !== 'boolean') {
-      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
-        + 'boolean.');
-    }
-    return globals[field];
-  });
-  marked.forEach((field, k) => { enchantments[k] = CASTER_CITY_ENCHANTMENT_GLOBALS[field]; });
   const rows = controlTable(globals.version).globals;
   const offered = field => rows.has(field) && rows.get(field).kind === 'global';
-  const attackers = Object.keys(CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS).filter(field => {
-    if (!offered(field)) return false;
+  const defender = casterStrategicDefender(globals);
+  for (const [field, [index, holder]] of Object.entries(CASTER_CITY_ENCHANTMENT_GLOBALS)) {
+    if (!offered(field)) continue;
     if (typeof globals[field] !== 'boolean') {
       throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
         + 'boolean.');
     }
-    return globals[field];
-  });
-  attackers.forEach((field, k) => {
-    attackerEnchantments[k] = CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS[field];
-  });
+    if (!globals[field]) continue;
+    holders[index - 1] = holder === 'defender' ? defender : holder === 'attacker' ? 1 - defender
+      : holder;
+  }
   const built = Object.keys(CASTER_CITY_BUILDING_GLOBALS).filter(field => {
     if (!offered(field)) return false;
     if (typeof globals[field] !== 'boolean') {
@@ -1716,9 +1707,7 @@ function casterCombatCity(globals) {
     }
   }
   return { combat_city: true, city_walls: walls,
-    combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments,
-    combat_city_attacker_enchantment_count: attackers.length,
-    combat_city_attacker_enchantments: attackerEnchantments,
+    combat_city_enchantment_holders: holders,
     combat_city_race: race, combat_city_unrest: unrest,
     combat_city_building_count: built.length, combat_city_buildings: buildings };
 }

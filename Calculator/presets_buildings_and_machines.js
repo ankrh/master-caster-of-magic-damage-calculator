@@ -683,12 +683,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.8, sdDmgToB: 1.296 },
   },
   disheartenProphecyResistanceWarlord: {
-    desc: 'Dishearten Prophesy (Warlord): garrison suffers −2 Resistance. Poison 7 vs base res 7 − Dishearten 2 = res 5, CoM −1 poison penalty → effective 4, pFail 60%, E[dmg] = 4.2 (without Dishearten, res 7 −1 = 6 → pFail 40% → 2.8)',
+    desc: 'Dishearten Prophesy (Warlord): garrison suffers −2 Resistance, held by player 2 (CLAUDE.md, *Rulings*), which passes the `>0` test after `UnitCalcPre.CAS!NOLUCKYSTAR!`. Poison 7 vs base res 7 − Dishearten 2 = res 5, CoM −1 poison penalty → effective 4, pFail 60%, E[dmg] = 4.2 (without Dishearten, res 7 −1 = 6 → pFail 40% → 2.8). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { poison: 7 } },
     b: { def:1, toBlkMod:70, res:7, hp:10 },
     disheartenProphecy: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.2, sdDmgToB: 1.296 },
+  },
+  disheartenProphecyCardADefenderWarlord: {
+    desc: 'Dishearten Prophesy (Warlord) with card A\'s side the strategic defender: the block after `UnitCalcPre.CAS!NOLUCKYSTAR!` skips only the strategic attacker\'s units (`W=A`), and its holder, player 2 (CLAUDE.md, *Rulings*), passes its `>0` test whichever card is player 0, so card A\'s unit takes −2 resistance. B\'s counterattack, melee 1 at 100% vs def 0 with Poison 7, against res 7 − 2 = 5, CoM −1 poison penalty → effective 4, pFail 60%: 1 + 4.2 = 5.2 (without Dishearten, 1 + 2.8 = 3.8). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    strategicDefender: 'a',
+    a: { atk:1, hitChance:70, def:0, res:7, hp:10 },
+    b: { atk:1, hitChance:70, def:0, hp:10, abilities: { poison: 7 } },
+    disheartenProphecy: true,
+    expected: { dmgToA: 5.2, sdDmgToA: 1.296, dmgToB: 1, sdDmgToB: 0.000 },
   },
   insulationFireImmunityWarlord: {
     desc: 'Insulation (Warlord): grants Fire Immunity. Fire Breath 5 (100% hit) vs Insulation def → blocked (FI def 50); melee 5 (100% hit) vs def 2 → 3 dmg (without Insulation, breath 5 vs def 2 = 3 + melee 3 = 6)',

@@ -2241,7 +2241,8 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     Pestilence, `CEPestilence` (6) held by the strategic attacker, whose siege test
 //     (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`) stores the defender's `CGPLAGUE`,
 //     which `UnitCalcPre.CAS!NOTRUELIGHT!`'s Plague block reads (CLAUDE.md, *Rulings*: the Plague
-//     event); and its
+//     event); its Dishearten Prophecy, `CEDisheartenProphesy` (40) held by player 2, which the
+//     block after `UnitCalcPre.CAS!NOLUCKYSTAR!` reads; and its
 //     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
 //     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js); its Cloud
 //     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
@@ -2405,6 +2406,7 @@ const WARLORD_PORTED = Object.freeze({
   homeRace: { kind: 'homeRace', otherCard: true },
   gospelOfEvangelism: { kind: 'global' },
   pestilence: { kind: 'global' },
+  disheartenProphecy: { kind: 'global' },
   cityRace: { kind: 'global' },
   cityUnrest: { kind: 'global' },
   angelicGuardians: { kind: 'wizardGlobal', index: 45 },
@@ -3906,6 +3908,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   pestilence: { tooltip: "Units of the city's army: −3 melee and ranged strength, −3 defense, −6\n"
     + 'resistance and −10% To hit.\n'
     + 'To hit does not drop below 10%.' },
+  // The block after `UnitCalcPre.CAS!NOLUCKYSTAR!`, which tests the holder above player 0; the
+  // holder is player 2 (CASTER_CITY_ENCHANTMENT_GLOBALS, caster_translate.js; CLAUDE.md, *Rulings*).
+  disheartenProphecy: { tooltip: "Units of the city's army: −2 resistance." },
   // `CITYRACE(C)`, read by `UnitCalcPre.CAS!NOTSPECIALIST!`'s block alone, Lord Liberator's being
   // unreachable; `CDUNREST`, read by the Gospel block alone.
   cityRace: { tooltip: "The city's race (see Lord Protector tooltip)." },

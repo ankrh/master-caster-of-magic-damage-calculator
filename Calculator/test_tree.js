@@ -215,7 +215,7 @@ const TEST_TREE = [
       },
       {
         name: 'Dishearten Prophesy',
-        keys: ['disheartenProphecyResistanceWarlord'],
+        keys: ['disheartenProphecyResistanceWarlord', 'disheartenProphecyCardADefenderWarlord'],
       },
       {
         name: 'Divine Protection',

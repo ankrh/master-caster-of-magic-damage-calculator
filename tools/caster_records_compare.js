@@ -94,7 +94,9 @@
 //     0 in CoM2 (no compared field reads it), population 1000, in Warlord the globals' City unrest
 //     as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
 //     segment in state 2 where damaged, and the marked city enchantments (MASTER.CAS `CE…` ids)
-//     held by its owner, Gospel of Evangelism by the strategic attacker. `GD.Difficulty`, which the port does not state, is 1 (as
+//     held by its owner, Gospel of Evangelism and Pestilence by the strategic attacker, and
+//     Dishearten Prophecy by player 2, who is then a wizard (`Maxwizards` at least 2; CLAUDE.md,
+//     Rulings). `GD.Difficulty`, which the port does not state, is 1 (as
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
 //     Grassland (the oracle's default). In Warlord the combat tile's land type is the globals'
@@ -321,6 +323,9 @@ const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
 // The `CE…` city enchantments the globals state as the strategic attacker's: Warlord's
 // `CEGospelOfEvangelism` and `CEPestilence`.
 const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38, pestilence: 6 };
+// The `CE…` city enchantments the globals state as a player's who owns neither card's side, and
+// that player: Warlord's `CEDisheartenProphesy`, player 2 (the project CLAUDE.md's Rulings).
+const THIRD_CITY_ENCHANTMENTS = { disheartenProphecy: [40, 2] };
 // The `B…` city buildings the globals state beside the walls: Warlord's Moats, Hive Network, Baray
 // and Hillfort.
 const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort: 50 };
@@ -849,8 +854,10 @@ function specOf(state, side) {
     for (let k = 0; k < Number(g[field] || 0); k++) hold(first + k, 'global_enchantments', index);
   }
   if (g.rulerOfUnderworldOther) hold(2, 'global_enchantments', GE.kingOfUnderworld);
+  const thirdEnchantments = Object.keys(THIRD_CITY_ENCHANTMENTS).filter(key => g[key]);
   const wizards = Object.fromEntries([...players].map(([p, w]) => [String(p), w]));
-  const game = { Maxwizards: Math.max(1, ...players.keys()) };
+  const game = { Maxwizards: Math.max(1, ...players.keys(),
+    ...thirdEnchantments.map(key => THIRD_CITY_ENCHANTMENTS[key][1])) };
   if (VERSION === WARLORD) game.CurrentTurn = 1;
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
@@ -877,7 +884,7 @@ function specOf(state, side) {
   let water = false;
   const buildings = VERSION === WARLORD ? Object.keys(CITY_BUILDINGS).filter(key => g[key]) : [];
   if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length
-    || buildings.length) {
+    || thirdEnchantments.length || buildings.length) {
     // Warlord states the city's race and unrest (City race, City unrest); CoM2's race is 0, which
     // no compared field reads.
     const warlordCity = VERSION === WARLORD;
@@ -886,7 +893,8 @@ function specOf(state, side) {
         ...Object.fromEntries(buildings.map(key => [CITY_BUILDINGS[key], 1])) },
       enchantments: Object.fromEntries([
         ...enchantments.map(key => [CITY_ENCHANTMENTS[key], defender]),
-        ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender])]),
+        ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender]),
+        ...thirdEnchantments.map(key => THIRD_CITY_ENCHANTMENTS[key])]),
       fields: { Population: CITY_POPULATION,
         ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.cityUnrest) } } : {}) } };
     spec.difficulty = DIFFICULTY;

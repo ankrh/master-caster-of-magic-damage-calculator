@@ -527,8 +527,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   strategic attacker, whose unit moved onto the combat square;
 // - combat_city: whether the globals state a city on the combat square (CLAUDE.md, *Rulings*), the
 //   combat city, `Cities[2]`, the strategic defender's; city_walls, its City walls, 0 none,
-//   1 damaged and 2 intact (CASTER_CITY_WALLS, `caster_translate.js`); and the indices of its
-//   enchantments (combat_city_enchantment_count of them);
+//   1 damaged and 2 intact (CASTER_CITY_WALLS, `caster_translate.js`); and its enchantments'
+//   holders, combat_city_enchantment_holders[k] the player holding MASTER.CAS's enchantment k + 1,
+//   -1 where the city lacks it (CASTER_CITY_ENCHANTMENT_GLOBALS, `caster_translate.js`);
 // - city_position: the card's City position, 0 outside, 1 a wall square and 2 an inner square
 //   (CASTER_CITY_POSITIONS, `caster_translate.js`), 0 where no combat city is stated;
 // - retorts and globals: each player's `Retorts[1..18]` and `GlobalEnchantments[1..100]`, a byte
@@ -567,10 +568,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `RC…` id, the other card's a fixed setting (CLAUDE.md, *Rulings*: in Warlord a script's read
 //   of the other card's wizard); combat_city_race and combat_city_unrest: the
 //   combat city's race and its `Custom[CDUNREST]`, which `CITYRACE` and `GETCITYDATA` read
-//   (F854.3c.evidence.md T8, F929.evidence.md T10); combat_city_attacker_enchantments: the indices
-//   of the combat city's enchantments the strategic attacker holds
-//   (combat_city_attacker_enchantment_count of them). Warlord states them; CoM2 offers no control
-//   for them, and its preparation states none of them.
+//   (F854.3c.evidence.md T8, F929.evidence.md T10). Warlord states them; CoM2 offers no control
+//   for them, and its preparation states neither.
 // - combat_city_buildings: the buildings of the combat city the globals state beside its City
 //   Walls (combat_city_building_count of them), by MASTER.CAS `B…` id: Warlord's Moats, Hive
 //   Network, Baray and Hillfort.
@@ -722,9 +721,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('ally_wind_walking'),
     at('strategic_defender', 'int8', { min: 0, max: 1 }), flag('combat_city'),
     at('city_walls', 'uint8', { max: 2 }),
-    at('combat_city_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
-    at('combat_city_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
-      max: CASTER_CITY_ENCHANTMENTS }),
+    at('combat_city_enchantment_holders', 'int8', { count: CASTER_CITY_ENCHANTMENTS, min: -1,
+      max: CASTER_PLAYERS - 1 }),
     at('city_position', 'uint8', { max: 2 }),
     at('node_aura', 'uint8', { max: 3 }),
     at('research', 'uint8', { count: 400, max: 1 }),
@@ -734,9 +732,6 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('other_home_race', 'int8', { min: 0, max: 25 }),
     at('combat_city_race', 'int8', { min: 0, max: 25 }),
     at('combat_city_unrest', 'int32'),
-    at('combat_city_attacker_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
-    at('combat_city_attacker_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
-      max: CASTER_CITY_ENCHANTMENTS }),
     at('combat_city_building_count', 'uint8', { max: CASTER_CITY_BUILDINGS }),
     at('combat_city_buildings', 'uint8', { count: CASTER_CITY_BUILDINGS,
       max: CASTER_CITY_BUILDINGS }),

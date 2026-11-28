@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F966** | Warlord combat city: Dishearten Prophecy, held by player 2 (user, 2026-11-28). Category: faithfulness. |
 | 8 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone, Magic Perimeter and the Alchemist retort retired. Category: faithfulness. |
 | 9 | **F973** | Warlord Uphill Battle as a select stating the computer's side (user, 2026-11-28). Category: faithfulness. |
 | 10 | **F974** | MoM 1.31, CP 1.60 and CoM 1: the human's click against the computer's attack path. Category: other. |
@@ -81,7 +80,7 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 (off-card allies; Gods Play Dices). Remaining: take from the oracles each fixture still pending,
 once its input is executed or decided, and confirm against them the fixtures the page began
 computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
-- The pending fixtures wait on an unported input: heroes and Dishearten Prophecy.
+- The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
   names), mostly in `vacuity` notes of Warlord fixtures.
@@ -100,10 +99,6 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), held by a wizard who owns
-  neither card's side, player 2 (user, 2026-11-28; CLAUDE.md, *Rulings*), so its `>0` test of
-  the holder passes whichever card is player 0. The `>0` test is a suspected script bug
-  (`Reference docs/Warlord notes for the mod author.md` §8).
 - F967: the Weapon and Armor controls as the city-build Ruling's Warlord sentence states them
   (CLAUDE.md, user 2026-11-28): Warlord's support table offers Magic, Mithril, Adamantium and
   Orihalcon; the translation completes the creation city that produces the stated grant and

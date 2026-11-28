@@ -156,7 +156,7 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 // The combat city, `Cities[2]`, on the combat square (CLAUDE.md, *Rulings*: a city combat; the
 // conventions in Calculator/caster_translate.js): the strategic defender's, with City Walls where
 // the globals state walls, and each enchantment the globals state held by its owner or, for one
-// the strategic attacker casts on the city, by the attacker. In Warlord its race and its unrest
+// another wizard casts on the city, by that wizard. In Warlord its race and its unrest
 // (`Custom[CDUNREST]`, which `EcoUnrest.CAS` stores) are the globals'; in CoM2 no control states
 // them, and they are not stated: a script's read of either is a support gap (script_CITYRACE,
 // script_GETCITYDATA, native/caster/scripts.c). Damaged walls are stated after the combat
@@ -170,26 +170,22 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   PUT_STATED(c,y,COMBAT_Y,CAUSE_RULING,"ruling:a city on the combat square");
   PUT_STATED(c,Population,COMBAT_CITY_POPULATION,CAUSE_CONVENTION,
     "convention:the combat city is no outpost");
-  for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)
-    PUT_STATED_AT(c,Enchantments,k,-1,CAUSE_CONVENTION,"convention:no other city enchantment");
   if(in->city_walls>2)HALT("The preparation input names no City walls state.");
   if(in->city_walls)
     PUT_STATED_AT(c,Buildings,BUILDING_CITY_WALLS-1,1,CAUSE_GLOBALS,"globals:City walls");
-  if(in->combat_city_enchantment_count>CASTER_CITY_ENCHANTMENTS)
-    HALT("The preparation input's combat city enchantments overrun.");
-  for(int k=0;k<in->combat_city_enchantment_count;k++){
-    const int e=in->combat_city_enchantments[k];
-    if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
-    PUT_STATED_AT(c,Enchantments,e-1,in->strategic_defender,CAUSE_GLOBALS,
-      "globals:the city's enchantments");
-  }
-  if(in->combat_city_attacker_enchantment_count>CASTER_CITY_ENCHANTMENTS)
-    HALT("The preparation input's combat city enchantments overrun.");
-  for(int k=0;k<in->combat_city_attacker_enchantment_count;k++){
-    const int e=in->combat_city_attacker_enchantments[k];
-    if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
-    PUT_STATED_AT(c,Enchantments,e-1,1-in->strategic_defender,CAUSE_GLOBALS,
-      "globals:the strategic attacker's enchantment of the city");
+  // Each enchantment's byte is its holder's player, -1 where the city lacks it: the strategic
+  // defender's, the strategic attacker's, or a wizard's who owns neither card's side
+  // (CASTER_CITY_ENCHANTMENT_GLOBALS, Calculator/caster_translate.js).
+  for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++){
+    const int holder=in->combat_city_enchantment_holders[k];
+    if(holder<-1||holder>=CASTER_PLAYERS)
+      HALT("The preparation input names no holder of a city enchantment.");
+    if(holder<0)
+      PUT_STATED_AT(c,Enchantments,k,-1,CAUSE_CONVENTION,"convention:no other city enchantment");
+    else PUT_STATED_AT(c,Enchantments,k,holder,CAUSE_GLOBALS,
+      holder==in->strategic_defender?"globals:the city's enchantments"
+      :holder==1-in->strategic_defender?"globals:the strategic attacker's enchantment of the city"
+      :"globals:a third wizard's enchantment of the city");
   }
   if(in->combat_city_building_count>CASTER_CITY_BUILDINGS)
     HALT("The preparation input's combat city buildings overrun.");
@@ -242,12 +238,14 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   else PUT_STATED(base_unit(g,2),dead,1,CAUSE_CONVENTION,
     "convention:card b's slot in card a's preparation is dead");
   // The players are the cards' sides, 0 and 1, and the other holders the globals state, players
-  // 2 upward: `Maxwizards`, the highest player, is the highest that holds a stated retort or
-  // global, and at least 1 (conventions).
+  // 2 upward: `Maxwizards`, the highest player, is the highest that holds a stated retort, global
+  // or city enchantment, and at least 1 (conventions).
   int64_t maxwizards=1;
   for(int w=2;w<CASTER_PLAYERS;w++){
     for(int k=0;k<18;k++)if(in->retorts[w*18+k])maxwizards=w;
     for(int k=0;k<100;k++)if(in->globals[w*100+k])maxwizards=w;
+    for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)
+      if(in->combat_city_enchantment_holders[k]==w)maxwizards=w;
   }
   PUT_STATED(&g->GD,Maxwizards,maxwizards,CAUSE_CONVENTION,
     "convention:the players are the cards' sides and the holders the globals state");
@@ -505,8 +503,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   if(in->combat_city){
     state_combat_city(g,in);
     g->city_position[in->card]=in->city_position;
-  }else if(in->city_walls||in->combat_city_enchantment_count||in->city_position)
-    HALT("The preparation input states a combat city's settings with no combat city.");
+  }else{
+    if(in->city_walls||in->city_position)
+      HALT("The preparation input states a combat city's settings with no combat city.");
+    for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)if(in->combat_city_enchantment_holders[k]!=-1)
+      HALT("The preparation input states a combat city's settings with no combat city.");
+  }
   if(!in->city)return;
   // The city that built the unit, Cities[1], off the combat square, and the map around it.
   if(in->city_plane==COMBAT_PLANE&&in->city_x==COMBAT_X&&in->city_y==COMBAT_Y)
