@@ -3378,7 +3378,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // unit included, and the Warbosses (type 350) among them; with one, the block before
   // `UnitCalc.CAS!NOWARBOSS!` adds the count, at most 20, for a unit of base race Goblin.
   allyGoblins: { tooltip: 'The number of other Goblin units of this army in the combat, not '
-    + 'counting\na Warboss (see Ally Warboss present tooltip).' },
+    + 'counting\na Warboss (see Ally Warboss present tooltip).\n'
+    + "On the Attacker card, an Off-card Poxbearers in the combat is one of them." },
   allyWarboss: { tooltip: 'A Warboss of this army is in the combat.\n'
     + 'Goblin units: +3% To hit and +3% To block for each Goblin unit of this\n'
     + 'army in the combat, the unit and the Warboss included, at most +20%.\n'

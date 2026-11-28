@@ -25,12 +25,6 @@ Text:
 In CoM2 and Warlord each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
 
 Document: CLAUDE.md
-Section: Rulings, the bullet beginning "In Warlord Goblin Pox is a fixed setting", after "is card A's side's."
-Change: addition
-Text:
-That unit is a Goblin (`UNITS.INI` Race 25, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts: a matchup whose globals state it while card A's Ally Goblins is 0 is invalid, and the reason names both controls (user, 2026-11-25).
-
-Document: CLAUDE.md
 Section: Rulings, the bullet beginning "A city wall segment the engine marks damaged"
 Change: deletion
 Text:
@@ -99,3 +93,14 @@ Archmage, Archmage's Tutition and Tattoo Magic are not offered (user, 2026-11-28
 they change are too few to need the controls. Nor is a creation city that is its owner's
 fortress: on a click's path only the Archmage retort's block reads it
 (`CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord Goblin Pox is a fixed setting", after "is card A's side's."
+Change: addition
+Text:
+That unit is a Goblin (`UNITS.INI` Race 25, `RCGoblin`) and one of the Goblins card A's Ally
+Goblins control counts. Where that count can change a number, card A's unit being of base race
+Goblin with a Warboss of its side in the combat, its unit or the one its Ally Warboss present
+control states (`UnitCalc.CAS!NOWARBOSS!` block), a matchup whose globals state it while card
+A's Ally Goblins is 0 is invalid, and the reason names both controls (user, 2026-11-25 and
+2026-11-28).

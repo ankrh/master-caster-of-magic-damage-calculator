@@ -252,7 +252,7 @@ const TEST_TREE = [
       },
       {
         name: 'Goblin Warboss',
-        keys: ['allyWarbossGoblinToHitWarlord', 'allyGoblinsWarbossCapWarlord'],
+        keys: ['allyWarbossGoblinToHitWarlord', 'allyGoblinsWarbossCapWarlord', 'poxHostWithoutAllyGoblinsRefusedWarlord', 'poxHostCountedAmongAllyGoblinsWarlord'],
       },
       {
         name: 'Great Unbinding',

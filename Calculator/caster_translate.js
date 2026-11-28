@@ -1330,7 +1330,37 @@ function casterContextFacts(state, side, version) {
   }
   return { sails: casterCardSails(state, version),
     poxbearers: casterRosterType(state) === CASTER_POXBEARERS_TYPE, dice: casterCardDice(state, version),
-    otherCard };
+    goblinCount: casterGoblinCountFacts(state, version), otherCard };
+}
+
+// The unit type `UnitCalc.CAS`'s count tests for a Goblin Warboss
+// (`UnitCalc.CAS~"IF (GETSTAT(UOT,STypeID,1)=350) THEN { WARBOSS=WARBOSS+1; }"`).
+const CASTER_WARBOSS_TYPE = 350;
+
+// What the Goblin count of `UnitCalc.CAS` (up to `UnitCalc.CAS!NOTGOBLINCOUNT!`) reads of the card
+// `state` before either preparation: whether its unit's base race is Goblin, which the count
+// tests first (`UnitCalc.CAS~"IF (GETSTAT(U,SRace,1)<>RCGoblin) THEN { GOTO"`); whether its side
+// has a Warboss in the combat, its unit or the one its Ally Warboss present control states, without
+// which the count adds nothing (`UnitCalc.CAS~"IF (WARBOSS=0) THEN { GOTO"`); and its Ally Goblins
+// count. Null where the version has no Ally Goblins row.
+function casterGoblinCountFacts(state, version) {
+  const panel = controlTable(version).panel;
+  const goblins = panel.get('allyGoblins');
+  const warboss = panel.get('allyWarboss');
+  if (!goblins || goblins.kind !== 'ally' || !warboss || warboss.kind !== 'ally') return null;
+  const count = numberControlEntry(abilityNumberRange(casterAbilityUiDef('allyGoblins')),
+    state.abilities.allyGoblins);
+  if (count === null) {
+    throw new Error(`Preparation: ${goblins.label} ${JSON.stringify(state.abilities.allyGoblins)} `
+      + 'is outside its integer range.');
+  }
+  if (typeof state.abilities.allyWarboss !== 'boolean') {
+    throw new Error(`Preparation: ${warboss.label} is ${JSON.stringify(state.abilities.allyWarboss)}, `
+      + 'not a boolean.');
+  }
+  return { goblin: state.identity.baseRace === 'Goblin',
+    warboss: casterRosterType(state) === CASTER_WARBOSS_TYPE || state.abilities.allyWarboss,
+    allyGoblins: count };
 }
 
 // Whether the card `state` states a dice flag (CASTER_DICE_FLAGS), which turns Gods Play Dices on
@@ -1425,6 +1455,21 @@ function casterContextFromFacts(factsA, factsB, globals) {
     detail: 'Moats with City walls None is refused (user, 2026-11-28): Fortification requires and '
       + 'replaces City Walls (buildings.ini [41] Requirement1=37, Replaces=37), and '
       + '@City@refreshreplacedbuildings marks City Walls present while it stands ($005350D1).' });
+  }
+  // The globals' off-card Poxbearers unit is a Goblin of card A's side (`UNITS.INI` [358]
+  // `Race=25`, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts. Where that
+  // count can change a number, card A's unit being of base race Goblin with a Warboss of its side
+  // in the combat (casterGoblinCountFacts), an Ally Goblins of 0 states no such unit, and the
+  // matchup is invalid with a reason naming both controls (user, 2026-11-25 and 2026-11-28).
+  const count = factsA.goblinCount;
+  if (count && globals.poxHost === true && count.goblin && count.warboss && count.allyGoblins === 0) {
+    invalid.push({ reason: 'the globals state an off-card Poxbearers unit on the Attacker\'s side '
+      + 'while its Ally Goblins is 0: that Poxbearers unit is one of those Goblins',
+    test: 'Ally Goblins', site: null,
+    detail: 'The off-card Poxbearers unit is a Goblin (UNITS.INI [358] Race=25) that card A\'s Ally '
+      + 'Goblins counts; with a Goblin unit and a Warboss on that side the count adds To hit and To '
+      + 'block (UnitCalc.CAS!NOTGOBLINCOUNT! block), so a count of 0 contradicts it (user, '
+      + '2026-11-25 and 2026-11-28).' });
   }
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),

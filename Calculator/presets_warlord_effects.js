@@ -1137,6 +1137,22 @@ definePresets({
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
   },
+  poxHostWithoutAllyGoblinsRefusedWarlord: {
+    desc: 'The globals\' off-card Poxbearers is a Goblin of card A\'s side (UNITS.INI [358] Race=25) and one of the Goblins its Ally Goblins counts (user, 2026-11-25 and 2026-11-28). Card A\'s Goblin unit with a Warboss of its side reads that count (UnitCalc.CAS!NOWARBOSS! block), so an Ally Goblins of 0 contradicts the Poxbearers unit and the matchup is invalid: 0 to both sides. Admitted, the Goblin\'s melee 10 would deal damage.',
+    version: V_WARLORD,
+    poxHost: true,
+    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyWarboss: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  poxHostCountedAmongAllyGoblinsWarlord: {
+    desc: 'The globals\' off-card Poxbearers stated as card A\'s one Ally Goblin (user, 2026-11-25 and 2026-11-28): the Goblin count visits the unit, the Poxbearers and the Warboss, 3 each, 9 To hit (UnitCalc.CAS!NOWARBOSS! block), and Goblin Pox takes 1 from the Goblin\'s melee (UnitCalcPre.CAS!NOGOBLINPOX! block): melee 9 at 30 + 9 = 39% vs def 0 → 3.51.',
+    version: V_WARLORD,
+    poxHost: true,
+    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyGoblins: 1, allyWarboss: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.510, sdDmgToB: 1.463 },
+  },
 
   // --- Great Unbinding (Warlord Sorcery global: −20% To Hit / −20% To Defend / −2 Resistance on opponent Fantastic, Undead, Revenant, Vampirism and Chaos Channels units; a Spirit Linked unit is exempt) ---
   greatUnbindingToHitWarlord: {
