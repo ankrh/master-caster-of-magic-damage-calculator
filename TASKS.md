@@ -29,7 +29,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F966** | Warlord combat city: Spell Ward ×5, Dishearten Prophecy. Category: faithfulness. |
+| 8 | **F966** | Warlord combat city: Dishearten Prophecy, once its owner is decided. Category: faithfulness. |
 | 9 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
 | 10 | **F968** | Warlord Werewolves. Category: faithfulness. |
 | 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
@@ -99,8 +99,8 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F966: Spell Ward per realm (the spell-ward deviation) and Dishearten Prophecy
-  (`UnitCalcPre.CAS!NOLUCKYSTAR!` block).
+- F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), which tests that the
+  enchantment's owner is above player 0; which wizard holds it is not decided.
 - F967: the weapon and armor values the support table refuses, and the city-build Ruling's grants.
 - F968: Werewolves, `WereWolfEffect` as the conversion of the overland stages (Rulings).
 

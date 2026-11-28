@@ -1071,6 +1071,32 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 0.794 },
   },
 
+  // --- Spell Ward (Warlord): the combat city's ward of the unit's realm, read by the compiled code ---
+  spellWardChaosFantasticWarlord: {
+    desc: 'Chaos Spell Ward (Warlord) on a Chaos Fantastic defender: the compiled block at `RecalculateUnits` $005A5D36..$005A607F, as CoM2\'s, takes 3 defense through its IsChaosUnit arm: def 6 becomes 3, so 8 certain hits against 3 certain blocks deal 5 (2 without the ward). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    spellWardChaos: true,
+    a: { atk:8, hitChance:70, hp:10 },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic:true, baseRace:'Chaos' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
+  },
+  spellWardWrongRealmWarlord: {
+    desc: 'Nature Spell Ward (Warlord) on the same Chaos Fantastic defender: each arm of the block at $005A5D36 pairs a realm with its own ward, so def stays 6 and 8 certain hits against 6 certain blocks deal 2. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    spellWardNature: true,
+    a: { atk:8, hitChance:70, hp:10 },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic:true, baseRace:'Chaos' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
+  },
+  spellWardLifeAttackerToHitWarlord: {
+    desc: 'Life Spell Ward (Warlord) reaches the strategic attacker\'s Life unit too: the block at $005A5D36 tests the unit\'s realm, not its side, and takes 20 To Hit: melee 5 at 80% vs def 0, 4.000 (5.000 without the ward). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    spellWardLife: true,
+    a: { atk:5, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Life' } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.894 },
+  },
+
   // --- Soul Flay (Warlord Death curse: −1 melee / −1 ranged / −2 armor / −2 resistance per experience level; Recruit counts as level 1) ---
   soulFlayMeleeRecruitWarlord: {
     desc: 'Soul Flay (Warlord) on a Recruit (normal level = level 1): melee 5 − 1 = 4, 100% hit vs def 0 → 4.0 (without Soul Flay it would be 5.0)',

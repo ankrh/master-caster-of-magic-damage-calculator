@@ -418,6 +418,10 @@ const TEST_TREE = [
         keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayWarlordRetortWarlord', 'soulFlayAfterApotheosisWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
       },
       {
+        name: 'Spell Ward (Warlord)',
+        keys: ['spellWardChaosFantasticWarlord', 'spellWardWrongRealmWarlord', 'spellWardLifeAttackerToHitWarlord'],
+      },
+      {
         name: 'Spell Ward',
         keys: ['spellWardFantasticCoM2', 'spellWardNonFantasticCoM2', 'spellWardWrongRealmCoM2', 'spellWardSorceryCoM2', 'spellWardChaosReachesChaosChannelsUndeadCoM2', 'spellWardDeathRecoversRaisedChaosChannelsUndeadCoM2', 'spellWardLifeStaysScalarUnderUndeadCoM2'],
       },

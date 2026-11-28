@@ -2296,6 +2296,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     the events Chaos Conjunction, Nature Conjunction, Good Moon and Bad Moon (`GD.Events[2]` to
 //     `[5]`), which only the compiled `DamageSpell` ($005C1141) and recalculation ($005A2741 to
 //     $005A2BEC) read: no script on the click's path reads `EVENTTURN` of them;
+//   - global, the globals frame's Spell Wards, the combat city's `Enchantments[10..14]`
+//     (`CENatureWard`..`CEDeathWard`), as CoM2's, which only the compiled recalculation reads
+//     ($005A5D36..$005A607F; CLAUDE.md, *Deliberate deviations*: a spell ward's counter of combat
+//     spells is not modelled): no script on the click's path reads a ward;
 //   - global, the globals frame's Chaos Surge and Chaos Embrace holders, as CoM2's: the
 //     `GlobalEnchantments` 11 and 32 (`GEChaosSurge`, `GEBlazingEyes`) of players 0 upward
 //     (CASTER_HOLDER_COUNTS, caster_translate.js; CLAUDE.md, *Rulings*), which only the compiled
@@ -2367,6 +2371,11 @@ const WARLORD_PORTED = Object.freeze({
   wallOfFire: { kind: 'global' },
   wallOfDarkness: { kind: 'global' },
   flyingFortress: { kind: 'global' },
+  spellWardLife: { kind: 'global' },
+  spellWardDeath: { kind: 'global' },
+  spellWardChaos: { kind: 'global' },
+  spellWardNature: { kind: 'global' },
+  spellWardSorcery: { kind: 'global' },
   rangedCheck: { kind: 'global' },
   rangedDist: { kind: 'global' },
   enchantment_holyBonus: { kind: 'receivedBonus', field: 'holy_bonus' },
@@ -3842,6 +3851,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // attacker's units.
   cloudOfShadow: { tooltip: `${COM2_DESCRIPTIONS.cloudOfShadow.tooltip}\n`
     + "The attacking army's units: −10% To block." },
+  // The compiled Spell Wards ($005A5D36..$005A607F), as CoM2's; no script reads a ward.
+  spellWardLife: COM2_DESCRIPTIONS.spellWardLife,
+  spellWardDeath: COM2_DESCRIPTIONS.spellWardDeath,
+  spellWardChaos: COM2_DESCRIPTIONS.spellWardChaos,
+  spellWardNature: COM2_DESCRIPTIONS.spellWardNature,
+  spellWardSorcery: COM2_DESCRIPTIONS.spellWardSorcery,
   // The tactical siege blocks after `UnitCalc.CAS!NOTFIRSTTURN!` and `UnitCalc.CAS!NOHERO!`, for
   // the strategic defender's units, inside the city where they test the square (city_square_read);
   // `UnitCalcPre.CAS!NOTTACTICALCOMBAT!`'s Moats and Hillfort blocks run only before
