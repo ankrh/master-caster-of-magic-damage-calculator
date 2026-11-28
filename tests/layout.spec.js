@@ -379,7 +379,7 @@ for (const version of portedVersions().filter(v => versionEngine(v) === 'caster'
     // A combat-summoned Fire Elemental: the summon creates it with no experience, so its Level
     // row is marked while it states a level above Normal.
     await setValue(page, 'aUnit', ids['Fire Elemental']);
-    await setValue(page, 'aAbil_combatSummoned', true);
+    await setValue(page, 'aAbil_summonedInCombat', 'yes');
     await setValue(page, 'aLevel', 'veteran');
     await expect(levelMark).toBeVisible();
     await expect(page.locator('#aLevel')).toBeEnabled();

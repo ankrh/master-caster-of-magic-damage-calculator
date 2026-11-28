@@ -1364,7 +1364,8 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 // caster_translate.js), which refuses a marked control its support table does not execute:
 //   - unitsIni, an ability, from a roster card's template row or a custom card's `UNITS.INI`
 //     section;
-//   - summon, Combat Summoned and its Lesser Demon sub-control (`casterCardSummon`);
+//   - summon, Combat Summoned, whose options state no summon, a summon, or a Demon Lord's
+//     Summon Demon (`casterCardSummon`);
 //   - request and globalRequest, a cast of the request list (`COM2_REQUESTS`), on the card or in
 //     the globals frame, and mutation, the Undead marker, a stage of that list;
 //   - wizardGlobal, retort, perSide, receivedBonus, ally and global, engine state the translation
@@ -1532,16 +1533,15 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // Blood Sucker: `BloodsuckerDamage` and `BloodsuckerHealing`, 3 each ($005B3216..$005B3295).
   bloodSucker: { tooltip: "When one of the unit's attacks deals damage, it deals 3 more, and "
     + 'the unit\nheals 3 damage.' },
-  combatSummoned: { tooltip: 'Only for a roster unit that a combat summon creates.\n'
+  summonedInCombat: { tooltip: 'Only for a roster unit that a combat summon creates.\n'
     + "The unit was summoned during the combat: the card's Level, Weapon and Armor\n"
     + 'are ignored.\n'
     + "The unit is a Fantastic unit of its summon's realm, with magical weapons.\n"
     + 'Spells that can be cast only overland have no effect on the unit.\n'
     + 'In water combat, only a unit that flies, sails, walks on water or is\n'
-    + 'Non-Corporeal can be summoned.' },
-  lesserDemon: { tooltip: 'Only for a Demon.\n'
-    + "A Demon Lord's Summon Demon made the unit during the combat (see Combat\n"
-    + 'Summoned tooltip).\nThe unit has no mana, and its Life Steal is at −2.' },
+    + 'Non-Corporeal can be summoned.\n'
+    + "Yes, by a Demon Lord, only for a Demon: a Demon Lord's Summon Demon made\n"
+    + 'the unit. The unit has no mana, and its Life Steal is at −2.' },
   waterWalking: { tooltip: 'Can take part in water combat.' },
   innateWindWalking: { tooltip: 'Can take part in water combat.' },
   enchantment_waterWalking: { grants: ['waterWalking'] },
@@ -1889,10 +1889,10 @@ const COM2_CONTROLS = Object.freeze([
     ['innateDarkForce', 'Dark Force'],
   ].map(([key, label]) => ({ key, label, kind: 'unitsIni' })),
   ...[
-    // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the
-    // unit (CLAUDE.md, *Rulings*; `CombatSummonUnit` $005CC204..$005CC3C6,
+    // Combat Summoned: no summon, a summon, or a Demon Lord's Summon Demon made the unit
+    // (CLAUDE.md, *Rulings*; `CombatSummonUnit` $005CC204..$005CC3C6,
     // `Spells.CombatSummonUnit.pas`).
-    ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
+    ['summonedInCombat', 'Combat Summoned'],
   ].map(([key, label]) => ({ key, label, kind: 'summon' })),
   ...[
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
@@ -2273,7 +2273,7 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     (casterWarlordTerrain, caster_translate.js);
 //   - square, the group of kinds of the unit's own square on the tactical map, `CT` of
 //     `UnitCalcPre.CAS` and `UnitCalc.CAS` (the same Ruling);
-//   - summon, Combat Summoned and its Lesser Demon sub-control, as CoM2's (CLAUDE.md, *Rulings*;
+//   - summon, Combat Summoned, as CoM2's (CLAUDE.md, *Rulings*;
 //     casterCardSummon, caster_translate.js); global, the Combat tile mineral, and summonSquare,
 //     the kind of the square a card's Earth Elemental summon targeted, which `COSpell.CAS`'s Earth
 //     Elemental block reads (`COSpell.CAS!NOTBUDDING!` onward; the Warlord mineral Ruling);
@@ -2454,8 +2454,7 @@ const WARLORD_PORTED = Object.freeze({
     [key, { kind: 'creationCity', role: 'ore', index }])),
   combatTile: { kind: 'global' },
   combatMineral: { kind: 'global' },
-  combatSummoned: { kind: 'summon' },
-  lesserDemon: { kind: 'summon' },
+  summonedInCombat: { kind: 'summon' },
   earthElementalSquare: { kind: 'summonSquare' },
   ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses, role }) => [key,
     { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest' : 'request' }])),
@@ -2504,8 +2503,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['transport', 'Transport'], ['wallCrusher', 'Wall Crusher'], ['noHealing', 'No Healing'],
     ['innateWindWalking', 'Wind Walking'], ['innateDarkForce', 'Dark Force'],
     // The card's statements of the unit.
-    ['undeadEarlier', 'Undead earlier'], ['combatSummoned', 'Combat Summoned'],
-    ['lesserDemon', 'Lesser Demon'], ['frozen', 'Frozen'],
+    ['undeadEarlier', 'Undead earlier'], ['summonedInCombat', 'Combat Summoned'],
+    ['frozen', 'Frozen'],
     ['buried', 'Buried'],
     // What the side's other units supply.
     ['enchantment_resistanceToAll', 'Received res. to all'],
@@ -3798,14 +3797,15 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // The summon, CoM2's compiled `CombatSummonUnit`, and its square (combat_summon,
   // native/caster/requests.c): the placement arm reads the kind the card states, not a water
   // combat's map; an Earth Elemental's `COSpell.CAS` block follows the summon.
-  combatSummoned: { tooltip: 'Only for a roster unit that a combat summon creates.\n'
+  summonedInCombat: { tooltip: 'Only for a roster unit that a combat summon creates.\n'
     + "The unit was summoned during the combat: the card's Level, Weapon and Armor\n"
     + 'are ignored.\n'
     + "The unit is a Fantastic unit of its summon's realm, with magical weapons.\n"
     + 'Spells that can be cast only overland have no effect on the unit.\n'
     + "It was summoned on a square of its Combat square's kind, or for an Earth\n"
-    + "Elemental its summon square's (see their tooltips)." },
-  lesserDemon: COM2_DESCRIPTIONS.lesserDemon,
+    + "Elemental its summon square's (see their tooltips).\n"
+    + "Yes, by a Demon Lord, only for a Demon: a Demon Lord's Summon Demon made\n"
+    + 'the unit. The unit has no mana, and its Life Steal is at −2.' },
 
   // The combat city, the strategic defender's (CLAUDE.md, *Rulings*). City walls, Wall of
   // Darkness and the Overland defender are CoM2's; `EnterCombat.CAS`'s Disrupt for the city's
@@ -3938,11 +3938,12 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // The control type of each panel kind that fixes one: a marked bit is a checkbox, and a received
 // side maximum is the number it joins. Absent, a row takes its def's type: a CoM2 ability's
 // `UNITS.INI` value (`unitsIni`), a cast's checkbox or the select of its ways (`request`: CoM2's
-// Discipline and Undead earlier), and a paused version's row (`unportedPanel`).
+// Discipline and Undead earlier), a summon's checkbox or the select of its casters (`summon`:
+// the DOS Combat Summoned, and CoM2's and Warlord's), and a paused version's row (`unportedPanel`).
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool', wizardData: 'bool',
   research: 'bool',
-  receivedBonus: 'num', summon: 'bool', perSide: 'bool',
+  receivedBonus: 'num', perSide: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's

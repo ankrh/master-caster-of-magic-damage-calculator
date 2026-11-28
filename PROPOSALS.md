@@ -190,3 +190,23 @@ Change: addition
 Text:
   In CoM 1, on a card that marks both the Animated earlier control and the Undead marker, the
   marker is ignored: the animated unit is Undead (user, 2026-10-27).
+
+Document: CLAUDE.md
+Section: Rulings (the Combat Summoned Ruling, "Its Lesser Demon control states that a Demon Lord's Summon Demon")
+Change: deletion
+Text:
+  Its Lesser Demon control states that a Demon Lord's Summon Demon (`spells.ini` [191]) made it,
+  so that summon's Demon Lord stores apply: no mana, and Life Steal −2
+  (`Spells.CombatSummonUnit.pas`:134–146). The control is refused on a card that is not a roster
+  Demon, unit 169, the spell's `SummonedUnit`.
+  A marked Lesser Demon states the summon whether or not Combat Summoned is marked. On a custom
+
+Document: CLAUDE.md
+Section: Rulings (the Combat Summoned Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  There the Combat Summoned control offers No, Yes and Yes, by a Demon Lord (user, 2026-11-28).
+  Yes, by a Demon Lord states that a Demon Lord's Summon Demon (`spells.ini` [191]) made the unit,
+  so that summon's Demon Lord stores apply: no mana, and Life Steal −2
+  (`Spells.CombatSummonUnit.pas`:134–146). It is refused, stating no summon, on a card that is
+  not a roster Demon, unit 169, the spell's `SummonedUnit`. On a custom

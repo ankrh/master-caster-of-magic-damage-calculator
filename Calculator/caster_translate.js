@@ -444,8 +444,8 @@ function casterCustomSection(state, version) {
 // and Animate Dead, through `InitializeCombatSpellcasting`'s cases. An overland cast, a Werewolves
 // card's Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning`
 // drowns no unit (CLAUDE.md, *Rulings*: the seaworthy stack; native/caster/spelleffect.c).
-// `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
-// summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
+// `combatSummoned`: the Combat Summoned control (`summonedInCombat`) is executed, a summon whose
+// `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
 // the summoned unit's requests are combat casts. `unitCastSummons`: the summons, by spell id, that
 // `spells.ini` marks `Disabled`, each with the type of the off-card unit of the card's side that
 // casts it (CLAUDE.md, *Rulings*: Construct Catapult [260] by a Mechaniacs unit, type 357).
@@ -466,7 +466,7 @@ function casterCustomSection(state, version) {
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, Undead earlier as
 // its stage, and the statement Frozen as its own
 // (run_statement); its Combat Summoned
-// and Lesser Demon controls, Construct Catapult's summon by an off-card Mechaniacs unit among them,
+// control, Construct Catapult's summon by an off-card Mechaniacs unit among them,
 // but for the summons `unportedSummons` names (Budding and Air Support Doctrine, left unsupported
 // by the user's decisions, 2026-11-23 and 2026-11-24); and of its other
 // controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
@@ -932,8 +932,8 @@ function casterRequest(row, side, value) {
     unit_cast: !!row.unitCast, statement };
 }
 
-// The Combat Summoned control and its Lesser Demon sub-control (casterCardSummon).
-const CASTER_SUMMON_KEYS = Object.freeze(['combatSummoned', 'lesserDemon']);
+// The Combat Summoned control (casterCardSummon).
+const CASTER_SUMMON_KEYS = Object.freeze(['summonedInCombat']);
 // The unit type Summon Demon creates, the Demon, `spells.ini` [191]'s `SummonedUnit`.
 const CASTER_LESSER_DEMON_TYPE = 169;
 // The Demon Lord's `UNITS.INI` row, the casting unit `CombatSummonUnit` tests for
@@ -1391,25 +1391,31 @@ function casterCreationCompletion(source, completion, version) {
 // 2026-10-28): the card prepares as an ordinary unit. On a card whose unit the summon creates, the
 // Level control has no effect (user, 2026-10-28): `CombatSummonUnit` creates the unit with the
 // experience its template holds, 0, and the preparation states no other on it
-// (native/caster/prepare.c); Heroism, Crusade and the Warlord retort still apply. The Lesser Demon
-// control states that a Demon Lord's Summon Demon made the unit (CLAUDE.md, *Rulings*), so on a
-// roster Demon it states the combat summon whether or not Combat Summoned is marked (user,
-// 2026-10-28); it is refused on any other card. A summon `spells.ini` marks `Disabled` is cast by
-// the off-card unit its table's `unitCastSummons` names (CLAUDE.md, *Rulings*).
+// (native/caster/prepare.c); Heroism, Crusade and the Warlord retort still apply. The control's
+// option Yes, by a Demon Lord states that a Demon Lord's Summon Demon made the unit (CLAUDE.md,
+// *Rulings*); it is refused, stating no summon, on any card but a roster Demon. A summon
+// `spells.ini` marks `Disabled` is cast by the off-card unit its table's `unitCastSummons` names
+// (CLAUDE.md, *Rulings*).
 function casterCardSummon(state, version, roster, type, unsupported) {
   const table = casterSupportTable(version);
   const out = { spell: 0, caster: 0, refusals: [] };
-  const marked = key => casterRequestMarked(state.abilities, key, version);
   if (!table.combatSummoned) return out;
-  if (marked('lesserDemon')) {
-    if (roster && type === CASTER_LESSER_DEMON_TYPE) out.caster = CASTER_DEMON_LORD_TYPE;
-    else {
-      out.refusals.push({ key: 'lesserDemon',
-        reason: 'only a Demon summoned during the combat can have been summoned by a Demon Lord' });
-    }
+  const [key] = CASTER_SUMMON_KEYS;
+  const value = key in state.abilities ? state.abilities[key]
+    : versionGatedClearedValue(casterAbilityUiDef(key), version);
+  if (!casterAbilityUiDef(key).options.some(([option]) => option === value)) {
+    throw new Error(`Preparation: Combat Summoned is ${JSON.stringify(value)}, which its control `
+      + 'does not offer.');
   }
-  if (!marked('combatSummoned') && !out.caster) return out;
-  const noSummon = reason => out.refusals.push({ key: 'combatSummoned', reason });
+  if (value === 'none') return out;
+  const noSummon = reason => out.refusals.push({ key, reason });
+  if (value === 'demonLord') {
+    if (!roster || type !== CASTER_LESSER_DEMON_TYPE) {
+      noSummon('only a Demon summoned during the combat can have been summoned by a Demon Lord');
+      return out;
+    }
+    out.caster = CASTER_DEMON_LORD_TYPE;
+  }
   if (!roster) {
     noSummon('no summon spell creates a custom unit, so the summon that placed it, and its '
       + 'realm, are not known');

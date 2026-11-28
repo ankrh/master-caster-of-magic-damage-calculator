@@ -427,6 +427,8 @@ function customCardIdentityOffence(prefix, identity) {
 // a Warlord Moats tick restores as the City walls option with Moats (`migratedSavedMoats`,
 // `page_state.js`), a CoM2 or Warlord Undead marker or Animated earlier restores as the Undead
 // earlier option meaning the same (`migratedSavedUndeadEarlier`, `page_state.js`),
+// a CoM2 or Warlord Combat Summoned or Lesser Demon tick restores as the Combat Summoned option
+// meaning the same (`migratedSavedSummonedInCombat`, `page_state.js`),
 // and a global, a card number or a matrix row above its
 // version's range at the highest value it offers (`migratedSavedRanges`, `page_state.js`). Each
 // roster card then takes the fields its record states from the record
@@ -451,9 +453,10 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  blob = migratedSavedRanges(migratedSavedUndeadEarlier(migratedSavedMoats(migratedSavedGospel(
+  blob = migratedSavedRanges(migratedSavedSummonedInCombat(migratedSavedUndeadEarlier(
+    migratedSavedMoats(migratedSavedGospel(
     migratedSavedCityRace(migratedSavedGlobals(migratedSavedOreChecks(
-      migratedSavedLevels(blob))))))));
+      migratedSavedLevels(blob)))))))));
   const saved = isPlainStateObject(blob.selections) ? blob.selections : {};
   const sides = Object.fromEntries(['a', 'b'].map(side => [side, savedHeroSelectionAsCustom(
     saved[side], savedCardWithRosterStatement(blob[side], saved[side], version), version)]));

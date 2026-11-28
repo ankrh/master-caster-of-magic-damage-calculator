@@ -279,7 +279,7 @@ function runCasterTranslationChecks(ctx) {
     + 'are refused');
   // Paladins, a row no Fantastic flag marks, which a combat summon creates.
   assertEqual(JSON.stringify(['Werewolves', 'Paladins'].map((name, k) => {
-    const card = ignored(name, k ? { combatSummoned: true } : {});
+    const card = ignored(name, k ? { summonedInCombat: 'yes' } : {});
     return [card.supported, card.source.city, card.refusals.map(({ key, reason }) =>
       [key, reason.split(',')[0]])];
   })), JSON.stringify([[true, false, [['weapon', 'Werewolves are made from a converted unit'],
@@ -425,21 +425,15 @@ function runCasterCombatSummonChecks(read, version) {
     'coy', 'incombat', 'mp', 'maxmp', 'combatmovesleft', 'AIstayBehindWalls',
     'attackflags_lifesteal', 'attackflags_lifestealvalue', 'level'].map(field => record[field]);
   const summoned = prepare('casterCombatSummon', 'Fire Elemental', 'Demon',
-    { abilities: { combatSummoned: true } },
-    { abilities: { combatSummoned: true, lesserDemon: true } });
+    { abilities: { summonedInCombat: 'yes' } },
+    { abilities: { summonedInCombat: 'demonLord' } });
   const sa = summoned.prepared.a.state, sb = summoned.prepared.b.state;
   assertEqual(JSON.stringify([fields(sa.Units[0]), fields(sb.Units[1])]),
     '[[153,0,18,1,1,13,4,1,0,0,4,0,0,-99,1],[169,1,20,1,1,2,11,1,0,0,4,0,1,-2,1]]',
   "the Fire Elemental card a's side summons and the Demon card b's side's Demon Lord summons are "
     + 'the units Caster.exe creates, the Demon a Lesser Demon');
-  const lesser = prepare('casterLesserDemonAlone', 'Fire Elemental', 'Demon',
-    { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
-  assertEqual(JSON.stringify([fields(lesser.prepared.b.state.Units[1]), lesser.marks.length]),
-    JSON.stringify([fields(sb.Units[1]), 0]),
-  "a Demon marked Lesser Demon alone is the Demon Lord's summon, as if Combat Summoned were "
-    + 'marked');
   const warriors = prepare('casterSummonRequests', 'Berserkers', 'Phantom Warrior', {},
-    { abilities: { combatSummoned: true, undeadEarlier: 'raised', haste: true, ironSkin: true,
+    { abilities: { summonedInCombat: 'yes', undeadEarlier: 'raised', haste: true, ironSkin: true,
       endurance: true } });
   const pw = warriors.prepared.b;
   assertEqual(JSON.stringify([pw.requests.map(outcome => [outcome.key, outcome.stored,
@@ -450,27 +444,29 @@ function runCasterCombatSummonChecks(read, version) {
   "a summoned unit's Haste and Iron Skin are combat casts, as Caster.exe's leave them, and the "
     + 'Undead marker and Endurance, which cannot be cast in combat, are ruled out');
   const water = prepare('casterSummonWater', 'Earth Elemental', 'Trireme',
-    { abilities: { combatSummoned: true } }, {});
+    { abilities: { summonedInCombat: 'yes' } }, {});
   assertEqual(JSON.stringify([water.prepared.a.supported, water.prepared.a.state.summon_site,
     water.prepared.a.invalid.length]), `[false,${0x0053CAB6},1]`,
   "on water the placement test refuses the Earth Elemental's summon on every square, an invalid "
     + 'matchup');
   const refused = prepare('casterSummonRefused', 'War Bears', 'Fire Elemental',
-    { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
+    { abilities: { summonedInCombat: 'yes' } }, { abilities: { summonedInCombat: 'demonLord' } });
   const plain = prepare('casterSummonPlain', 'War Bears', 'Fire Elemental', {}, {});
   assertEqual(JSON.stringify([refused.prepared.a.supported, refused.prepared.a.source.summon,
     refused.marks.map(mark => [mark.side, mark.control]),
     JSON.stringify(refused.prepared.a.state.Units[0]) === JSON.stringify(
-      plain.prepared.a.state.Units[0])]), '[true,0,[["a","combatSummoned"],["b","lesserDemon"]],true]',
+      plain.prepared.a.state.Units[0]), refused.prepared.b.source.summon]),
+  '[true,0,[["a","summonedInCombat"],["b","summonedInCombat"]],true,0]',
   'Combat Summoned has no effect on a unit no combat summon creates, which prepares as an '
-    + 'ordinary unit, and Lesser Demon on a unit that is not a Demon is refused (user, 2026-10-28)');
+    + 'ordinary unit (user, 2026-10-28), and Yes, by a Demon Lord, on a unit that is not a Demon '
+    + 'is refused and states no summon');
   const custom = prepare('casterSummonCustom', null, 'Fire Elemental',
-    { abilities: { combatSummoned: true } }, {});
+    { abilities: { summonedInCombat: 'yes' } }, {});
   assertEqual(JSON.stringify([custom.prepared.a.supported, custom.prepared.a.source.summon,
-    custom.marks.map(mark => [mark.side, mark.control])]), '[true,0,[["a","combatSummoned"]]]',
+    custom.marks.map(mark => [mark.side, mark.control])]), '[true,0,[["a","summonedInCombat"]]]',
   'Combat Summoned has no effect on a custom card (user, 2026-10-28)');
   const elite = prepare('casterSummonElite', 'Fire Elemental', 'Berserkers',
-    { level: 'elite', abilities: { combatSummoned: true } }, {});
+    { level: 'elite', abilities: { summonedInCombat: 'yes' } }, {});
   assertEqual(JSON.stringify([elite.prepared.a.supported, fields(elite.prepared.a.state.Units[0]),
     elite.prepared.a.state.BaseUnits[0].experience, elite.marks.map(mark =>
       [mark.side, mark.control])]),

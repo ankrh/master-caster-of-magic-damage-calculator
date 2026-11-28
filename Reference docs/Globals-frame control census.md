@@ -191,7 +191,8 @@ Class and one source per row. Codes as above; "D:"/"M:"/"C1:" split a row by eng
 | ability:sapiens | W | none | IN-M |
 | ability:mechanical | W | none | IN-M |
 | ability:waterWalking | W | none | IN-M |
-| enchantment:combatSummoned | 131,160,C1,C2,W | none | D: `combat.c`, `Battle_Unit_Is_Summoned_Creature`; M: `Units.RecalculateUnits.pas`:2093 `(not U.combatsummoned)` |
+| enchantment:combatSummoned | 131,160,C1 | none | D: `combat.c`, `Battle_Unit_Is_Summoned_Creature` |
+| enchantment:summonedInCombat | C2,W | none | M: `Units.RecalculateUnits.pas`:2093 `(not U.combatsummoned)` |
 | enchantment:resistanceToAll | 131,160,C1,C2,W | none | AURA |
 | enchantment:holyBonus | 131,160,C1,C2,W | none | AURA |
 | enchantment:holyArms | 131,160,C1,C2,W | none | D: `unitcalc.c:2606` (131) `players[_UNITS[si].owner_idx].holy_arms`, `:926` (160) and `:1170` (C1) `players[bu->controller_idx].holy_arms`; M: `Units.RecalculateUnits.pas`:1796-1797 `Wizards[U.owner].GlobalEnchantments[GEHolyArms]` |

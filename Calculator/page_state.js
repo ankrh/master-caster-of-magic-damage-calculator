@@ -702,6 +702,63 @@ function migratedSavedUndeadEarlier(blob) {
   return migrated;
 }
 
+// The saved page state `blob` with the CoM2 and Warlord Combat Summoned checkbox
+// (`combatSummoned`) and Lesser Demon (`lesserDemon`), the controls before Combat Summoned's
+// select (`summonedInCombat`) stated both, stated by the option meaning the same: Yes, by a Demon
+// Lord where Lesser Demon is ticked, which stated the summon alone, else Yes where Combat
+// Summoned is ticked. Lesser Demon, which only those versions offered, is renamed in every
+// version's held values; the checkbox, which every version offered, is read only in a CoM2 or
+// Warlord state, on each card and in each side's matrix rows, where a box with no select row
+// merges the two rows into it: by a Demon Lord where the Lesser Demon row is enabled and ticked,
+// else Yes where the Combat Summoned row is, else the Lesser Demon row's state, else the Combat
+// Summoned row's. Any other value is left for the restore's checks, and so is a part that is
+// not a saved object.
+function migratedSavedSummonedInCombat(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const modern = blob.version === 'com2_1.05.11' || blob.version === 'com2_warlord_1.5.12.9';
+  const abilities = (rows, checkbox) => {
+    if (!isObject(rows) || !('lesserDemon' in rows || (checkbox && 'combatSummoned' in rows))) {
+      return rows;
+    }
+    const { lesserDemon, ...rest } = rows;
+    const next = checkbox ? (({ combatSummoned, ...kept }) => kept)(rest) : rest;
+    const stated = lesserDemon === true ? 'demonLord'
+      : checkbox && rows.combatSummoned === true ? 'yes' : null;
+    return stated === null ? next : { ...next, summonedInCombat: stated };
+  };
+  const card = (part, checkbox) => (isObject(part) && isObject(part.abilities)
+    ? { ...part, abilities: abilities(part.abilities, checkbox) } : part);
+  const migrated = { ...blob };
+  for (const side of ['a', 'b']) if (side in blob) migrated[side] = card(blob[side], modern);
+  if (isObject(blob.held)) {
+    migrated.held = { ...blob.held };
+    for (const side of ['a', 'b']) {
+      if (side in blob.held) migrated.held[side] = card(blob.held[side], false);
+    }
+  }
+  if (modern && isObject(blob.matrix)) {
+    migrated.matrix = { ...blob.matrix };
+    for (const box of ['a', 'b']) {
+      const rows = blob.matrix[box];
+      if (!Array.isArray(rows)) continue;
+      const keyed = key => rows.find(row => isObject(row) && row.key === key);
+      if (keyed('summonedInCombat')) continue;
+      const lesser = keyed('lesserDemon');
+      const summoned = keyed('combatSummoned');
+      if (!lesser && !summoned) continue;
+      const ticked = row => !!row && row.enabled === true && row.value === true;
+      const as = (row, value) => ({ ...row, key: 'summonedInCombat', value });
+      const stated = ticked(lesser) ? as(lesser, 'demonLord')
+        : ticked(summoned) ? as(summoned, 'yes')
+          : lesser ? as(lesser, lesser.value === true ? 'demonLord' : 'none')
+            : as(summoned, summoned.value === true ? 'yes' : 'none');
+      migrated.matrix[box] = rows.filter(row => row !== lesser && row !== summoned)
+        .concat([stated]);
+    }
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

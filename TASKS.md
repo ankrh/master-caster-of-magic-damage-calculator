@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4.9 | **F995** | CoM2 and Warlord Combat Summoned and Lesser Demon: one control. Category: other. |
 | 4.10 | **F996** | Warlord creation city: the 15 race-unique buildings become one checkbox. Category: other. |
 | 4.11 | **F997** | Warlord creation city: any mark implies Built in a city. Category: other. |
 | 4.12 | **F998** | Warlord Outlander-only research rows imply the Outlander control. Category: other. |
@@ -80,7 +79,6 @@ terrain change (3d7ba70b). Category: **other**. Each row drops options or merges
 a control offers only what changes a number, and no combination is only refused. A row that
 changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
 every read before relying on it; the audit's pointers are leads.
-- F995: Lesser Demon alone states the summon, and is refused on all but a roster Demon.
 - F996: each race-unique building is allowed to one race, and `CreateUnit.CAS` applies the first
   it finds.
 - F997: every other creation mark is refused without Built in a city.

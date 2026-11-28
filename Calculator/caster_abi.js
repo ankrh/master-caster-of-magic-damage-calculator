@@ -511,8 +511,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - summon: the spell whose combat cast created the card's unit, a Combat Summoned card's
 //   (CLAUDE.md, *Rulings*), whose `summonedunit` is row `type`; 0 where no summon made it; and
 //   summon_caster: the type of the off-card unit of the card's side that cast it, which no record
-//   holds, 0 where the side's wizard cast it: the Demon Lord's for the card's Lesser Demon control,
-//   and in Warlord the Mechaniacs' for Construct Catapult (CLAUDE.md, *Rulings*);
+//   holds, 0 where the side's wizard cast it: the Demon Lord's for the card's Combat Summoned
+//   Yes, by a Demon Lord, and in Warlord the Mechaniacs' for Construct Catapult (CLAUDE.md, *Rulings*);
 // - water: whether the combat square is water: in CoM2 where no city is stated and either card
 //   has Sailing, in Warlord where the stated Combat tile is Water (CLAUDE.md, *Rulings*);
 // - city: whether the unit was built in a city, `Cities[1]`, through `Newunitfromcity`,

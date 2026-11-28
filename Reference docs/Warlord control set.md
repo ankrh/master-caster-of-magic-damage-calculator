@@ -45,7 +45,7 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `charmed` | drop | — | CoM2: hero-only (`Combat.ResolutionHelpers.pas`:114–116). Warlord's only script read is a caster hero's `HACharmed` for Persuasive Whisperer (`COSpell.CAS~"%OR ( (CASTER<0) %AND ( GETHEAB( CASTERU , HACharmed ) > 0 )"`), not offered |
 | `coldImmunity` | keep (D6, F920: user 2026-11-21) | unitsIni `ColdImmunity` | CoM2 offers it: it blocks CoM2's Frozen (F933). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Fairy Dust and Ice Comet also test it; the Frozen control is refused on a Cold Immune unit (`CLAUDE.md`, *Rulings*) |
 | `undeadEarlier` | keep (F994: user 2026-11-28) | request, Undead earlier, as CoM2: the Undead marker or Animated earlier's ways, one select | Scripts read base `EncUndead`: `UnitCalc.CAS!NOTHEROMP!` block and Destiny's No Healing (`UnitCalc.CAS!NOSHADOWSTRIKE!` block). The marker's admission for Warlord is in `CLAUDE.md`'s *Rulings* |
-| `combatSummoned` | keep | summon, as CoM2 | Combat summons run `COSpell.CAS` (census §1). Covers F364 (section 2) |
+| `summonedInCombat` | keep (F995: user 2026-11-28) | summon, Combat Summoned, as CoM2: No, Yes or Yes, by a Demon Lord, one select | Combat summons run `COSpell.CAS` (census §1). Covers F364 (section 2) |
 | `darkForce` | change type | unitsIni `DarkForce` (CoM2's `innateDarkForce`) | Warlord `UNITS.INI` has `DarkForce=Yes`; the item-power Dark Force CoM2 dropped is hero equipment |
 
 ### 1b. Wizard state, retorts, received bonuses

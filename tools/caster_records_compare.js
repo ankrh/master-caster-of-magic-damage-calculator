@@ -408,7 +408,7 @@ const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77], buried: [0, 1
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
 // The card statements among the innate ability controls, which state no `UNITS.INI` key.
-const CARD_STATEMENTS = new Set(['combatSummoned', 'lesserDemon', 'demonNoGrant']);
+const CARD_STATEMENTS = new Set(['summonedInCombat', 'demonNoGrant']);
 const WEREWOLF_TEMPLATE = 168;
 const SP_LYCANTHROPY = 173;
 // Raise Dead and Animate Dead, the combat stage's returns.
@@ -748,19 +748,20 @@ function spearmenRow() {
 }
 
 // The combat summon that made card `card`'s unit (the project CLAUDE.md's Rulings on Combat
-// Summoned and the Lesser Demon control): `spell`, the one `spells.ini` spell of `SpellTypeGroup`
+// Summoned): `spell`, the one `spells.ini` spell of `SpellTypeGroup`
 // 0 whose `CastingLocation` the combat spellbook offers (`COMBAT_LOCATIONS`) and whose
 // `SummonedUnit` is the card's roster type; none on a custom card or a type no summon makes, where
-// the control has no effect. The Lesser Demon control states the summon on a roster Demon, and has
-// no effect on any other card. A `Disabled` summon (Warlord's Construct Catapult) is cast by an
-// off-card unit of the side (the project CLAUDE.md's Ruling), which the spec holds no record for:
+// the control has no effect. Its option Yes, by a Demon Lord states the Demon Lord's summon on a
+// roster Demon, and states no summon on any other card. A `Disabled` summon (Warlord's Construct
+// Catapult) is cast by an off-card unit of the side (the project CLAUDE.md's Ruling), which the spec holds no record for:
 // the oracle casts it as the side's wizard, since the reads that tell the two apart, the unit's
 // mana test (C1b), taken as passing by the Ruling, and `CombatSummonUnit`'s Demon Lord test, which
 // a Mechaniacs caster fails as a wizard does, decide nothing.
 function summonOf(card, roster) {
   const type = card.identity.templateId;
-  const lesserDemon = roster && type === LESSER_DEMON_TYPE && marked(card.abilities.lesserDemon);
-  if (!roster || (!marked(card.abilities.combatSummoned) && !lesserDemon)) return { spell: 0 };
+  const value = card.abilities.summonedInCombat;
+  const lesserDemon = value === 'demonLord';
+  if (!roster || !marked(value) || (lesserDemon && type !== LESSER_DEMON_TYPE)) return { spell: 0 };
   const spells = R.INI['spells.ini'];
   const found = Object.keys(spells).filter(sp => Number(spells[sp].summonedunit) === type
     && Number(spells[sp].spelltypegroup || 0) === 0

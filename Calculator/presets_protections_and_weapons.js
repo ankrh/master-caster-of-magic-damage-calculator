@@ -1216,7 +1216,7 @@ definePresets({
   holyArmsCombatSummonedCustomCoM2: {
     desc: 'Combat Summoned has no effect on a custom card, since no summon spell creates its unit and so the summon that placed it, and its realm, are not known (user, 2026-10-28): the card is the normal unit holyArmsEligibleCoM2 states, which CombatSummonUnit\'s permanent Fantastic flag ($005CBFF2) never reaches. Holy Arms gives it +10% melee To Hit, so attack 2 produces mean 0.800 at 40%. The game cannot show the decision: no summon creates the card\'s unit.',
     version: V_COM2,
-    a: { atk:2, hp:10, abilities: { holyArms:true, combatSummoned:true } },
+    a: { atk:2, hp:10, abilities: { holyArms:true, summonedInCombat:'yes' } },
     b: { hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
@@ -1642,7 +1642,7 @@ definePresets({
     desc: 'Flame Blade is a group-15 record ([281] in Warlord), and group 15 is `SGUnitBuffNormalUnit`, whose gate reads the permanent `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, F264.1). A Combat Summoned unit is permanently Fantastic — `CombatSummonUnit` writes the flag at $005CBFF2 unconditionally, before its RecalculateUnits call — so the cast is refused outright. The card is a Catapult, whose type is not Fantastic, made by Construct Catapult (a custom card\'s Combat Summoned has no effect, CLAUDE.md, *Rulings*): it keeps its melee 0 and gains no fire breath, 0.0. The same Catapult not marked Combat Summoned admits the cast, whose SFireBreath += 1 then hits (flameBladeMeleeWarlord pins that +1). This fixture is what stops the group-15 refusal being reachable only through a stated unit-type token.',
     version: V_WARLORD,
     aUnitName: 'Catapult',
-    a: { abilities: { flameBladeWarlord: true, combatSummoned: true } },
+    a: { abilities: { flameBladeWarlord: true, summonedInCombat: 'yes' } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
