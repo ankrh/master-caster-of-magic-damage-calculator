@@ -2294,8 +2294,22 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     mark states that the pass ran on the unit (CLAUDE.md, *Rulings*), a stage the preparation
 //     runs where the owner has researched it (native/caster/prepare.c);
 //   - request, each row of the request list (WARLORD_REQUEST_ROWS) on the card, and
-//     globalRequest, each in the globals frame.
+//     globalRequest, each in the globals frame;
+//   - unitsIni, the unit's abilities (WARLORD_UNITS_INI_ROWS), as CoM2's: a roster card's template
+//     row states them, and a custom card's section the key or `CustomN` slot each control states
+//     (CASTER_CUSTOM_ABILITY_KEYS, CASTER_CUSTOM_SLOT_KEYS, caster_translate.js).
+const WARLORD_UNITS_INI_ROWS = Object.freeze(['stoningGaze', 'stoningTouch', 'deathGaze',
+  'deathTouch', 'doomGaze', 'createUndead', 'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll',
+  'exorcise', 'destruction', 'armorPiercing', 'largeShield', 'lightningResist', 'fear',
+  'longRange', 'lucky', 'coldImmunity', 'magicImmunity', 'deathImmunity', 'missileImmunity',
+  'merging', 'doom', 'negateFirstStrike', 'fireImmunity', 'nonCorporeal', 'firstStrike',
+  'poisonImmunity', 'flying', 'stoningImmunity', 'illusion', 'supernatural', 'illusionImmunity',
+  'teleporting', 'immolation', 'invisibility', 'weaponImmunity', 'amplifier', 'mountaineer',
+  'bloodSucker', 'rage', 'customAttribute', 'sailing', 'forester', 'sapiens', 'lordOfStorm',
+  'waterWalking', 'mariner', 'caster', 'transport', 'wallCrusher', 'noHealing',
+  'innateWindWalking', 'innateDarkForce']);
 const WARLORD_PORTED = Object.freeze({
+  ...Object.fromEntries(WARLORD_UNITS_INI_ROWS.map(key => [key, { kind: 'unitsIni' }])),
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
   ballisticsTraining: { kind: 'research', index: 387 },
@@ -2572,6 +2586,136 @@ const WARLORD_GROUP15_TARGETS_LINE = 'Valid targets: normal units, including tho
   + 'Fantastic,\nand Fantastic units with Spirit Link.';
 const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
 const WARLORD_DESCRIPTIONS = Object.freeze({
+  // The unit's abilities (WARLORD_UNITS_INI_ROWS). Those whose effect is the compiled code's alone,
+  // with the `MODDING.INI` values CoM2's also has, are CoM2's: no Warlord script on the click's
+  // path reads them but the blocks of the controls whose descriptions state it.
+  stoningGaze: COM2_DESCRIPTIONS.stoningGaze,
+  deathGaze: COM2_DESCRIPTIONS.deathGaze,
+  doomGaze: COM2_DESCRIPTIONS.doomGaze,
+  stoningTouch: COM2_DESCRIPTIONS.stoningTouch,
+  deathTouch: COM2_DESCRIPTIONS.deathTouch,
+  lifeSteal: COM2_DESCRIPTIONS.lifeSteal,
+  poison: COM2_DESCRIPTIONS.poison,
+  exorcise: COM2_DESCRIPTIONS.exorcise,
+  destruction: COM2_DESCRIPTIONS.destruction,
+  createUndead: COM2_DESCRIPTIONS.createUndead,
+  armorPiercing: COM2_DESCRIPTIONS.armorPiercing,
+  largeShield: COM2_DESCRIPTIONS.largeShield,
+  lightningResist: COM2_DESCRIPTIONS.lightningResist,
+  longRange: COM2_DESCRIPTIONS.longRange,
+  lucky: COM2_DESCRIPTIONS.lucky,
+  coldImmunity: COM2_DESCRIPTIONS.coldImmunity,
+  missileImmunity: COM2_DESCRIPTIONS.missileImmunity,
+  merging: COM2_DESCRIPTIONS.merging,
+  doom: COM2_DESCRIPTIONS.doom,
+  negateFirstStrike: COM2_DESCRIPTIONS.negateFirstStrike,
+  fireImmunity: COM2_DESCRIPTIONS.fireImmunity,
+  firstStrike: COM2_DESCRIPTIONS.firstStrike,
+  poisonImmunity: COM2_DESCRIPTIONS.poisonImmunity,
+  stoningImmunity: COM2_DESCRIPTIONS.stoningImmunity,
+  illusion: COM2_DESCRIPTIONS.illusion,
+  supernatural: COM2_DESCRIPTIONS.supernatural,
+  teleporting: COM2_DESCRIPTIONS.teleporting,
+  innateWindWalking: COM2_DESCRIPTIONS.innateWindWalking,
+  caster: COM2_DESCRIPTIONS.caster,
+  transport: COM2_DESCRIPTIONS.transport,
+  wallCrusher: COM2_DESCRIPTIONS.wallCrusher,
+  amplifier: COM2_DESCRIPTIONS.amplifier,
+  noHealing: COM2_DESCRIPTIONS.noHealing,
+  innateDarkForce: COM2_DESCRIPTIONS.innateDarkForce,
+  // The auras, as CoM2's; Warlord does not port the Received bonus controls.
+  holyBonus: { tooltip: '+X melee and ranged strength, +X defense and +X resistance.\n'
+    + "Only the army's highest value is applied." },
+  resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied." },
+  // Melee Fear reads the attacker's persistent Death Immunity ($005B1D1C); Animate Dead, Animated
+  // earlier by Animate Dead, Vampirism, Revenant and Necropolis store `EncUndead`, whose Death
+  // Immunity the compiled Undead block stores on the calculated record ($0059FBF4), and Divine
+  // Protection's is `UnitCalcPre.CAS!NODIVINEPROTECT!` block's calculated store.
+  fear: { tooltip: 'In melee, each opposing figure makes a resistance check vs Death at −3;\n'
+    + 'each failure keeps that figure from attacking.\n'
+    + `${WARLORD_VERSION_NAME} bug: Death Immunity from Animate Dead, Animated earlier\n`
+    + 'by Animate Dead, Vampirism, Revenant, Divine Protection or a Necropolis\n'
+    + 'does not block Cause Fear.' },
+  // The curses' and conversions' refusals are the target screen's (`ValidUnitSpellTarget`'s tail,
+  // Warlord's `spells.ini` tags), Conjuring Pact's the resistance of 100 Magic Immunity gives its
+  // roll (`GetEffectiveResistance`, $00595BEF), the statements' run_statement's and Buried's
+  // SpellCracksCall_CAS's (native/caster/requests.c, scripts_warlord.c), and the conversions'
+  // CoM2's; Frozen reads the unit's Cold Immunity, Non-Corporeal and Immolation enchantment, not
+  // the innate Immolation (`CombatEndTurn.CAS~"(GETENCHANTMENTFLAG(U,EncImmolation,0)=0) THEN {"`).
+  magicImmunity: { tooltip: '100 defense against magical ranged and breath attacks.\n'
+    + 'Blocks Stoning Gaze, Death Gaze, Stoning Touch, Death Touch, Life Steal,\n'
+    + 'Exorcise, Destruction, Create Undead, Cause Fear, Immolation and Wall of\n'
+    + 'Fire.\n'
+    + 'Blocks Weakness, Mind Storm, Soul Flay, Warp: Resist, Warp: Attack, Warp:\n'
+    + 'Defense, Vertigo, Black Sleep, Shatter, Liability, Rust and Conjuring Pact.\n'
+    + 'Blocks Animate Dead, Animated earlier and the Undead marker.' },
+  deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and Cause '
+    + 'Fear.\nBlocks Black Sleep and Liability.\n'
+    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+  illusionImmunity: { tooltip: "Blocks Illusion.\nThe unit's attacks ignore Invisibility and "
+    + 'Blur, and it can make ranged\nattacks through Wall of Darkness.\n'
+    + 'Blocks Mind Storm, Vertigo and Liability.' },
+  nonCorporeal: { tooltip: 'Can take part in water combat.\n'
+    + 'Blocks Web, Trapped, Frozen and Buried.\n'
+    + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
+  flying: { tooltip: 'Opponents that neither fly nor have a thrown, breath or gaze attack\n'
+    + 'cannot melee the unit.\nCan take part in water combat.\nBlocks Wall of Fire.\n'
+    + 'Blocks Trapped and Buried.' },
+  immolation: { tooltip: "Each of the unit's melee attacks also makes a strength-10 attack at "
+    + '30%\nTo hit on every opposing figure; no figure takes more than its HP.' },
+  // `BlurInvisibilityTotalReduction=40` (`MODDING.INI`; `ApplyAttack`, $005B2FA1).
+  invisibility: { tooltip: 'Opponents cannot make ranged attacks on the unit.\n'
+    + 'Each hit scored on the unit has a 20% chance to be negated, or 40% with\nBlur.\n'
+    + 'Does not apply to Immolation or Wall of Fire.' },
+  // `WeaponImmunityDefenseBonus=10` (`MODDING.INI`; `EffectiveDefense`).
+  weaponImmunity: { tooltip: '+10 defense against melee, thrown, missile and boulder attacks '
+    + 'from\nunits without magical weapons.\nFantastic units have magical weapons.' },
+  // `BloodsuckerDamage=2` and `BloodsuckerHealing=2` (`MODDING.INI`; $005B3271, $005B3290).
+  bloodSucker: { tooltip: "When one of the unit's attacks deals damage, it deals 2 more, and "
+    + 'the unit\nheals 2 damage.' },
+  // Without a city a unit's Sailing does not state water (CLAUDE.md, *Rulings*: the Warlord
+  // terrain Ruling); with one the matchup is refused (CLAUDE.md, *Deliberate deviations*).
+  sailing: { tooltip: 'Can take part in water combat.\n'
+    + 'With a city, the matchup is considered invalid.' },
+  // The terrain flags: the favored-terrain block before `UnitCalc.CAS!TACTICIANEFFECT!` on the
+  // unit's stated square, and its Tactician arm after it; Water Walking also `Seaworthy`'s.
+  waterWalking: { tooltip: 'Can take part in water combat.\n'
+    + 'On an Ice or Swamp square: +5% To hit and +1 defense, or more with the\n'
+    + 'Tactician retort (see Tactician retort tooltip).' },
+  forester: { tooltip: 'On a Forest or Pine square: +5% To hit and +1 defense, or more with '
+    + 'the\nTactician retort (see Tactician retort tooltip).' },
+  mountaineer: { tooltip: 'On a Rock 2 or Mountain square: +5% To hit and +1 defense, or more '
+    + 'with\nthe Tactician retort (see Tactician retort tooltip).' },
+  // Rage, `Custom17`: `UnitCalcPre.CAS!NORAGE!` block, before the compiled recalculation, of
+  // `GETDAMAGE(U,0)`, the persistent total damage, and the persistent HP the recalculation has
+  // copied.
+  rage: { tooltip: '+1 melee strength per figure lost, even at melee strength 0, and +1 ranged\n'
+    + 'strength per figure lost: its Damage Taken divided by its HP before\n'
+    + 'bonuses, rounded down.' },
+  // `Custom19` (`SCustomAttribute`): 1 Mechanical, read by `CreateUnit.CAS`, the reforms'
+  // blocks and the engineer count; 2 Clergy, read by `UnitCalcPre.CAS!NOTSANCTIFY!` block and
+  // `UnitCalc.CAS`'s Focus Magic and Sanctify blocks, whose mana the Supreme Light test reads; 3
+  // Tangling Root, whose `UnitCalc.CAS!NOTANGLINGROOT!` block halts as a support gap.
+  customAttribute: { tooltip: 'Mechanical: see the Artificer retort, Ally engineer present, '
+    + 'Armorclad,\nHeat Power Engine, Temporal Engineering, Magitek Science, Energy Beam\n'
+    + 'Weapons, Psycho Converter, Pneuma Reactor, Obsolescence Rearmament and\n'
+    + 'Creation city: Academy tooltips.\n'
+    + 'Clergy: with Sanctify, the unit becomes Fantastic and gets mana (see\n'
+    + 'Sanctify tooltip).\n'
+    + `Tangling Root: not yet supported on ${WARLORD_VERSION_NAME}: a card that states\n`
+    + 'it shows no result.' },
+  // Sapiens, `Custom13` 14: the test after `UnitCalcPre.CAS!NOMAGITEKENGINE!`, which lets a
+  // persistently Fantastic unit into the reforms up to `UnitCalcPre.CAS!NOTSAPIENS!`.
+  sapiens: { tooltip: 'Fantastic units: Explosive reform, Ballistics Training, Xenopsychology '
+    + 'and\nRadio apply as to normal units (see their tooltips).' },
+  // Lord of Storm, `Custom2`: the skip of the Hurricane block (`UnitCalc.CAS!NOHURRICANE!`).
+  lordOfStorm: { tooltip: 'Blocks Hurricane.' },
+  // Mariner, `Custom1`: `UnitCalcPre.CAS!NOTMARINER!` block, on the squares the sea map states;
+  // its movement changes no click.
+  mariner: { tooltip: 'Mariner: on a sea map, grants Fire Immunity (see ability tooltip).\n'
+    + 'Echo of Abyss: on a sea map or a Sorcery Node tile, +10% To block; grants\n'
+    + 'Fire Immunity and Invisibility (see ability tooltips).' },
+
   // Hierophany [239], group 14: its script's roll against half the unit's resistance, a third for
   // a unit with base Undead, which clears the curse where that exceeds the face
   // (`COSpell.CAS!NOTHIEROPHANY!-15 "IF (SP<>SHierophany) THEN"`, rational division, `RND(10)`
@@ -2648,9 +2792,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   rust: { tooltip: 'Valid targets: normal units with resistance < 15.\n'
     + '−3 melee, missile and boulder strength.\n'
     + 'No thrown attack; the unit loses Large Shield.\n'
-    + 'Not modeled: its second roll, which strips magical weapons, Transmute\n'
-    + 'Equipment, Resist Elements, Elemental Armor, Flame Blade and Guardian\n'
-    + 'Wind; leave those unmarked to state it.' },
+    + 'Not modeled: its second roll, which strips magical weapons, Orihalcon,\n'
+    + 'Transmute Equipment, Resist Elements, Elemental Armor, Flame Blade and\n'
+    + 'Guardian Wind; leave those unmarked to state it.' },
   // Conjuring Pact [343], group 13: refused on a Fantastic unit (CLAUDE.md, *Purpose and scope*),
   // and on any other
   // `UnitCalcPre.CAS!NOCONJURERINGPACT!-4 "SETSTAT( U,SToHit,0,(GetStat(U,SToHit,0)-10) );"`.

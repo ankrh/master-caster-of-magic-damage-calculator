@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 11 | **F270.5** | Warlord's custom-card ability controls ported in `WARLORD_CONTROLS`, with their descriptions (F270). Category: other. |
 | 12 | **F959** | Stale line-number citations in the page sources. Category: documentation. |
 | 13 | **F960** | Unsourced engine claims in `Calculator/versions.js` and `control_tables.js`. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
@@ -156,29 +155,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### F270 — The tooltip system is overhauled
-
-*Category: other.* Low priority and deliberately late, on the user's 2026-09-07 ruling.
-Nothing depends on this rewrite.
-
-Write and source-verify Warlord's control descriptions in its control table
-(`Calculator/control_tables.js`) against its sources, as CoM2's were. Every ported row has its
-description. Remaining (F270.5): the custom card's ability controls, which F954 executes
-(`CASTER_CUSTOM_ABILITY_KEYS`, `caster_translate.js`) but which `WARLORD_CONTROLS` still lists as
-unported, so they would read the not-yet-supported line. A draft found Invisibility's
-figure with Blur to be 40%; re-derive it. Drafts
-are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
-Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
-checked against it. The Rust tooltip's "Not modeled: loss of permanent enchantments" is false
-where the port clears permanent enchantments (F335); re-derive what Rust now models.
-Keep calculated-output and rider
-chains sourced from the port's write logs through `formatChainByCause` and
-`formatWriteChainTooltip` (`Calculator/ui_card.js`).
-Use `TOOLTIPS.md` as the wording reference, re-checking claims
-against the current execution path and its sources.
-
-Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
 
 ### F959 — stale line-number citations
 
