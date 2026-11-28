@@ -3698,8 +3698,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Night Goblins of both armies: +10% To hit and +10% To block; does not\n'
     + 'stack with Eternal Night.' },
   warpReality: COM2_DESCRIPTIONS.warpReality,
-  // The compiled node aura ($005A2671), as CoM2's; no script reads it.
-  nodeAura: COM2_DESCRIPTIONS.nodeAura,
+  // The compiled node aura ($005A2671), as CoM2's; no script reads it. Beside a node's Combat tile
+  // terrain of another realm, or None, it is an invalid matchup (casterContextFromFacts,
+  // caster_translate.js).
+  nodeAura: { tooltip: `${COM2_DESCRIPTIONS.nodeAura.tooltip}\n`
+    + 'With a Chaos, Nature or Sorcery Node Combat tile terrain, the matchup is\n'
+    + "invalid unless it is the node's realm." },
   // `DamageSpell`'s Chaos Conjunction ($005C1141..$005C118D), as CoM2's: Warlord's `spells.ini`
   // keeps Immolation [99] at 10 and Wall of Fire [87], which the scaled set omits, at 12.
   chaosConjunction: COM2_DESCRIPTIONS.chaosConjunction,
@@ -3765,6 +3769,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'city, the matchup is invalid.\n'
     + "Sorcery Node: Echo of Abyss units get the sea map's bonus (see Sea map\n"
     + 'tooltip).\n'
+    + "Chaos, Nature and Sorcery Node: the tile is the node's centre, so the\n"
+    + 'matchup is invalid unless Node aura is of the same realm.\n'
     + "With a city, it decides the kind of the city's squares (see Combat square\n"
     + 'and Climate tooltips).' },
   // `CORRUPTTILECOMBAT`, read on the city's squares only by the green volcano's rewrite, before

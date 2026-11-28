@@ -375,7 +375,7 @@ const TEST_TREE = [
       },
       {
         name: 'Combat globals (Warlord)',
-        keys: ['nodeAuraNatureWarlord', 'chaosConjunctionImmolationWarlord', 'goodMoonSkipsApotheosisWarlord', 'goodMoonNormalWarlord', 'natureConjunctionSeesApotheosisWarlord', 'natureConjunctionSkipsSpiritLinkWarlord', 'badMoonNormalWarlord'],
+        keys: ['nodeAuraNatureWarlord', 'nodeTerrainWithoutItsAuraRefusedWarlord', 'nodeTerrainWithItsAuraWarlord', 'nodeAuraOnForestWarlord', 'chaosConjunctionImmolationWarlord', 'goodMoonSkipsApotheosisWarlord', 'goodMoonNormalWarlord', 'natureConjunctionSeesApotheosisWarlord', 'natureConjunctionSkipsSpiritLinkWarlord', 'badMoonNormalWarlord'],
       },
       {
         name: 'Holder counts (Warlord)',

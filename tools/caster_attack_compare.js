@@ -56,7 +56,8 @@
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
 //     stated city (CLAUDE.md, Deliberate deviations), and in Warlord Moats with City walls None
-//     (CLAUDE.md, Rulings), at once; and, with a stated city, no pair
+//     (CLAUDE.md, Rulings) and a node's Combat tile terrain beside a Node aura of another realm
+//     or none (user, 2026-11-28), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
 //   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
@@ -470,7 +471,8 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
 // 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit with Sailing where the
 // fixed settings state a city), 'Moats with City walls None' (CLAUDE.md, Rulings; the card refuses
-// it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), or 'city positions' (CLAUDE.md, Rulings: City positions; no
+// it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), 'node terrain
+// without its aura' (user, 2026-11-28; the card refuses it at its Node aura, as above), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
 // null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
 // Ruling's: Outside a square of the 29 by 29 map not in the city's 4x4, 6 <= x <= 9 and
@@ -478,9 +480,17 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // one of its twelve boundary squares, Inner one of its four inner squares; the distance is
 // Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, else 1.
 // The card's refusing test of a rule whose test is not named by the rule itself.
-const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings' });
+const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings',
+  'node terrain without its aura': 'Node aura' });
+
+// The node aura of each node land type the Combat tile terrain states (F971.evidence.md E1).
+const NODE_LAND_TYPE_AURAS = Object.freeze({ 13: 'chaos', 14: 'nature', 15: 'sorcery' });
 
 function ruleOf(state, prepared) {
+  if (VERSION === WARLORD && state.globals.combatTerrain in NODE_LAND_TYPE_AURAS
+    && state.globals.nodeAura !== NODE_LAND_TYPE_AURAS[state.globals.combatTerrain]) {
+    return 'node terrain without its aura';
+  }
   const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
   if (city.plane === 0) return null;
   if (prepared.a.state.Units[0].Sailing || prepared.b.state.Units[1].Sailing) {
@@ -659,7 +669,8 @@ function compareFixture(realm, context, name, args) {
     agree: card.verdict === 'ruling' && card.test === (RULE_TESTS[rule] || rule) && zero,
     recordsAgree: true, totalsCompared: true });
   const rule = ruleOf(state, prepared);
-  if (rule === 'Sailing with a stated city' || rule === 'Moats with City walls None') {
+  if (rule === 'Sailing with a stated city' || rule === 'Moats with City walls None'
+    || rule === 'node terrain without its aura') {
     return ruled(rule);
   }
   const made = specOf(context, state, prepared, ranged, !rule);

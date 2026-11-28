@@ -1608,6 +1608,28 @@ function casterContextFromFacts(factsA, factsB, globals) {
         + 'tile whose terrain class is water is an invalid matchup.' });
     }
   }
+  // A node land type stands only on a node's centre, of that node's realm (Reference docs/Caster
+  // binary/F971.evidence.md, *Verdict*: `GenerateNewGame` stores 14, 15, 13 with `Nodetype` 1, 2,
+  // 3, $005787CD, $005788B0, $00578993). `InitNodeAuraOn`, `NodeAuraOn`'s only writer, stores each
+  // node's `Nodetype` on every tile of the node, its centre among them, and reads no owner or warp
+  // ($005D9C23..$005D9C72, F459.11.evidence.md T4, F897.evidence.md); no other node's tiles reach
+  // a centre (F459.11.evidence.md T6, T7). So a node tile's aura is its own realm's, and a Combat
+  // tile terrain of a node beside a Node aura of another realm or none is an invalid matchup whose
+  // reason names both controls (user, 2026-11-28).
+  if (terrain.combat_terrain in CASTER_NODE_LAND_TYPE_AURAS) {
+    const aura = CASTER_NODE_LAND_TYPE_AURAS[terrain.combat_terrain];
+    if (globals.nodeAura !== aura) {
+      const label = field => globalField(field).options
+        .find(([value]) => value === globals[field])[1];
+      invalid.push({ reason: `the globals state the Combat tile terrain ${label('combatTerrain')} `
+        + `with Node aura ${label('nodeAura')}: a node's tile has its own realm's aura`,
+      test: 'Node aura', site: null,
+      detail: "A node land type stands only on a node's centre, of that node's realm "
+        + '(GenerateNewGame $005787CD, $005788B0, $00578993; F971.evidence.md), and '
+        + "InitNodeAuraOn, NodeAuraOn's only writer, stores the node's Nodetype on each of its "
+        + "tiles ($005D9C72; F459.11.evidence.md T4), so the tile's aura is that realm's." });
+    }
+  }
   // Moats with City walls None is an invalid matchup whose reason names both controls (user,
   // 2026-11-28): Fortification, the building Moats states, requires City Walls and replaces it
   // (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh of the city's
@@ -1723,6 +1745,11 @@ function casterPoxbearers(factsA, factsB, globals) {
 
 // MASTER.CAS's `LTGrassland`, the first land type that is not water.
 const CASTER_LAND_TYPE_GRASSLAND = 4;
+
+// The node aura (CASTER_NODE_AURAS) of each node land type, by its MASTER.CAS id: `LTChaosNode` 13,
+// `LTNatureNode` 14 and `LTSorceryNode` 15 (`MASTER.CAS~":Overland Tiles:"`), which
+// `GenerateNewGame` stores with `Nodetype` 3, 1 and 2 (F971.evidence.md E1).
+const CASTER_NODE_LAND_TYPE_AURAS = Object.freeze({ 13: 'chaos', 14: 'nature', 15: 'sorcery' });
 
 // CasterPreparation's terrain members (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): none
 // where `globals` is null (CoM2, and a card before its globals join it), else the globals'

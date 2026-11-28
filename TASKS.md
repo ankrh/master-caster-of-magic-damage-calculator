@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura. Category: faithfulness. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
@@ -172,17 +171,6 @@ where the computer's path differs, for the user to see. Leads from the F974 and 
 - F981: MoM 1.31 `0x889E4` `[0x889E4,0x89431)` and its table `[0x89431,0x89448)`, with `0x886A0`
   `[0x886A0,0x889DB)` and `0x89505` `[0x89505,0x8972C)`: who stores actions `0x66` and `0x67`,
   and whether arm `0x66` (`0x88D57`) can make a ranged exchange at distance with no ranged attack.
-
-### F972 — the node aura and a node combat tile
-
-Approved 2026-11-28 by the user in conversation. Warlord accepts a Combat tile terrain of one
-realm's node beside a Node aura of another realm or none. A node's tiles include its centre, and
-node centres are at least distance 4 apart (`Reference docs/Caster binary/F459.11.evidence.md`,
-T6/T7), so no node's centre is inside another's aura. With the shipped files a node land type
-stands only on a node's centre, and always of that node's realm
-(`Reference docs/Caster binary/F971.evidence.md`, *Verdict*).
-- F972 (**faithfulness**): refuse a matchup whose node-type Combat tile terrain's realm differs
-  from the Node aura, with a reason naming both controls (user, 2026-11-28: refuse once proved).
 
 ### F970 — CoM2 Holy Arms and Destiny
 
