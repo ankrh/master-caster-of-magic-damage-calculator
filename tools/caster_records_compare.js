@@ -67,10 +67,9 @@
 //     `FortressCity`; each ore on as many squares of its
 //     range, its own included, as its control states, each worked by no other city; and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
-//     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
-//     none; completed with the Magic Perimeter, Sorcerer's Stone, Alchemist's Guild and ore tiles
-//     that give the card's Weapon and Armor and leave the other ore blocks' reads as they were
-//     (`creationCityOf`).
+//     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp; completed
+//     with the Magic Perimeter, Sorcerer's Stone, Alchemist's Guild and ore tiles that give the card's
+//     Weapon and Armor and leave the other ore blocks' reads as they were (`creationCityOf`).
 //     `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
 //     as marked, and the two then disagree;
 //   - a Werewolves card's unit is `NewUnit` of High Men Spearmen, converted by its owner's
@@ -433,7 +432,7 @@ const RC_GENERIC = 14;
 const CURSING_ENCHANTMENTS = [4, 2];
 const CD_FOOD = 9;
 const PILLAR_FACES = { held: 0, lucky: 4 };
-const RIFT_FACES = { noWarp: 3, attack: 0, defense: 1, resistance: 2 };
+const RIFT_FACES = { attack: 0, defense: 1, resistance: 2 };
 const CREATION_POPULATION = 1000;
 // The inputs Warlord's Weapon and Armor state (the project CLAUDE.md's *Purpose and scope*), each a
 // MASTER.CAS id: `CEMagicPerimeter`, `CESorcererStone`, `BAlchemistGuild`; with `CEEvilPresence`,

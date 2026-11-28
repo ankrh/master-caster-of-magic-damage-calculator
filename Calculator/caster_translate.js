@@ -1027,7 +1027,7 @@ const CASTER_CITY_RANGE = Object.freeze([-2, -1, 0, 1, 2].flatMap(dx => [-2, -1,
   .filter(dy => !(Math.abs(dx) === 2 && Math.abs(dy) === 2))
   .map(dy => Object.freeze({ x: CASTER_CITY_SQUARE.x + dx, y: CASTER_CITY_SQUARE.y + dy }))));
 // The Chaos Rift warp each Creation city: Chaos Rift outcome states (`chaos_rift_warp`).
-const CASTER_CHAOS_RIFT_WARPS = Object.freeze({ noWarp: 0, attack: 1, defense: 2, resistance: 3 });
+const CASTER_CHAOS_RIFT_WARPS = Object.freeze({ attack: 1, defense: 2, resistance: 3 });
 
 // The buildings a Warlord city of `race` cannot have (CLAUDE.md, *Rulings*: the city-build
 // Ruling; `races.ini`'s `DisallowedBuilding…`), and building `b` with its prerequisites

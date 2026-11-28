@@ -107,10 +107,11 @@ const WARLORD_CREATION_ORES = Object.freeze([
 
 // The outcomes of the two draws of a Warlord unit's creation (CLAUDE.md, *Rulings*), as select
 // options `[value, label]`, the first the default: the creation city's Pillar of Faith, with the
-// unit made Lucky or not, and its Chaos Rift, with the warp it stored or none.
+// unit made Lucky or not, and its Chaos Rift, with the warp it stored; a draw that stores no warp
+// leaves the unit as no Chaos Rift does (`CreateUnit_CAS`, native/caster/scripts_warlord.c).
 const WARLORD_PILLAR_OF_FAITH = Object.freeze([['none', 'None'], ['held', 'Held, not Lucky'],
   ['lucky', 'Held, Lucky']].map(Object.freeze));
-const WARLORD_CHAOS_RIFT = Object.freeze([['none', 'None'], ['noWarp', 'Held, no warp'],
+const WARLORD_CHAOS_RIFT = Object.freeze([['none', 'None'],
   ['attack', 'Held, Warp: Attack'], ['defense', 'Held, Warp: Defense'],
   ['resistance', 'Held, Warp: Resist']].map(Object.freeze));
 // The most squares a city's range holds: the 21 `incityrange` admits, its own included
