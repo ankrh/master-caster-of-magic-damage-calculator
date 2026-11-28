@@ -1410,13 +1410,14 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 // (combat_spells.c) refuses a cast whose threshold no die passes. A group-15 spell's normal-unit
 // test reads the persistent record, which only Destiny of the conversions makes Fantastic
 // (`ValidUnitSpellTarget`, $0053DCC5; $0059A3E3), and a group-16 curse's the calculated one
-// ($0053DD20). The suspected game bugs are `Reference docs/CoM2 apparent bugs.md`'s. Where the
+// ($0053DD20). Holy Arms' grant reads the same persistent flag (`RecalculateUnits`, $005A1088),
+// so it and the group-15 spells exclude the same units. The suspected game bugs are `Reference docs/CoM2 apparent bugs.md`'s. Where the
 // helptext disagrees, the description states the binary (`Reference docs/Source
 // discrepancies.md`).
 const COM2_VERSION_NAME = 'CoM2 1.05.11';
 const COM2_TOHIT_FLOOR_LINE = 'To hit does not drop below 10%.';
 const COM2_GROUP15_TARGETS_LINE =
-  'Valid targets: normal units, including those made undead or Fantastic.';
+  'Valid targets: normal units, including those made undead or Fantastic\n(except by Destiny).';
 const COM2_RIDER_DELIVERY_LINE = "Also applies to the unit's ranged, thrown and breath attacks.";
 const COM2_GAZE_BACK_LINE = 'The unit also gazes at a unit that attacks it in melee.';
 const COM2_CHAOS_UNDEAD_LINE = 'An undead unit with this outcome is both a Chaos and a Death unit.';

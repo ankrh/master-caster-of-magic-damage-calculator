@@ -32,7 +32,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
-| 12 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
 | 13 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 14 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 15 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -170,15 +169,6 @@ where the computer's path differs, for the user to see. Leads from the F974 and 
 - F981: MoM 1.31 `0x889E4` `[0x889E4,0x89431)` and its table `[0x89431,0x89448)`, with `0x886A0`
   `[0x886A0,0x889DB)` and `0x89505` `[0x89505,0x8972C)`: who stores actions `0x66` and `0x67`,
   and whether arm `0x66` (`0x88D57`) can make a ranged exchange at distance with no ranged attack.
-
-### F970 — CoM2 Holy Arms and Destiny
-
-Approved 2026-11-28 by the user in conversation. Category: **documentation**. CoM2's Holy Arms
-description (`COM2_GROUP15_TARGETS_LINE`, `Calculator/control_tables.js`) says it reaches units
-"made … Fantastic". Destiny sets the persistent Fantastic flag (`$0059A3E3`), and Holy Arms' test
-reads it (`$005A1088`, `native/caster/recalculate.c`), so a unit under Destiny is probably not
-reached. Re-derive which conversions the test excludes, confirm with
-`tools/caster_attack_compare.js`, and correct the line and any description sharing it.
 
 ### F977 — the next batch of CoM2 bug reports
 

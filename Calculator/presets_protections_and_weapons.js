@@ -1202,6 +1202,17 @@ definePresets({
     b: { hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
+  holyArmsRefusedDestinyCoM2: {
+    desc: 'The owning-wizard Holy Arms grant reads the permanent Fantastic flag ($005A1088), which Destiny sets ($0059A3E3) earlier in the same recalculation. The unit under Destiny receives no Holy Weapon threshold: attack 2 doubled by Destiny to 4 stays at 30% for mean 1.200. Holy Weapon in effect would give 40%, 1.600.',
+    version: V_COM2,
+    a: { atk:2, hp:10, abilities: { destiny:true, holyArms:true } },
+    b: { hp:100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
+    vacuity: {
+      'a.ability.holyArms':
+        'Keep, and the absence is the rule under test: Holy Arms has to be on the card for its refusal under Destiny to be what is measured. Its grant refuses at `not B.Fantastic` ($005A1088, Units.RecalculateUnits.pas), so ablating it leaves the same 1.200. a.ability.destiny is the live half, doubling melee 2 to 4; holyArmsEligibleCoM2 is the card without Destiny, where the grant lands.',
+    },
+  },
   holyArmsCombatSummonedCustomCoM2: {
     desc: 'Combat Summoned has no effect on a custom card, since no summon spell creates its unit and so the summon that placed it, and its realm, are not known (user, 2026-10-28): the card is the normal unit holyArmsEligibleCoM2 states, which CombatSummonUnit\'s permanent Fantastic flag ($005CBFF2) never reaches. Holy Arms gives it +10% melee To Hit, so attack 2 produces mean 0.800 at 40%. The game cannot show the decision: no summon creates the card\'s unit.',
     version: V_COM2,
