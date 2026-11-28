@@ -29,18 +29,16 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 10 | **F974** | MoM 1.31, CP 1.60 and CoM 1: the human's click against the computer's attack path. Category: other. |
-| 11 | **F975** | CoM2 and Warlord: the human's click against the computer's attack path. Category: other. |
-| 12 | **F976** | MoM 1.31 and CoM 1: whether the human-attacker combat-start passes change a number. Category: other. |
-| 13 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
-| 14 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
-| 15 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
-| 16 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
-| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 21 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 7 | **F976** | MoM 1.31 and CoM 1: whether the human-attacker combat-start passes change a number. Category: other. |
+| 8 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
+| 9 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
+| 10 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
+| 11 | **F970** | CoM2 Holy Arms' valid-targets line and Destiny. Category: documentation. |
+| 12 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 13 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 14 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 15 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 16 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
 
 ### Later: heroes
 
@@ -156,22 +154,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### F974–F975 — the human's click against the computer's attack
-
-Approved 2026-11-28 by the user in conversation. Category: **other**. Which card is player 0 is
-arbitrary (CLAUDE.md, *Rulings*), so any difference between what the human's click may do and
-what the computer's attack decision may do is a dependence on it. The port models the human's
-click; the computer's attack path is unread. For each version, compare the two, read-only from
-the reconstructions: what can be attacked and from where, the ranged or melee choice, visibility
-and targeting tests, and anything else that differs. Report each difference to the user for
-discussion, not a fix; where the computer's path is not reconstructed, propose a binary
-reconstruction row.
-- F974: MoM 1.31, CP 1.60 and CoM 1: the click handler (`0x6D1AB`, `click_image_effect`'s
-  invisible-unit test at 131:0x7BF20) against the computer's unit turn (`0x8972C`) and the grid
-  fill's computer-controlled branch (CP 1.60 and CoM 1, `0x9E760`, `0x9E885`).
-- F975: CoM2 and Warlord: `@Ui@CombatUI`'s click (`Reference docs/Caster binary/F521.evidence.md`)
-  against `AICombatTurn` (`$006D40F5`).
 
 ### F976 — do the human-attacker combat-start passes change a number
 
