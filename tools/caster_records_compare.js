@@ -20,7 +20,8 @@
 // Calculator/control_tables.js), the assumed cast order the project CLAUDE.md makes a ruling, with
 // each row's spell id, addressing and conversion role; the card-state readers (`abilityUiDefs`,
 // `cardStateAbilityUiKey`, `abilityValueIsActive`, `unittypeIdsForVersion`); the headless
-// preparation `casterPrepareCards`; and the game's own data the generators read out of Caster.exe
+// preparation `casterPrepareCards`; the race the combat city's City race states
+// (`casterCombatCityRace`), whose race for another than the home race is a convention; and the game's own data the generators read out of Caster.exe
 // and its INI files (`VERSION_DATA`).
 //
 // Conventions of the mapping (each a choice, not a derivation):
@@ -462,7 +463,8 @@ function useRealm({ realm, context }, version = COM2) {
   VERSION = version;
   const data = VERSION_DATA[version];
   const bound = bindings(context, [...Object.values(data), 'abilityUiDefs', 'cardStateAbilityUiKey',
-    'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards']);
+    'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards',
+    'casterCombatCityRace']);
   R = { realm, ...bound };
   for (const [key, name] of Object.entries(data)) R[key] = bound[name];
 }
@@ -1018,10 +1020,12 @@ function specOf(state, side) {
   const buildings = VERSION === WARLORD ? Object.keys(CITY_BUILDINGS).filter(key => g[key]) : [];
   if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length
     || thirdEnchantments.length || buildings.length) {
-    // Warlord states the city's race and unrest (City race, City unrest); CoM2's race is 0, which
-    // no compared field reads.
+    // Warlord states the city's race and unrest (City race, against the overland defender's Home
+    // race, and City unrest); CoM2's race is 0, which no compared field reads.
     const warlordCity = VERSION === WARLORD;
-    spec.city = { owner: defender, race: warlordCity ? Number(g.cityRace) : 0, ...TILE,
+    const cityRace = warlordCity ? R.casterCombatCityRace(g.cityRace,
+      Number(state[g.strategicDefender === 'a' ? 'a' : 'b'].abilities.homeRace)) : 0;
+    spec.city = { owner: defender, race: cityRace, ...TILE,
       buildings: { ...(g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {}),
         ...Object.fromEntries(buildings.map(key => [CITY_BUILDINGS[key], 1])) },
       enchantments: Object.fromEntries([

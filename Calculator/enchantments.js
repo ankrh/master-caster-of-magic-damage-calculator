@@ -6,7 +6,7 @@
 
 // Warlord's playable races, as select options `[value, label]`: each `races.ini` section stating
 // `Playable=1`, its value the section's id (a MASTER.CAS `RC…` id) and its label the section's
-// `Name`. A wizard's home race and the combat city's race are one of them.
+// `Name`. A wizard's home race and the creation city's race are one of them.
 const WARLORD_PLAYABLE_RACES = Object.freeze(Object.entries(WARLORD_INI['races.ini'])
   .filter(([, race]) => race.playable === '1').map(([id, race]) => Object.freeze([id, race.name])));
 

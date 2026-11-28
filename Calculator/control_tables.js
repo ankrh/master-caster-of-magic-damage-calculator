@@ -2252,7 +2252,8 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     event); its Dishearten Prophecy, `CEDisheartenProphesy` (40) held by player 2, which the
 //     block after `UnitCalcPre.CAS!NOLUCKYSTAR!` reads; and its
 //     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
-//     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js); its Cloud
+//     `UnitCalcPre.CAS!NOTSPECIALIST!` compares with the strategic defender's home race, stated
+//     as that race or another (`casterCombatCityRace`, caster_translate.js); its Cloud
 //     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
 //     Night holders other than the cards' wizards (casterStatedWizards);
 //   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
@@ -2264,7 +2265,8 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     wizards (`EnterCombat.CAS~"IF (RETORT(A,Tactician)=0)"`, `UnitCalc.CAS!DROPSHIP!`), and Home
 //     race, which Lord Liberator reads of the strategic attacker past its research test, which no
 //     input passes (`UnitCalcPre.CAS~"IF ( CITYRACE(C) <> HOMERACE(A) )"`; casterOtherCardWizard,
-//     caster_translate.js);
+//     caster_translate.js), and against whose strategic defender's value the combat city's race
+//     is stated (casterCombatCityRace);
 //   - global, the combat city's Moats, Hive Network, Baray and Hillfort (MASTER.CAS `BMoats` 41,
 //     `BHiveNetwork` 48, `BBaray` 49, `BHillfort` 50), which `ISBUILT` reads
 //     (`UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`, `UnitCalc.CAS!NOTDEFENDER!`,
@@ -3883,9 +3885,11 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // The block after `UnitCalcPre.CAS!NOLUCKYSTAR!`, which tests the holder above player 0; the
   // holder is player 2 (CASTER_CITY_ENCHANTMENT_GLOBALS, caster_translate.js; CLAUDE.md, *Rulings*).
   disheartenProphecy: { tooltip: "Units of the city's army: −2 resistance." },
-  // `CITYRACE(C)`, read by `UnitCalcPre.CAS!NOTSPECIALIST!`'s block alone, Lord Liberator's being
-  // unreachable; `CDUNREST`, read by the Gospel block alone.
-  cityRace: { tooltip: "The city's race (see Lord Protector tooltip)." },
+  // `CITYRACE(C)`, read by `UnitCalcPre.CAS!NOTSPECIALIST!`'s block alone, against the overland
+  // defender's home race, Lord Liberator's being unreachable; `CDUNREST`, read by the Gospel block
+  // alone.
+  cityRace: { tooltip: "Whether the city's race is the overland defender's home race (see Lord\n"
+    + 'Protector tooltip).' },
   cityUnrest: { tooltip: "The city's unrest (see Gospel of Evangelism tooltip)." },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads

@@ -421,7 +421,8 @@ function customCardIdentityOffence(prefix, identity) {
 // The page state a saved state restores as. A Level its version retires is first converted
 // (`migratedSavedLevels`, `page_state.js`), a Warlord ore count that became a checkbox restores
 // as it (`migratedSavedOreChecks`, `page_state.js`), a missing later globals control restores as
-// off (`migratedSavedGlobals`, `page_state.js`), and a global, a card number or a matrix row above its
+// off (`migratedSavedGlobals`, `page_state.js`), a Warlord City race that names a race restores
+// as the option meaning the same (`migratedSavedCityRace`, `page_state.js`), and a global, a card number or a matrix row above its
 // version's range at the highest value it offers (`migratedSavedRanges`, `page_state.js`). Each
 // roster card then takes the fields its record states from the record
 // (`savedCardWithRosterStatement`, `page_state.js`), and a hero's in a version that offers no
@@ -445,8 +446,8 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  blob = migratedSavedRanges(migratedSavedGlobals(migratedSavedOreChecks(
-    migratedSavedLevels(blob))));
+  blob = migratedSavedRanges(migratedSavedCityRace(migratedSavedGlobals(migratedSavedOreChecks(
+    migratedSavedLevels(blob)))));
   const saved = isPlainStateObject(blob.selections) ? blob.selections : {};
   const sides = Object.fromEntries(['a', 'b'].map(side => [side, savedHeroSelectionAsCustom(
     saved[side], savedCardWithRosterStatement(blob[side], saved[side], version), version)]));

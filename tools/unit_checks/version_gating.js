@@ -90,7 +90,7 @@ function globalsWithEveryEnchantmentOn(version) {
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: 'defender',
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
-    gospelOfEvangelism: true, pestilence: true, cityRace: '8', cityUnrest: '-3', combatTile: 'water',
+    gospelOfEvangelism: true, pestilence: true, cityRace: 'other', cityUnrest: '-3', combatTile: 'water',
     combatMineral: '4',
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
@@ -324,7 +324,7 @@ function runVersionGateDivergenceChecks(ctx) {
     assertEqual(gated.hurricaneHolders,
       globalEnchantmentAllowedForVersion('hurricaneHolders', version) ? '2' : '0',
       `the Hurricane holder count survives exactly where the version has it (${version})`);
-    assertEqual(gated.cityRace, globalEnchantmentAllowedForVersion('cityRace', version) ? '8' : '0',
+    assertEqual(gated.cityRace, globalEnchantmentAllowedForVersion('cityRace', version) ? 'other' : 'home',
       `the City race survives exactly where the version has it (${version})`);
     assertEqual(gated.cityUnrest,
       globalEnchantmentAllowedForVersion('cityUnrest', version) ? '-3' : '0',

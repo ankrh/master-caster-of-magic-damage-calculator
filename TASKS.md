@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4.5 | **F991** | Warlord City race: two options, the defender's home race or another. Category: other. |
 | 4.6 | **F992** | Warlord Gospel of Evangelism and City unrest: one number. Category: other. |
 | 4.7 | **F993** | Warlord Moats folded into the City walls select. Category: other. |
 | 4.8 | **F994** | CoM2 and Warlord Undead marker and Animated earlier: one select. Category: other. |
@@ -84,8 +83,6 @@ terrain change (3d7ba70b). Category: **other**. Each row drops options or merges
 a control offers only what changes a number, and no combination is only refused. A row that
 changes a CLAUDE.md Ruling proposes the new text in PROPOSALS.md in the same change. Re-derive
 every read before relying on it; the audit's pointers are leads.
-- F991: the combat city's race is read only by the Lord Protector block, against the owner's home
-  race.
 - F992: City unrest is read only by the Gospel of Evangelism block before
   `UnitCalcPre.CAS!NOTGOSPEL!`; unrest can be negative.
 - F993: Moats with City walls None is refused (`caster_translate.js`).

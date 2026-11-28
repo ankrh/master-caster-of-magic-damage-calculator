@@ -217,10 +217,13 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'baray', type: 'bool', frame: 'city', city: true },
   { key: 'hiveNetwork', type: 'bool', frame: 'city', city: true },
   // Warlord: the strategic attacker's Gospel of Evangelism and Pestilence on the combat city, and
-  // the city's race and unrest, which only a stated city has.
+  // the city's race and unrest, which only a stated city has. The race is stated only as the
+  // strategic defender's home race or another, the one comparison its read makes
+  // (casterCombatCityRace, caster_translate.js).
   { key: 'gospelOfEvangelism', type: 'bool', frame: 'city', city: true },
   { key: 'pestilence', type: 'bool', frame: 'city', realm: 'death', city: true },
-  { key: 'cityRace', type: 'select', frame: 'city', options: WARLORD_PLAYABLE_RACES },
+  { key: 'cityRace', type: 'select', frame: 'city',
+    options: [['home', "Overland defender's home race"], ['other', 'Another race']] },
   { key: 'cityUnrest', type: 'num', min: -99, max: 99, frame: 'city' },
   // The defending city's wards, one per warded realm in the card's realm group order. Spell Ward
   // is a Sorcery spell (CoM 1 SPELLDAT record 72), so each is coloured Sorcery whatever realm it

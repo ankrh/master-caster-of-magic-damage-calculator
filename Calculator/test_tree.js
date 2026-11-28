@@ -263,7 +263,7 @@ const TEST_TREE = [
       },
       {
         name: 'Guardian',
-        keys: ['guardianNeedsCityCoM2', 'guardianToDefendCoM2', 'guardianToHitCoM', 'lordProtectorOverlandDefenderWarlord', 'lordProtectorStrategicAttackerWarlord'],
+        keys: ['guardianNeedsCityCoM2', 'guardianToDefendCoM2', 'guardianToHitCoM', 'lordProtectorOverlandDefenderWarlord', 'lordProtectorStrategicAttackerWarlord', 'lordProtectorCityOfHomeRaceWarlord', 'lordProtectorCityOfAnotherRaceWarlord'],
       },
       {
         name: 'Haste',

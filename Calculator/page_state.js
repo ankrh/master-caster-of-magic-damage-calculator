@@ -523,6 +523,46 @@ function migratedSavedOreChecks(blob) {
   return migrated;
 }
 
+// The saved page state `blob` with a Warlord City race that names a race (`WARLORD_PLAYABLE_RACES`,
+// `enchantments.js`), the control's options before it offered only the overland defender's home
+// race or another, stated by the option meaning the same: 'home' where the race is the home race
+// of the overland defender's card, else 'other'. The page's globals read card a's or b's Home
+// race, at its off value where the saved card omits it (`savedCardState`); the matrix's global
+// row reads its own Overland defender and Home race rows, each at its off value where it is not
+// enabled (`matrixGlobalValue`, `ui_matrix_properties.js`). Any other value is left for the
+// restore's checks, and so is a part that is not a saved object.
+function migratedSavedCityRace(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const retired = value => WARLORD_PLAYABLE_RACES.some(([id]) => id === value);
+  const homeRace = abilityUiDefs().find(abil => cardStateAbilityUiKey(abil) === 'homeRace');
+  const homeOff = versionGatedClearedValue(homeRace, 'com2_warlord_1.5.12.9');
+  const defenderOff = fieldOffValue(globalField('strategicDefender'));
+  const stated = (race, home) => (race === home ? 'home' : 'other');
+  const migrated = { ...blob };
+  const globals = blob.globals;
+  if (isObject(globals) && retired(globals.cityRace)) {
+    const side = globals.strategicDefender ?? defenderOff;
+    const card = isObject(blob[side]) && isObject(blob[side].abilities) ? blob[side].abilities : {};
+    migrated.globals = { ...globals,
+      cityRace: stated(globals.cityRace, card.homeRace ?? homeOff) };
+  }
+  const matrix = blob.matrix;
+  if (isObject(matrix) && Array.isArray(matrix.global)) {
+    const value = (rows, key, off) => {
+      const row = Array.isArray(rows) && rows.find(r => isObject(r) && r.key === key);
+      return row && row.enabled ? row.value : off;
+    };
+    const side = value(matrix.global, 'strategicDefender', defenderOff);
+    const home = value(matrix[side], cardStateAbilityUiKey(homeRace), homeOff);
+    if (matrix.global.some(row => isObject(row) && row.key === 'cityRace' && retired(row.value))) {
+      migrated.matrix = { ...matrix, global: matrix.global.map(row => (isObject(row)
+        && row.key === 'cityRace' && retired(row.value)
+        ? { ...row, value: stated(row.value, home) } : row)) };
+    }
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

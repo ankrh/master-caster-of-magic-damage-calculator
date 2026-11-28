@@ -75,8 +75,9 @@
 //     `CentralStructure` does not read as an outpost's, with City Walls where City walls is not
 //     None, and the city enchantments the globals state, each held by its owner, or by the
 //     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord it also
-//     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS), and its race and its
-//     unrest are the globals' City race and City unrest; in CoM2 they are not stated: no ported
+//     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS), its race is the one the
+//     globals' City race states against the strategic defender's home race
+//     (casterCombatCityRace), and its unrest is the globals' City unrest; in CoM2 they are not stated: no ported
 //     routine reads them. Its buildings are then as the refresh of its replaced buildings leaves
 //     them (native/caster/prepare.c). The units are on its square, the strategic attacker's
 //     unit having moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's
@@ -1642,10 +1643,13 @@ function casterContextFromFacts(factsA, factsB, globals) {
       + 'block (UnitCalc.CAS!NOTGOBLINCOUNT! block), so a count of 0 contradicts it '
       + '(CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting).' });
   }
+  // Each card's wizard as the other card's preparation reads it; the strategic defender's home
+  // race is also the one the combat city's race is stated against (casterCombatCity).
+  const otherCard = { a: casterOtherCardWizard(factsB, version, 'b'),
+    b: casterOtherCardWizard(factsA, version, 'a') };
+  const defenderWizard = globals.strategicDefender === 'a' ? otherCard.b : otherCard.a;
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
-    wizards: casterStatedWizards(version, globals),
-    otherCard: { a: casterOtherCardWizard(factsB, version, 'b'),
-      b: casterOtherCardWizard(factsA, version, 'a') },
+    wizards: casterStatedWizards(version, globals), otherCard,
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
@@ -1655,7 +1659,7 @@ function casterContextFromFacts(factsA, factsB, globals) {
     hurricaneHolders: casterHurricaneHolders(version, globals),
     uphillBattle: casterUphillBattle(version, globals),
     strategicDefender: casterStrategicDefender(globals),
-    combatCity: casterCombatCity(city ? globals : null) };
+    combatCity: casterCombatCity(city ? globals : null, defenderWizard.home_race) };
 }
 
 // What the card on `side`, of facts `facts` (casterContextFacts), states of its wizard that the
@@ -1825,11 +1829,28 @@ function casterStrategicDefender(globals) {
   return CASTER_CARD_UNIT[globals.strategicDefender];
 }
 
+// The combat city's race (`Cities[2].Race`) that the globals' City race states against
+// `defenderHomeRace`, the strategic defender's home race: that race for "Overland defender's home
+// race", else the first playable race other than it (a convention). Its one read on a click's
+// path compares it with that home race (`UnitCalcPre.CAS!NOTSPECIALIST!`'s block, whose owner is
+// not `OVERLANDACTIVEPLAYER`); Lord Liberator's reads are unreachable, and `CreateUnit.CAS`'s
+// reads the city that built the unit.
+function casterCombatCityRace(cityRace, defenderHomeRace) {
+  if (cityRace === 'home') return defenderHomeRace;
+  if (cityRace !== 'other') {
+    throw new Error(`Preparation: City race ${JSON.stringify(cityRace)} is none of the options `
+      + 'its control offers.');
+  }
+  const other = WARLORD_PLAYABLE_RACES.find(([id]) => Number(id) !== defenderHomeRace);
+  return Number(other[0]);
+}
+
 // CasterPreparation's combat city members (conventions): none where `globals` is null, else the
 // city the globals state, with its City walls, the city enchantments its globals mark, each held
 // by its holder (CASTER_CITY_ENCHANTMENT_GLOBALS), and, where the version offers them, its
-// buildings, its race and its unrest. It is the strategic defender's (`strategic_defender`).
-function casterCombatCity(globals) {
+// buildings, its race (casterCombatCityRace, against `defenderHomeRace`) and its unrest. It is the
+// strategic defender's (`strategic_defender`).
+function casterCombatCity(globals, defenderHomeRace) {
   const holders = new Array(CASTER_CITY_ENCHANTMENTS).fill(-1);
   const buildings = new Array(CASTER_CITY_BUILDINGS).fill(0);
   if (!globals) {
@@ -1866,14 +1887,7 @@ function casterCombatCity(globals) {
   built.forEach((field, k) => { buildings[k] = CASTER_CITY_BUILDING_GLOBALS[field]; });
   let race = 0;
   let unrest = 0;
-  if (offered('cityRace')) {
-    const option = globalField('cityRace').options.find(([value]) => value === globals.cityRace);
-    if (!option) {
-      throw new Error(`Preparation: City race ${JSON.stringify(globals.cityRace)} is none of the `
-        + 'races its control offers.');
-    }
-    race = Number(option[0]);
-  }
+  if (offered('cityRace')) race = casterCombatCityRace(globals.cityRace, defenderHomeRace);
   if (offered('cityUnrest')) {
     unrest = numberControlEntry(fieldNumberRange(globalField('cityUnrest'), globals.version),
       globals.cityUnrest);
