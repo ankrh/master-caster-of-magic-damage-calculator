@@ -138,7 +138,8 @@ function casterPreparationRun(state, side, context, options) {
 // One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
 // `state` on `side` under `context` (casterCreatePreparationContext; casterPreparationRun). A
 // traced preparation also carries its stat chains (`modifierTraces`, casterStatChains); an
-// untraced one has none. A summon the combat spellbook refuses on every square of its side makes
+// untraced one has none. Its `invalid` is the card's own (casterTranslateCard), then what the
+// preparation leaves (casterPreparationInvalid). A summon the combat spellbook refuses on every square of its side makes
 // no unit (`combat_summon`, native/caster/requests.c), so its card has neither request outcomes
 // nor stat chains.
 function casterPrepareUnit(state, side, context, options = {}) {
@@ -146,9 +147,9 @@ function casterPrepareUnit(state, side, context, options = {}) {
     { trace: !!options.trace });
   if (unsupported) return { supported: false, side, context, unsupported, invalid: [] };
   const k = CASTER_CARD_UNIT[side];
-  const invalid = casterPreparationInvalid({ summonSite: run.state.summon_site,
-    terrainRefusal: run.state.terrain_refusal, dead: run.state.BaseUnits[k].dead }, side,
-  input.source.damage);
+  const invalid = [...input.invalid, ...casterPreparationInvalid({
+    summonSite: run.state.summon_site, terrainRefusal: run.state.terrain_refusal,
+    dead: run.state.BaseUnits[k].dead }, side, input.source.damage)];
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
     source: input.source, requests: run.state.summon_site ? []
       : casterRequestOutcomes(input.requests, run.state, side, context.globals.version),
@@ -167,8 +168,9 @@ function casterMatrixUnit(state, side, context) {
   const k = CASTER_CARD_UNIT[side];
   const read = casterEngineStateReader(run.stateBytes);
   const summonSite = read('summon_site');
-  const invalid = casterPreparationInvalid({ summonSite, terrainRefusal: read('terrain_refusal'),
-    dead: read('BaseUnits', k, 'dead') }, side, input.source.damage);
+  const invalid = [...input.invalid, ...casterPreparationInvalid({ summonSite,
+    terrainRefusal: read('terrain_refusal'), dead: read('BaseUnits', k, 'dead') }, side,
+  input.source.damage)];
   if (!summonSite) {
     casterRequestOutcomes(input.requests, { outcome: read('outcome'),
       outcome_caster: read('outcome_caster'), outcome_overland: read('outcome_overland'),

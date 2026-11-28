@@ -34,9 +34,10 @@ const WARLORD_MINERALS = Object.freeze([['0', 'None'], ['1', 'Wild Game'], ['2',
 // control set.md`, D1): [key, label, MASTER.CAS id]. Its buildings (`B…`, `ISBUILT`), each one
 // that changes a number at the click: not the Caravanserai, which changes only movement, the
 // Animist's Guild, read only beside Call the Wild, which is not offered (CLAUDE.md, *Purpose and
-// scope*), or Barracks and the War College, whose veterancy the card's experience replaces.
+// scope*), Barracks and the War College, whose veterancy the card's experience replaces, or the
+// Alchemist's Guild, whose weapons the card's Weapon and Armor state (CLAUDE.md, *Purpose and
+// scope*; casterCreationCity, caster_translate.js).
 const WARLORD_CREATION_BUILDINGS = Object.freeze([
-  ['creationAlchemistsGuild', "Creation city: Alchemist's Guild", 19],
   ['creationLavaSmelter', 'Creation city: Lava Smelter', 45],
   ['creationMilitaryWorkshop', 'Creation city: Military Workshop', 54],
   ['creationBaray', 'Creation city: Baray', 49],
@@ -63,12 +64,11 @@ const WARLORD_CREATION_BUILDINGS = Object.freeze([
 // Its city enchantments (`CE…`, `CITYENCHANT`), [key, label, id, role]: a held enchantment, or
 // one whose block draws, whose control also states the draw's outcome. Not Consecration, which is
 // not offered (CLAUDE.md, *Purpose and scope*), or the Altar of Battle, whose veterancy the card's
-// experience replaces, or Chaos' Blessing, whose Chaos Channel the Chaos Channels controls state
-// (CLAUDE.md, *Purpose and scope*).
+// experience replaces, Chaos' Blessing, whose Chaos Channel the Chaos Channels controls state, or
+// Magic Perimeter and Sorcerer's Stone, whose weapons the card's Weapon and Armor state (CLAUDE.md,
+// *Purpose and scope*).
 const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
   ['creationEvilPresence', 'Creation city: Evil Presence', 4, 'enchantment'],
-  ['creationMagicPerimeter', 'Creation city: Magic Perimeter', 42, 'enchantment'],
-  ['creationSorcerersStone', "Creation city: Sorcerer's Stone", 33, 'enchantment'],
   ['creationHeavenlyLight', 'Creation city: Heavenly Light', 22, 'enchantment'],
   ['creationNecropolis', 'Creation city: Necropolis', 32, 'enchantment'],
   ['creationPillarOfFaith', 'Creation city: Pillar of Faith', 31, 'drawn'],
@@ -261,9 +261,8 @@ const ENCHANTMENT_DEFS = [
     group: 'Enchantments' },
   // Warlord: what `CreateUnit.CAS` reads of the owning wizard, and the city that built the unit
   // (WARLORD_CREATION_BUILDINGS, above): whether one did, its race (read for a
-  // generic unit), whether it is the fortress and starves, its buildings and enchantments, the
+  // generic unit), whether it starves, its buildings and enchantments, the
   // outcome of the draw of its Pillar of Faith and of its Chaos Rift, and its ores in range.
-  { key: 'alchemist', type: 'bool', group: 'Enchantments' },
   { key: 'enlightenment', type: 'bool', group: 'Enchantments', realm: 'life' },
   { key: 'naturalSelection', type: 'bool', group: 'Enchantments', realm: 'nature' },
   { key: 'rocketry', type: 'bool', group: 'Enchantments' },

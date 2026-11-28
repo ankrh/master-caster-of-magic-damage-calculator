@@ -2324,8 +2324,8 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     which `UnitCalc.CAS!NOTCOUNTMECHANIC!`'s count reads;
 //   - what `CreateUnit.CAS` reads of the owning wizard: Rocketry (390), Military Drilling (389),
 //     Heat Power Engine (385), Temporal Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad
-//     (391) and Magitek Science (`STMagitekMaterialScience`, 394) researched; the Alchemist (1) and
-//     Artificer (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural
+//     (391) and Magitek Science (`STMagitekMaterialScience`, 394) researched; the Artificer (13)
+//     retort; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural
 //     Selection (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads
 //     Crusade with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
 //   - research, Obsolescence Rearmament (384), which only `OverlandEndTurn.CAS`'s pass reads: its
@@ -2432,7 +2432,6 @@ const WARLORD_PORTED = Object.freeze({
   armorcladReform: { kind: 'research', index: 391 },
   magitekScience: { kind: 'research', index: 394 },
   obsolescenceRearmament: { kind: 'research', index: 384 },
-  alchemist: { kind: 'retort', index: 1 },
   artificer: { kind: 'retort', index: 13 },
   crusade: { kind: 'wizardGlobal', index: 18 },
   survivalInstinct: { kind: 'wizardGlobal', index: 24 },
@@ -2565,7 +2564,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['gaiaMastery', 'Specialist Gaia Mastery'], ['aetherMastery', 'Specialist AEther Mastery'],
     ['chaosMastery', 'Specialist Chaos Mastery'], ['lifeMastery', 'Specialist Life Mastery'],
     ['deathMastery', 'Specialist Death Mastery'], ['lordProtector', 'Lord Protector'],
-    ['homeRace', 'Home race'], ['alchemist', 'Alchemist retort'],
+    ['homeRace', 'Home race'],
     ['enlightenment', 'Enlightenment'], ['naturalSelection', 'Natural Selection'],
     ['rocketry', 'Rocketry'], ['militaryDrilling', 'Military Drilling'],
     ['heatPowerEngine', 'Heat Power Engine'], ['temporalEngineering', 'Temporal Engineering'],
@@ -3306,16 +3305,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'tooltip).' },
 
   // The research and retorts `CreateUnit.CAS` reads, for a unit Built in a city.
-  // Alchemist: `CreateUnit.CAS!NOLOGISTIC!` block's base magic weapons, read by
-  // `ApplyMagicWeapons` (`MagicWeaponBonusHit` 10).
-  alchemist: { tooltip: 'Built in a city that is not Barbarian: gives Magic weapons, which are\n'
-    + 'magical weapons: +10% To hit for melee, thrown, missile and boulder\nattacks.' },
   // Artificer: `CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`,
   // whose base attack is the calculated attack, which `NewUnit`'s `RecalculateUnits` computed
-  // ($00596D4A), plus 1.
-  artificer: { tooltip: 'Built in a city, Mechanical units: gives Magic weapons, which are '
-    + 'magical\nweapons: +10% To hit for melee, thrown, missile and boulder attacks.\n'
-    + '+1 ranged strength, +1 defense and +2 resistance.\n'
+  // ($00596D4A), plus 1. Its base `EncMagic` is a grant the card's Weapon states
+  // (casterCreationCity, caster_translate.js).
+  artificer: { tooltip: 'Built in a city, Mechanical units: +1 ranged strength, +1 defense and '
+    + '+2\nresistance. Their weapons are Magic or better (see Weapon tooltip).\n'
     + 'Its melee strength becomes its calculated melee strength when built, plus\n'
     + "1: bonuses and penalties it had then (such as Crusade's level) are kept\n"
     + 'and apply again; a unit without a melee attack can gain one.' },
@@ -3392,8 +3387,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'tooltip), which has the buildings the unit requires and those its\n'
     + 'Creation city controls mark (see their tooltips), and every building\n'
     + 'each of them requires.\n'
-    + 'Needed for the Creation city controls, and for the grants that research,\n'
-    + 'retorts and global enchantments make to a unit built in a city.\n'
+    + 'Needed for the Creation city controls, for the weapons and Orihalcon the\n'
+    + 'Weapon and Armor state (see Weapon tooltip), and for the grants that\n'
+    + 'research, retorts and global enchantments make to a unit built in a city.\n'
     + 'Midget Submarines: grants Invisibility (see Invisibility tooltip).' },
   // The generic-unit conversion, from `CreateUnit.CAS!NOLOGISTIC!` to
   // `CreateUnit.CAS!NOTGENERIC!`, of a unit of base race `RCGeneric` other than the Settlers (type
@@ -3428,29 +3424,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `CreateUnit.CAS!HASEVILPRESENCE!` block: `BASETURN()` is 1 and `POPUNITS` 1, and the city's
   // food 0 where it starves; the stat floor ($005A67C4) bounds the melee strength.
   creationFamine: { tooltip: '−1 melee strength and −2 defense.' },
-  // The Sorcerer's Stone or Alchemist's Guild block, after the Magic Perimeter block: the ore level
-  // (Mithril 1, Adamantium 2, Lava Smelter +1, both buildings +1), read by `ApplyMagicWeapons`
-  // ($00598D88: material 1 for Mithril, 2 for Adamantium, `MagicWeaponBonusHit` 10) and the
-  // Orihalcon block ($005A0E6F). Strategic Logistic's ores are not reached: no input states it.
-  creationAlchemistsGuild: { tooltip: 'Not in Barbarian cities.\n'
-    + 'Gives Magic weapons, which are magical weapons: +10% To hit for melee,\n'
-    + 'thrown, missile and boulder attacks.\n'
-    + 'With Mithril in range, Mithril weapons instead: also +1 melee, missile,\n'
-    + 'boulder and thrown strength, and +1 defense.\n'
-    + 'With Adamantium in range, Adamantium weapons instead: +2 in place of +1.\n'
-    + "Lava Smelter, and Sorcerer's Stone, each raise the weapons a grade:\n"
-    + 'Magic, Mithril, Adamantium, then Adamantium with Orihalcon.\n'
-    + 'With Orihalcon in range, also gives Orihalcon: +2 magical ranged strength\n'
-    + 'and +1 resistance.' },
-  creationSorcerersStone: { tooltip: "Gives the weapons of an Alchemist's Guild (see Creation "
-    + "city: Alchemist's\nGuild tooltip); with an Alchemist's Guild, one grade higher." },
-  // The Magic Perimeter block, after the Artificer block: base `EncMagic`.
-  creationMagicPerimeter: { tooltip: 'Gives Magic weapons, which are magical weapons: +10% To hit '
-    + 'for melee,\nthrown, missile and boulder attacks.' },
-  // The ore level's +1, and `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range.
+  // The ore level's +1
+  // (`CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"`), which the
+  // Alchemist's Guild it requires (`buildings.ini` [45] `Requirement2=19`) makes at least 1, and `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range.
   creationLavaSmelter: { tooltip: 'Only in Dwarf cities.\n'
-    + "The city also has an Alchemist's Guild, whose weapons are one grade\n"
-    + "higher (see Creation city: Alchemist's Guild tooltip).\n"
+    + "The city also has an Alchemist's Guild: the unit's weapons are Mithril\n"
+    + 'or better (see Weapon tooltip).\n'
     + 'By the ores in range: Mithril and Adamantium grant Weapon Immunity, and\n'
     + 'Mithril and Crysx Missile Immunity (see ability tooltips); Mithril and\n'
     + 'Orihalcon grant Resist Elements, Adamantium and Orihalcon Elemental\n'
@@ -3527,8 +3506,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Light test reads ($005A707E); the ammunition changes no click.
   creationTreeOfMagic: { tooltip: 'Only in Dark Elf cities.\n'
     + 'The unit has mana (see Supreme Light tooltip).\n'
-    + "The city also has an Alchemist's Guild (see Creation city: Alchemist's\n"
-    + 'Guild tooltip).' },
+    + "The city also has an Alchemist's Guild: the unit's weapons are Magic or\n"
+    + 'better (see Weapon tooltip).' },
   // The faith terms of `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`'s Pillar of Faith block, where
   // `BParthenon` (24) is the Monastery.
   creationShrine: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith '
@@ -3554,14 +3533,16 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   creationHeavenlyLight: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of '
     + 'Faith tooltip).' },
   // What Evil Presence skips (above), of what the controls state: Magic Perimeter's block and the
-  // Sorcerer's Stone or Alchemist's Guild block (`CreateUnit.CAS~"ORELEVEL=0;"`), every building's
-  // block and Pillar of Faith's (the span to `CreateUnit.CAS!HASEVILPRESENCE!`), and of the
-  // research, retorts and global enchantments, Rocketry, Survival Instinct, Natural Selection and
-  // the enchantment block's Crusade, Enlightenment, Military Drilling and mechanical upgrades (to
-  // `CreateUnit.CAS!NOMECHUPGRADE!`). The Alchemist and Artificer retorts, the generic conversion,
-  // the famine, Chaos Rift and Necropolis precede or follow the skipped spans.
-  creationEvilPresence: { tooltip: "Blocks the grants of the city's buildings, Magic Perimeter, "
-    + "Sorcerer's\nStone and Pillar of Faith.\n"
+  // Sorcerer's Stone or Alchemist's Guild block (`CreateUnit.CAS~"ORELEVEL=0;"`), whose grants the
+  // Weapon and Armor state, every building's block and Pillar of Faith's (the span to
+  // `CreateUnit.CAS!HASEVILPRESENCE!`), and of the research, retorts and global enchantments,
+  // Rocketry, Survival Instinct, Natural Selection and the enchantment block's Crusade,
+  // Enlightenment, Military Drilling and mechanical upgrades (to `CreateUnit.CAS!NOMECHUPGRADE!`).
+  // The Artificer retort, the generic conversion, the famine, Chaos Rift and Necropolis precede or
+  // follow the skipped spans.
+  creationEvilPresence: { tooltip: "Blocks the grants of the city's buildings and Pillar of Faith.\n"
+    + "The unit's weapons are Normal, or the Artificer retort's Magic (see\n"
+    + 'Weapon tooltip).\n'
     + 'Blocks the grants to a unit built in a city of Crusade, Survival\n'
     + 'Instinct, Natural Selection, Enlightenment, Military Drilling, Rocketry,\n'
     + 'Heat Power Engine, Temporal Engineering, Energy Beam Weapons, Armorclad\n'
@@ -3587,19 +3568,19 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   creationChaosRift: { tooltip: "The warp the city's Chaos Rift gave the unit when it was built, "
     + 'with no\nresistance check (see the Warp tooltips).' },
   // The readers of each ore's `OREINRANGE` count: the Sorcerer's Stone or Alchemist's Guild block
-  // (`CreateUnit.CAS~"ORELEVEL=0;"`), the Lava Smelter block before
-  // `CreateUnit.CAS!NOLAVASMELTER!`, Natural Selection's before
+  // (`CreateUnit.CAS~"ORELEVEL=0;"`), whose grants the Weapon and Armor state, the Lava Smelter
+  // block before `CreateUnit.CAS!NOLAVASMELTER!`, Natural Selection's before
   // `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!` and Survival Instinct's
   // (`CreateUnit.CAS~"OREGUILED=%I("`).
   creationMithrilSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
-    + 'Smelter and\nNatural Selection (see their tooltips).' },
+    + 'Counted by the weapon grants (see Weapon tooltip), Lava Smelter and\n'
+    + 'Natural Selection (see their tooltips).' },
   creationAdamantiumSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
-    + 'Smelter and\nNatural Selection (see their tooltips).' },
+    + 'Counted by the weapon grants (see Weapon tooltip), Lava Smelter and\n'
+    + 'Natural Selection (see their tooltips).' },
   creationOrihalconSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
-    + "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
-    + 'Smelter and\nNatural Selection (see their tooltips).' },
+    + 'Counted by the weapon grants (see Weapon tooltip), Lava Smelter and\n'
+    + 'Natural Selection (see their tooltips).' },
   creationCrysxSquares: { tooltip: WARLORD_RESOURCE_TILES_LINE
     + 'Counted by Lava Smelter and Natural Selection (see their '
     + 'tooltips).' },

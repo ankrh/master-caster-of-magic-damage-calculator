@@ -180,10 +180,10 @@ definePresets({
   // an existing non-fantastic unit after Upgrade & Retrain.
   lavaSmelterReplacesAlchemistsGuildWarlord: {
     summary: 'A city with a Lava Smelter also counts the Alchemist\'s Guild it replaces, so its Dwarf Swordsmen get magic Mithril weapons.',
-    desc: 'The creation city states only Lava Smelter (45), and with it its prerequisites, the Alchemist\'s Guild (19) and the Library (16) (user, 2026-11-27). Before production, `CityProductionProgress` runs `@City@refreshreplacedbuildings` ($005F59BB), which sets `Buildings[19]` to 2 because Lava Smelter replaces the Alchemist\'s Guild (`BuildingTable[45].Replaces` = 19). `ISBUILT` counts any value of at least 1 (F938.evidence.md). So `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes, and its block grants magic weapons and, from Lava Smelter\'s "ORELEVEL=ORELEVEL+1;", Mithril. Marking both buildings gives the same 5.006 and 2.102. A unit with normal weapons gives 2.647 each way, and the guild alone gives magic weapons without Mithril: 3.767. The port gives these numbers. Check them against tools/caster_records_compare.js and tools/caster_attack_compare.js.',
+    desc: 'The creation city states only Lava Smelter (45), and with it its prerequisites, the Alchemist\'s Guild (19) and the Library (16) (user, 2026-11-27). Before production, `CityProductionProgress` runs `@City@refreshreplacedbuildings` ($005F59BB), which sets `Buildings[19]` to 2 because Lava Smelter replaces the Alchemist\'s Guild (`BuildingTable[45].Replaces` = 19). `ISBUILT` counts any value of at least 1 (F938.evidence.md). So `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes, and its block grants magic weapons and, from Lava Smelter\'s "ORELEVEL=ORELEVEL+1;", Mithril, which the card\'s Weapon states (CLAUDE.md, *Rulings*: the city-build Ruling); with Weapon Normal or Magic no city with a Lava Smelter built the unit, and the card is refused. A unit with normal weapons gives 2.647 each way, and magic weapons without Mithril 3.767. The port gives these numbers. Check them against tools/caster_records_compare.js and tools/caster_attack_compare.js.',
     version: V_WARLORD,
     aUnitName: 'Dwarf Swordsmen',
-    a: { abilities: { creationCity: true, creationLavaSmelter: true } },
+    a: { weapon: 'mithril', abilities: { creationCity: true, creationLavaSmelter: true } },
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944, regDmgToB: 5.006, sdRegDmgToB: 1.946 },
   },
@@ -191,10 +191,10 @@ definePresets({
   // --- Tree of Magic ---
   treeOfMagicPrerequisiteAlchemistsGuildWarlord: {
     summary: 'A city with a Tree of Magic also has its prerequisites, the Alchemist\'s Guild among them, so its Dark Elf Swordsmen get magic weapons.',
-    desc: 'The creation city states only Tree of Magic (56). The city also has every building it requires, transitively (`buildings.ini`: Tree of Magic requires the Wizard\'s Guild, 21, which requires the Sage\'s Guild, 17, which requires the Alchemist\'s Guild, 19) (user, 2026-11-27). Tree of Magic replaces only the Wizard\'s Guild, so the guild is in the city only as a prerequisite. `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes and the block grants magic weapons (+10% To hit), with no ore and no Lava Smelter: 3.767 to the Dwarf Swordsmen, as with the Alchemist\'s Guild marked alone. Without the prerequisites the Swordsmen keep normal weapons: 2.647. Tree of Magic\'s mana changes no melee click. Check the records against tools/caster_records_compare.js and the click against tools/caster_attack_compare.js.',
+    desc: 'The creation city states only Tree of Magic (56). The city also has every building it requires, transitively (`buildings.ini`: Tree of Magic requires the Wizard\'s Guild, 21, which requires the Sage\'s Guild, 17, which requires the Alchemist\'s Guild, 19) (user, 2026-11-27). Tree of Magic replaces only the Wizard\'s Guild, so the guild is in the city only as a prerequisite. `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes and the block grants magic weapons (+10% To hit), which the card\'s Weapon states (CLAUDE.md, *Rulings*: the city-build Ruling), with no ore and no Lava Smelter: 3.767 to the Dwarf Swordsmen. With Weapon Normal no city with a Tree of Magic built the unit, and the card is refused; normal weapons would give 2.647. Tree of Magic\'s mana changes no melee click. Check the records against tools/caster_records_compare.js and the click against tools/caster_attack_compare.js.',
     version: V_WARLORD,
     aUnitName: 'Dark Elf Swordsmen',
-    a: { abilities: { creationCity: true, creationTreeOfMagic: true } },
+    a: { weapon: 'magic', abilities: { creationCity: true, creationTreeOfMagic: true } },
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.058, sdDmgToA: 1.181, dmgToB: 3.767, sdDmgToB: 1.736, regDmgToA: 2.058, sdRegDmgToA: 1.184 },
   },
@@ -268,16 +268,16 @@ definePresets({
 
   // --- Artificer ---
   artificerMechanicalMeleeWarlord: {
-    desc: 'Artificer (Warlord): a mechanical unit built in a city of the Artificer\'s gets +1 melee (CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"; the creation-city Ruling: the grant needs Built in a city). atk 1 to 2, 100% hit vs 0 def: 2 dmg.',
+    desc: 'Artificer (Warlord): a mechanical unit built in a city of the Artificer\'s gets +1 melee (CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"; the creation-city Ruling: the grant needs Built in a city). Its Magic weapons are also the retort\'s grant, which the card\'s Weapon states. atk 1 to 2, 100% hit vs 0 def: 2 dmg.',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    a: { atk:1, hitChance:70, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalRangedWarlord: {
     desc: 'Artificer (Warlord): a mechanical unit built in a city of the Artificer\'s gets +1 ranged (the creation-city Ruling: the grant needs Built in a city). missile 1 → 2, 100% hit → 2 dmg',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -286,14 +286,14 @@ definePresets({
     desc: 'Artificer (Warlord): mechanical unit gets +1 armor. 5 atk vs 0 def + Artificer → 1 shield at 100% block → 4 dmg. B\'s counterattack is the ungated-melee-write rule: CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 1, and the retort\'s Magic Weapons grant puts it at 30+10 = 40% → 0.4',
     version: V_WARLORD,
     a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    b: { def:0, toBlkMod:70, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     expected: { dmgToA: 0.400, sdDmgToA: 0.490, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalResistanceWarlord: {
     desc: 'Artificer (Warlord): mechanical unit gets +2 resistance — CreateUnit.CAS!NOLOGISTIC!+13 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+2));", matching manual changelog 1.4.22 and the shipped helptext (Source discrepancies.md §6). Death Gaze vs res 5 → res 7 → pFail (10−7)/10 = 0.3 → 1 fig × 10 hp × 0.3 = 3 dmg (at +1 it would be res 6 → 4 dmg)',
     version: V_WARLORD,
     a: { hp:10, abilities: { deathGaze: 0 } },
-    b: { res:5, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    b: { res:5, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     // B's counterattack is the ungated script melee write (see artificerMechanicalDefenseWarlord): melee 1 at
     // 40% = 0.4, surviving the gaze 70% of the time → 0.28.
     expected: { dmgToA: 0.280, sdDmgToA: 0.449, dmgToB: 3.000, sdDmgToB: 4.583 },
@@ -301,7 +301,7 @@ definePresets({
   artificerMagicWeaponBypassesWIWarlord: {
     desc: 'Artificer (Warlord): a mechanical attacker built in a city of the Artificer\'s gets Magic Weapons, and so bypasses the defender\'s Weapon Immunity. atk 5 (+1 Artificer = 6, +10% to-hit from magic) vs 0 def + WI: WI bypassed, 6 dmg.',
     version: V_WARLORD,
-    a: { atk:5, hitChance:60, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    a: { atk:5, hitChance:60, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -331,14 +331,14 @@ definePresets({
     a: { atk:0, modernAttacks: { thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 5, type: 'fire' } },
     hitChance:70, hp:10,
-    abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
+    weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true } },
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
   },
   artificerDoomGazeUnchangedWarlord: {
     desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Artificer block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the melee the retort does create (CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" ungated, 40% with Magic Weapons). A write to it would give 6.000 + 0.4.',
     version: V_WARLORD,
-    a: { atk:0, hp:10, abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true, doomGaze: 5 } },
+    a: { atk:0, hp:10, weapon:'magic', abilities: { customAttribute: 'mechanical', artificer: true, creationCity: true, doomGaze: 5 } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.400, sdDmgToB: 0.490 },
   },

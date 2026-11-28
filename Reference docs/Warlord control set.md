@@ -236,6 +236,13 @@ Creation city is the fortress is retired with them (user, 2026-11-28): on a clic
 Archmage block reads the creation city's `ISFORTRESS`, so the creation city is no wizard's
 fortress.
 
+The card's Weapon and Armor state the creation city's weapon grants (user, 2026-11-28; CLAUDE.md,
+the city-build Ruling): the Magic Perimeter, Sorcerer's Stone and Alchemist's Guild controls and the
+Alchemist retort are retired, and `casterCreationCity` (`Calculator/caster_translate.js`) completes
+the city with the first of `WARLORD_CREATION_COMPLETIONS` that grants the stated weapons and
+Orihalcon; a card none grants is an invalid matchup. The retired inputs are read on a click's path
+only by `CreateUnit.CAS`'s weapon blocks, so completions with the same grant leave the same unit.
+
 **D4. Breakthrough (F334).** Warlord saved states hold `melee`/`meleeDef`/`none`; the checkbox
 retires them. CoM2 decided "no saved-state migrations". Same for Warlord, or a migration.
 

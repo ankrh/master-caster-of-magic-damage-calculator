@@ -47,7 +47,7 @@
 //     its number for one it reads as an integer, a checkbox on an integer key `CHECKBOX_VALUES`
 //     (Caster's 20 mana and Transport's 1: the card states only that the key is set), and in
 //     Warlord a control on a `CustomN` key the value `SLOT_KEYS` names;
-//   - a non-Fantastic unit whose Weapon is not Normal was built by `Newunitfromcity` in a city of
+//   - in CoM2 a non-Fantastic unit whose Weapon is not Normal was built by `Newunitfromcity` in a city of
 //     the card's player and the unit's race with Philosopher's Stone, at (20, 10) on plane 1 of 60
 //     by 40 tiles, with the Weapon's ore at (21, 10) and, for Armor Orihalcon, Orihalcon at
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
@@ -65,7 +65,9 @@
 //     range, its own included, as its control states, each worked by no other city; and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
 //     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
-//     none. `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
+//     none; completed with the Magic Perimeter, Sorcerer's Stone or Alchemist's Guild that give
+//     the card's Weapon and Armor (`WEAPON_COMPLETIONS`, the first that does).
+//     `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
 //     as marked, and the two then disagree;
 //   - a Werewolves card's unit is `NewUnit` of High Men Spearmen, converted by its owner's
 //     overland Lycanthropy (spell 173) as the first conversion of the overland stages, after which
@@ -424,6 +426,19 @@ const CD_FOOD = 9;
 const PILLAR_FACES = { held: 0, lucky: 4 };
 const RIFT_FACES = { noWarp: 3, attack: 0, defense: 1, resistance: 2 };
 const CREATION_POPULATION = 1000;
+// The inputs Warlord's Weapon and Armor state (the project CLAUDE.md's *Purpose and scope*), each a
+// MASTER.CAS id: `CEMagicPerimeter`, `CESorcererStone`, `BAlchemistGuild`; with `CEEvilPresence`,
+// `BLavaSmelter` and the three ores the weapon blocks read. The completions, smallest first.
+const CE_MAGIC_PERIMETER = 42;
+const CE_SORCERERS_STONE = 33;
+const CE_EVIL_PRESENCE = 4;
+const B_ALCHEMISTS_GUILD = 19;
+const B_LAVA_SMELTER = 45;
+const ORE_MITHRIL = 4;
+const ORE_ADAMANTIUM = 3;
+const WEAPON_COMPLETIONS = [{}, { perimeter: true }, { stone: true }, { guild: true },
+  { perimeter: true, stone: true }, { perimeter: true, guild: true }, { stone: true, guild: true },
+  { perimeter: true, stone: true, guild: true }];
 
 // Members not compared: the name string, and the record head.
 const IGNORED = new Set(['head', 'name']);
@@ -524,7 +539,7 @@ function unitOf(card, side) {
   if (summon.skip) return summon;
   // The city that built the unit (see the header): none for a unit a summon or Lycanthropy made.
   let city = null;
-  if (card.weapon !== 'normal' && !fantastic && !werewolf && !summon.spell) {
+  if (VERSION !== WARLORD && card.weapon !== 'normal' && !fantastic && !werewolf && !summon.spell) {
     if (!(card.weapon in WEAPON_ORES)) return { skip: `Weapon ${card.weapon}` };
     const ores = [];
     if (WEAPON_ORES[card.weapon] !== null) ores.push({ ...WEAPON_ORE_TILE, ore: WEAPON_ORES[card.weapon] });
@@ -536,7 +551,8 @@ function unitOf(card, side) {
   }
   if (VERSION === WARLORD && card.abilities.creationCity && !fantastic && !werewolf
       && !summon.spell) {
-    city = creationCityOf(card, side, fields || { race: section.keys.Race });
+    city = creationCityOf(card, side, fields
+      || { race: section.keys.Race, custom: { 19: section.keys.Custom19 || 0 } });
     if (city.skip) return city;
     unit.built = true;
   }
@@ -589,6 +605,49 @@ function creationCityOf(card, side, fields) {
     draws.push(PILLAR_FACES[a.creationPillarOfFaith]);
   }
   if (a.creationChaosRift && a.creationChaosRift !== 'none') draws.push(RIFT_FACES[a.creationChaosRift]);
+  // The card's Weapon and Armor (the city-build Ruling): the first of `WEAPON_COMPLETIONS` under
+  // which this instrument's reading of `CreateUnit.CAS`'s weapon blocks (`grantOf`) gives them,
+  // its Magic Perimeter and Sorcerer's Stone the card's player's, its Alchemist's Guild with its
+  // prerequisites, and none with a guild the race forbids; a card none gives is mapped
+  // uncompleted, and the two then disagree.
+  const forbidden = new Set(Object.entries(R.INI['races.ini'][race] || {})
+    .filter(([key]) => /^disallowedbuilding\d+$/.test(key)).map(([, v]) => Number(v)));
+  const guildBuildings = {};
+  const closure = b => {
+    if (guildBuildings[b]) return;
+    guildBuildings[b] = 1;
+    for (const field of ['requirement1', 'requirement2']) {
+      const r = Number(table[b][field]);
+      if (r >= 1 && r <= 100) closure(r);
+    }
+  };
+  closure(B_ALCHEMISTS_GUILD);
+  const guildAllowed = !Object.keys(guildBuildings).some(b => forbidden.has(Number(b)));
+  const has = ore => ores.some(o => o.ore === ore);
+  const grantOf = ({ perimeter, stone, guild }) => {
+    const evil = enchantments[CE_EVIL_PRESENCE] !== undefined;
+    let weapon = a.artificer === true && (fields.custom || {})[19] === 1 ? 'magic' : 'normal';
+    let armor = 'normal';
+    if (!evil && perimeter) weapon = 'magic';
+    if (!evil && (stone || guild)) {
+      let level = has(ORE_ADAMANTIUM) ? 2 : has(ORE_MITHRIL) ? 1 : 0;
+      if (buildings[B_LAVA_SMELTER]) level++;
+      if (stone && guild) level++;
+      weapon = ['magic', 'mithril', 'adamantium', 'adamantium'][Math.min(level, 3)];
+      if (level > 2 || has(ORE_ORIHALCON)) armor = 'orihalcon';
+    }
+    return { weapon, armor };
+  };
+  const completion = WEAPON_COMPLETIONS.find(c => {
+    if (c.guild && (buildings[B_ALCHEMISTS_GUILD] || !guildAllowed)) return false;
+    const g = grantOf({ ...c, guild: c.guild || !!buildings[B_ALCHEMISTS_GUILD] });
+    return g.weapon === card.weapon && g.armor === card.armor;
+  });
+  if (completion) {
+    if (completion.perimeter) enchantments[CE_MAGIC_PERIMETER] = PLAYER[side];
+    if (completion.stone) enchantments[CE_SORCERERS_STONE] = PLAYER[side];
+    if (completion.guild) Object.keys(guildBuildings).forEach(b => { buildings[b] = 1; });
+  }
   return { owner: PLAYER[side], race, ...BUILD_CITY_TILE, buildings, enchantments,
     plane_size: BUILD_PLANE_SIZE, ores, draws,
     fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } } };

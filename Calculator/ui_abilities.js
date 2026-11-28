@@ -1129,20 +1129,48 @@ const COM2_CONDITION_TOOLTIPS = Object.freeze({
   Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.",
 });
+// Warlord 1.5.12.9's Weapon and Armor, the grants of the city that built the unit (CLAUDE.md,
+// *Rulings*: the city-build Ruling; casterCreationCity, caster_translate.js): `CreateUnit.CAS`'s
+// Magic, Mithril and Adamantium weapons and Orihalcon, which the compiled `ApplyMagicWeapons` and
+// Orihalcon block read as in CoM2, with `MODDING.INI`'s `MagicWeaponBonusHit` 10, as CoM2's. The
+// completion is refused on a unit no city built, under Evil Presence, which skips the Magic
+// Perimeter and Sorcerer's Stone or Alchemist's Guild blocks, and where the marked buildings
+// (Lava Smelter and Tree of Magic need the Alchemist's Guild), ores in range or the Artificer
+// retort force another grant. Its other conditions are not described.
+const WARLORD_CONDITION_TOOLTIPS = Object.freeze({
+  Weapon: DOS_WEAPON_TABLE
+    + 'All three give magical weapons.\n'
+    + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
+    + 'Needs Built in a city (see Built in a city tooltip): the city has what\n'
+    + 'gives these weapons. Not under Evil Presence, or where the buildings,\n'
+    + 'ores in range or the Artificer retort the card marks give other weapons\n'
+    + '(see their tooltips).',
+  Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
+    + 'Needs Built in a city (see Built in a city tooltip), and Magic, Mithril\n'
+    + 'or Adamantium weapons: the city has what gives them with Orihalcon.\n'
+    + 'Not under Evil Presence, or where the buildings, ores in range or the\n'
+    + 'Artificer retort the card marks give other weapons (see their\n'
+    + 'tooltips).',
+});
 // A version's condition descriptions, or none where its port does not run them.
 function conditionTooltipTable(version) {
   if (isMoM131Version(version)) return MOM131_CONDITION_TOOLTIPS;
   if (isMoMCPVersion(version)) return CP160_CONDITION_TOOLTIPS;
   if (isCoM1Version(version)) return COM1_CONDITION_TOOLTIPS;
   if (version === V_COM2) return COM2_CONDITION_TOOLTIPS;
+  if (version === V_WARLORD) return WARLORD_CONDITION_TOOLTIPS;
   return null;
 }
 const CONDITION_TOOLTIP_KEYS = Object.freeze([...new Set([
   ...Object.keys(MOM131_CONDITION_TOOLTIPS), ...Object.keys(CP160_CONDITION_TOOLTIPS),
   ...Object.keys(COM1_CONDITION_TOOLTIPS), ...Object.keys(COM2_CONDITION_TOOLTIPS)])]);
+// Warlord describes only its Weapon and Armor: its other conditions keep the unported text.
 function conditionControlTooltip(key, version) {
   const table = conditionTooltipTable(version);
   if (!table) return UNPORTED_CONTROL_TOOLTIP;
+  if (table === WARLORD_CONDITION_TOOLTIPS && !Object.hasOwn(table, key)) {
+    return UNPORTED_CONTROL_TOOLTIP;
+  }
   return table[key] || '';
 }
 
