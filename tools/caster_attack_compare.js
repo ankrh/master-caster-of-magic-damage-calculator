@@ -469,8 +469,8 @@ function specOf(context, state, prepared, ranged, squared = true) {
 }
 
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
-// 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit with Sailing where the
-// fixed settings state a city), 'Moats with City walls None' (CLAUDE.md, Rulings; the card refuses
+// 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit whose base record has
+// Sailing where the fixed settings state a city; Sailing a script grants in the combat is exempt), 'Moats with City walls None' (CLAUDE.md, Rulings; the card refuses
 // it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), 'node terrain
 // without its aura' (user, 2026-11-28; the card refuses it at its Node aura, as above), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
@@ -493,7 +493,7 @@ function ruleOf(state, prepared) {
   }
   const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
   if (city.plane === 0) return null;
-  if (prepared.a.state.Units[0].Sailing || prepared.b.state.Units[1].Sailing) {
+  if (prepared.a.state.BaseUnits[0].Sailing || prepared.b.state.BaseUnits[1].Sailing) {
     return 'Sailing with a stated city';
   }
   if (VERSION === WARLORD && state.globals.fortification === true

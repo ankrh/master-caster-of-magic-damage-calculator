@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F983** | `tools/caster_attack_compare.js` `ruleOf`: the Sailing-with-a-city test reads the base record. Category: other. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
@@ -82,15 +81,6 @@ Category: **faithfulness**. Each computed Warlord fixture is to agree with
   each, so about 2 h for the corpus).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
-
-### F983 — the oracle tool's Sailing test
-
-Approved 2026-11-28 by the user in conversation. Category: **other**. `ruleOf`
-(`tools/caster_attack_compare.js`) refuses on `prepared.*.state.Units[k].Sailing`, the calculated
-record, so `sacredAncientInCityWarlord`, whose Sailing a script grants during the combat, is held
-to the Sailing-with-a-city deviation, which exempts that grant. The port reads the base record
-(`click_make_plan`, `native/caster/click.c`). Read the base record, then run the fixture through
-the oracle. Before F922's sweep.
 
 ### F984 — the oracle tool's redundant Warlord branch
 
