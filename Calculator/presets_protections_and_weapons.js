@@ -1309,10 +1309,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   weaponBelowLavaSmelterGrantNoEffectWarlord: {
-    desc: 'A Dwarf Swordsmen card built in a city with a Lava Smelter states Magic weapons. The Lava Smelter requires the Alchemist\'s Guild (buildings.ini [45] Requirement2=19), so the Sorcerer\'s Stone or Alchemist\'s Guild block runs and its "ORELEVEL=ORELEVEL+1;" makes the weapons at least Mithril (CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"): no completion of the city grants Magic weapons, so the Weapon has no effect (CLAUDE.md, *Rulings*: the city-build Ruling) and the unit keeps the Mithril its city grants. The numbers are lavaSmelterReplacesAlchemistsGuildWarlord\'s, this pair with Weapon Mithril: 5.006 and 2.102; Magic weapons would give 3.767. The records instrument (tools/caster_records_compare.js) agrees, and the attack instrument (tools/caster_attack_compare.js) agrees sampled.',
+    desc: 'A Dwarf Swordsmen card built in a city with its racial building, a Lava Smelter, states Magic weapons. The Lava Smelter requires the Alchemist\'s Guild (buildings.ini [45] Requirement2=19), so the Sorcerer\'s Stone or Alchemist\'s Guild block runs and its "ORELEVEL=ORELEVEL+1;" makes the weapons at least Mithril (CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"): no completion of the city grants Magic weapons, so the Weapon has no effect (CLAUDE.md, *Rulings*: the city-build Ruling) and the unit keeps the Mithril its city grants. The numbers are lavaSmelterReplacesAlchemistsGuildWarlord\'s, this pair with Weapon Mithril: 5.006 and 2.102; Magic weapons would give 3.767. The records instrument (tools/caster_records_compare.js) agrees, and the attack instrument (tools/caster_attack_compare.js) agrees sampled.',
     version: V_WARLORD,
     aUnitName: 'Dwarf Swordsmen',
-    a: { weapon: 'magic', abilities: { creationCity: true, creationLavaSmelter: true } },
+    a: { weapon: 'magic', abilities: { creationCity: true, creationRacialBuilding: true } },
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944, regDmgToB: 5.006, sdRegDmgToB: 1.946 },
   },

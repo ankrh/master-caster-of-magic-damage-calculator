@@ -210,3 +210,23 @@ Text:
   so that summon's Demon Lord stores apply: no mana, and Life Steal −2
   (`Spells.CombatSummonUnit.pas`:134–146). It is refused, stating no summon, on a card that is
   not a roster Demon, unit 169, the spell's `SummonedUnit`. On a custom
+
+Document: CLAUDE.md
+Section: Rulings (the city-build Ruling, "In Warlord a card's creation-city controls state the city that built its unit")
+Change: deletion
+Text:
+  the race its Creation city race states, and has the unit's required buildings and those its
+  controls mark, with every building each of them requires, transitively (`buildings.ini`'s
+  `Requirement1` and `Requirement2`; user, 2026-11-27). A marked building that is, or has a prerequisite that is, forbidden to that race is
+  refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
+
+Document: CLAUDE.md
+Section: Rulings (the city-build Ruling, in place of the deleted lines)
+Change: addition
+Text:
+  the race its Creation city race states, and has the unit's required buildings and those its
+  controls mark, with every building each of them requires, transitively (`buildings.ini`'s
+  `Requirement1` and `Requirement2`; user, 2026-11-27). Its Racial building control marks the one
+  racial building `races.ini` allows that race, and is refused for a race it allows none (user,
+  2026-11-28). A marked building that is, or has a prerequisite that is, forbidden to that race is
+  refused, and Built in a city is refused on a unit whose required building is so forbidden, and on

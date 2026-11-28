@@ -50,23 +50,9 @@ const WARLORD_MINERALS = Object.freeze([['0', 'None'], ['1', 'Wild Game'], ['2',
 // Animist's Guild, read only beside Call the Wild, which is not offered (CLAUDE.md, *Purpose and
 // scope*), Barracks and the War College, whose veterancy the card's experience replaces, or the
 // Alchemist's Guild, whose weapons the card's Weapon and Armor state (CLAUDE.md, *Purpose and
-// scope*; casterCreationCity, caster_translate.js).
+// scope*; casterCreationCity, caster_translate.js). Nor the racial buildings
+// (WARLORD_RACIAL_BUILDINGS, below), which one control states.
 const WARLORD_CREATION_BUILDINGS = Object.freeze([
-  ['creationLavaSmelter', 'Creation city: Lava Smelter', 45],
-  ['creationMilitaryWorkshop', 'Creation city: Military Workshop', 54],
-  ['creationBaray', 'Creation city: Baray', 49],
-  ['creationAltarOfStorm', 'Creation city: Altar of Storm', 59],
-  ['creationIdolOfDivineBull', 'Creation city: Idol of Divine Bull', 55],
-  ['creationPoolOfRepentance', 'Creation city: Pool of Repentance', 57],
-  ['creationDragonMound', 'Creation city: Dragon Mound', 58],
-  ['creationLudusAgoge', 'Creation city: Ludus Agoge', 60],
-  ['creationAltarOfTheSun', 'Creation city: Altar of the Sun', 61],
-  ['creationAltarOfTheMoon', 'Creation city: Altar of the Moon', 62],
-  ['creationFrostClubHall', 'Creation city: Frost Club Hall', 63],
-  ['creationSanctaBasilica', 'Creation city: Sancta Basilica', 64],
-  ['creationMotherFungus', 'Creation city: Mother Fungus', 65],
-  ['creationAcademy', 'Creation city: Academy', 53],
-  ['creationTreeOfMagic', 'Creation city: Tree of Magic', 56],
   ['creationShrine', 'Creation city: Shrine', 22],
   ['creationMonastery', 'Creation city: Monastery', 24],
   ['creationWitchesConvent', "Creation city: Witches' Convent", 52],
@@ -75,6 +61,14 @@ const WARLORD_CREATION_BUILDINGS = Object.freeze([
   ['creationOracle', 'Creation city: Oracle', 18],
   ['creationArmorersGuild', "Creation city: Armorer's Guild", 6],
 ].map(Object.freeze));
+// The racial buildings `CreateUnit.CAS` reads, by MASTER.CAS id: Lava Smelter, Military Workshop,
+// Baray, Altar of Storm, Idol of Divine Bull, Pool of Repentance, Dragon Mound, Ludus Agoge, Altar
+// of the Sun, Altar of the Moon, Frost Club Hall, Sancta Basilica, Mother Fungus, Academy and
+// Tree of Magic. `races.ini` allows each to one playable race and none to the High Elf, Klackon
+// and Nomad, so the creation city's race decides which one the card's Racial building control
+// states (casterCreationCity, caster_translate.js).
+const WARLORD_RACIAL_BUILDINGS = Object.freeze([45, 54, 49, 59, 55, 57, 58, 60, 61, 62, 63, 64, 65,
+  53, 56]);
 // Its city enchantments (`CE…`, `CITYENCHANT`), [key, label, id, role]: a held enchantment, or
 // one whose block draws, whose control also states the draw's outcome. Not Consecration, which is
 // not offered (CLAUDE.md, *Purpose and scope*), or the Altar of Battle, whose veterancy the card's
@@ -283,7 +277,8 @@ const ENCHANTMENT_DEFS = [
     group: 'Enchantments' },
   // Warlord: what `CreateUnit.CAS` reads of the owning wizard, and the city that built the unit
   // (WARLORD_CREATION_BUILDINGS, above): whether one did, its race (read for a
-  // generic unit), whether it starves, its buildings and enchantments, the
+  // generic unit), whether it starves, its racial building, its other buildings and its
+  // enchantments, the
   // outcome of the draw of its Pillar of Faith and of its Chaos Rift, and its ores in range.
   { key: 'enlightenment', type: 'bool', group: 'Enchantments', realm: 'life' },
   { key: 'naturalSelection', type: 'bool', group: 'Enchantments', realm: 'nature' },
@@ -297,6 +292,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'creationCityRace', type: 'select', options: WARLORD_PLAYABLE_RACES,
     group: 'Enchantments' },
   { key: 'creationFamine', type: 'bool', group: 'Enchantments' },
+  { key: 'creationRacialBuilding', type: 'bool', group: 'Enchantments' },
   ...WARLORD_CREATION_BUILDINGS.map(([key]) => ({ key, type: 'bool', group: 'Enchantments' })),
   ...WARLORD_CREATION_ENCHANTMENTS.filter(([, , , role]) => role === 'enchantment')
     .map(([key]) => ({ key, type: 'bool', group: 'Enchantments' })),

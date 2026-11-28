@@ -318,7 +318,8 @@ const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
 // creation-city rows whose effect is not ported yet, which carry no role.
 const CREATION_CITY_ROLE_LEAVES = Object.freeze({
   built: 'city', race: 'city', fortress: 'city', famine: 'city',
-  building: 'buildings', enchantment: 'enchantments', drawn: 'enchantments', ore: 'ores',
+  building: 'buildings', racial: 'buildings', enchantment: 'enchantments', drawn: 'enchantments',
+  ore: 'ores',
 });
 
 // The Creation city leaf `abil`'s row in `version` sits in, or null where the version offers no

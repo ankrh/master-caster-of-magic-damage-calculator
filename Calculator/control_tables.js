@@ -2335,7 +2335,8 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     (391) and Magitek Science (`STMagitekMaterialScience`, 394) researched; the Artificer (13)
 //     retort; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural
 //     Selection (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads
-//     Crusade with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
+//     Crusade with; and creationCity, the city that built the unit (WARLORD_RACIAL_BUILDINGS,
+//     WARLORD_CREATION_BUILDINGS, …);
 //   - research, Obsolescence Rearmament (384), which only `OverlandEndTurn.CAS`'s pass reads: its
 //     mark states that the pass ran on the unit (CLAUDE.md, *Rulings*), a stage the preparation
 //     runs where the owner has researched it (native/caster/prepare.c);
@@ -2446,6 +2447,7 @@ const WARLORD_PORTED = Object.freeze({
   creationCity: { kind: 'creationCity', role: 'built' },
   creationCityRace: { kind: 'creationCity', role: 'race' },
   creationFamine: { kind: 'creationCity', role: 'famine' },
+  creationRacialBuilding: { kind: 'creationCity', role: 'racial' },
   ...Object.fromEntries(WARLORD_CREATION_BUILDINGS.map(([key, , index]) =>
     [key, { kind: 'creationCity', role: 'building', index }])),
   ...Object.fromEntries(WARLORD_CREATION_ENCHANTMENTS.map(([key, , index, role]) =>
@@ -2573,6 +2575,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     // The city that built the unit (`CreateUnit.CAS`).
     ['creationCity', 'Built in a city'], ['creationCityRace', 'Creation city race'],
     ['creationFamine', 'Creation city famine'],
+    ['creationRacialBuilding', 'Creation city: Racial building'],
     ...WARLORD_CREATION_BUILDINGS.map(([key, label]) => [key, label]),
     ...WARLORD_CREATION_ENCHANTMENTS.map(([key, label]) => [key, label]),
     ...WARLORD_CREATION_ORES.map(([key, label]) => [key, label]),
@@ -3427,90 +3430,75 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `CreateUnit.CAS!HASEVILPRESENCE!` block: `BASETURN()` is 1 and `POPUNITS` 1, and the city's
   // food 0 where it starves; the stat floor ($005A67C4) bounds the melee strength.
   creationFamine: { tooltip: '−1 melee strength and −2 defense.' },
-  // The ore level's +1
-  // (`CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"`), which the
-  // Alchemist's Guild it requires (`buildings.ini` [45] `Requirement2=19`) makes at least 1, and `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range.
-  creationLavaSmelter: { tooltip: 'Only in Dwarf cities.\n'
-    + "The city also has an Alchemist's Guild: the unit's weapons are Mithril\n"
-    + 'or better (see Weapon tooltip).\n'
-    + 'By the ores in range: Mithril and Adamantium grant Weapon Immunity, and\n'
-    + 'Mithril and Crysx Missile Immunity (see ability tooltips); Mithril and\n'
-    + 'Orihalcon grant Resist Elements, Adamantium and Orihalcon Elemental\n'
-    + 'Armor, and Adamantium and Crysx Flame Blade (see their tooltips).' },
-  // The block before `CreateUnit.CAS!NOMILITARYWORKSHOP!`, which Rocketry also enters.
-  creationMilitaryWorkshop: { tooltip: 'Only in Xuanyuan cities.\n'
-    + 'Gives the blackpowder upgrade, as Rocketry does (see Rocketry tooltip).\n'
-    + 'Does not stack with Rocketry.' },
-  // `CreateUnit.CAS!NOMILITARYWORKSHOP!` block: the Reptile Riders' (type 219) Water Walking, and
-  // Mariner 1 where it has none.
-  creationBaray: { tooltip: 'Only in Lizardmen cities.\n'
-    + 'Grants Mariner (see ability tooltip).\n'
-    + 'Reptile Riders: grants Water Walking (see ability tooltip).' },
-  // The racial buildings, from `CreateUnit.CAS!NOBARAY!` to `CreateUnit.CAS!ENDOFUNIQUEBUILDING!`:
-  // a city has at most one, of its race, and none of the Dark Elf, High Elf and Klackon cities the
-  // block skips. A store raising an attack only where the unit has one says so; the others raise
-  // the base value, whose stat floor ($005A67C4) bounds it.
-  creationAltarOfStorm: { tooltip: 'Only in Barbarian cities.\n'
-    + 'Its thrown attack becomes a Lightning Breath attack of 1 more strength; a\n'
-    + 'unit without a thrown attack gets a strength-1 Lightning Breath attack.\n'
-    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
-  // `%I` of a quarter of the HP, at least 1.
-  creationIdolOfDivineBull: { tooltip: 'Only in Beastmen cities.\n'
-    + '+25% HP, rounded down, at least +1 HP.' },
-  creationPoolOfRepentance: { tooltip: 'Only in Rakhshasa cities.\n'
-    + '+1 defense and +1 resistance.' },
-  creationDragonMound: { tooltip: 'Only in Draconian cities.\n'
-    + '+1 defense.\n'
-    + '+2 Fire Breath strength; a unit without Fire Breath gets a strength-2\n'
-    + 'Fire Breath attack.' },
-  // The Legionary is type 139, whose arm changes only movement.
-  creationLudusAgoge: { tooltip: 'Only in Orc cities.\n'
-    + 'Units other than Legionaries: +1 melee and ranged strength, +1\n'
-    + 'resistance and +1 HP; the melee bonus applies even at melee strength 0.' },
-  // Holy Mother is type 323 and the Settlers type 44.
-  creationAltarOfTheSun: { tooltip: 'Only in Hawkmen cities.\n'
-    + 'Holy Mothers: +1 melee strength, even at 0.\n'
-    + 'Other units, Settlers excepted: +1 figure.\n'
-    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
-  // The Rage that `UnitCalcPre.CAS!NOHEROCOMBAT!` block reads; Hunters are type 210 and
-  // Witchdoctors type 203, whose Poison 100 clears the flag.
-  creationAltarOfTheMoon: { tooltip: 'Only in Gnoll cities.\n'
-    + 'Grants Rage and Poison Immunity (see ability tooltips).\n'
-    + '+2 ranged strength and +1 resistance.\n'
-    + 'Hunters: Poison Touch 2 (see Poison Touch tooltip).\n'
-    + 'Witchdoctors lose Poison Touch and get Life Steal at −1 (see Life Steal\n'
-    + 'tooltip).\n'
-    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
-  // War Mammoths are type 145; Regeneration changes no click.
-  creationFrostClubHall: { tooltip: 'Only in Troll cities.\n'
-    + 'War Mammoths: grants Armor Piercing (see ability tooltip).\n'
-    + 'Other units: grants Cold Immunity (see ability tooltip).' },
-  // Monks are type 108, Inquisitors 231, Crusaders 111 and Paladins 113; the Sanctify flag is the
-  // one `UnitCalcPre.CAS!NODOMAINOFENCHANTER!` block reads.
-  creationSanctaBasilica: { tooltip: 'Only in High Men cities.\n'
-    + '+3 resistance.\n'
-    + 'Monks: grants Sanctify (see Sanctify tooltip); Exorcise at −1 (see\n'
-    + 'Exorcise tooltip).\n'
-    + 'Inquisitors: grants Sanctify; Exorcise at −3.\n'
-    + 'Crusaders: grants Lucky (see ability tooltip).\n'
-    + 'Paladins: grants Magic Immunity (see ability tooltip).\n'
-    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).\n'
-    + 'The city also has a Cathedral (see Creation city: Cathedral tooltip).' },
-  // Spell charges change no click.
-  creationMotherFungus: { tooltip: 'Only in Goblin cities.\n'
-    + '+2 melee strength, even at 0, and +2 ranged strength.\n'
-    + '+10% To block.\n'
-    + 'Poison Touch 1, or +1 Poison Touch (see Poison Touch tooltip).' },
-  // Rocs are type 221; Mechanical is custom attribute 1; a magical ranged type is above 29.
-  creationAcademy: { tooltip: 'Only in Halfling cities.\n'
-    + 'Rocs, and units other than Mechanical ones with a magical ranged attack:\n'
-    + '+2 figures.' },
-  // `CreateUnit.CAS!NOPILLAROFFAITH!` block's mana, of the base resistance, which the Supreme
-  // Light test reads ($005A707E); the ammunition changes no click.
-  creationTreeOfMagic: { tooltip: 'Only in Dark Elf cities.\n'
-    + 'The unit has mana (see Supreme Light tooltip).\n'
+  // The racial building of the creation city's race (WARLORD_RACIAL_BUILDINGS, `enchantments.js`),
+  // each line its blocks in `CreateUnit.CAS`:
+  // - Lava Smelter: the ore level's +1
+  //   (`CreateUnit.CAS~"IF (ISBUILT(C,BLavaSmelter)) THEN { ORELEVEL=ORELEVEL+1; }"`), which the
+  //   Alchemist's Guild it requires (`buildings.ini` [45] `Requirement2=19`) makes at least 1, and
+  //   `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range;
+  // - Military Workshop: the block before `CreateUnit.CAS!NOMILITARYWORKSHOP!`, which Rocketry
+  //   also enters;
+  // - Baray: `CreateUnit.CAS!NOMILITARYWORKSHOP!` block, the Reptile Riders' (type 219) Water
+  //   Walking and Mariner 1 where the unit has none;
+  // - the others from `CreateUnit.CAS!NOBARAY!` to `CreateUnit.CAS!ENDOFUNIQUEBUILDING!`, which
+  //   the Dark Elf, High Elf and Klackon cities skip: a store raising an attack only where the
+  //   unit has one says so; the others raise the base value, whose stat floor ($005A67C4) bounds
+  //   it. The Idol's is `%I` of a quarter of the HP, at least 1. The Legionary is type 139, whose
+  //   Ludus Agoge arm changes only movement. Holy Mother is type 323 and the Settlers type 44.
+  //   The Altar of the Moon's Rage is the one `UnitCalcPre.CAS!NOHEROCOMBAT!` block reads; Hunters
+  //   are type 210 and Witchdoctors type 203, whose Poison 100 clears the flag. War Mammoths are
+  //   type 145; the Frost Club Hall's Regeneration changes no click. Monks are type 108,
+  //   Inquisitors 231, Crusaders 111 and Paladins 113; the Sanctify flag is the one
+  //   `UnitCalcPre.CAS!NODOMAINOFENCHANTER!` block reads. Mother Fungus's spell charges change no
+  //   click. Rocs are type 221; Mechanical is custom attribute 1; a magical ranged type is above
+  //   29;
+  // - Tree of Magic: `CreateUnit.CAS!NOPILLAROFFAITH!` block's mana, of the base resistance, which
+  //   the Supreme Light test reads ($005A707E); the ammunition changes no click.
+  creationRacialBuilding: { tooltip: "The city has its race's racial building; High Elf, Klackon "
+    + 'and Nomad\ncities have none.\n'
+    + 'Barbarian, Altar of Storm: the thrown attack becomes a Lightning Breath\n'
+    + 'attack of 1 more strength; a unit without a thrown attack gets a\n'
+    + 'strength-1 Lightning Breath attack.\n'
+    + 'Beastmen, Idol of Divine Bull: +25% HP, rounded down, at least +1 HP.\n'
+    + 'Dark Elf, Tree of Magic: the unit has mana (see Supreme Light tooltip).\n'
     + "The city also has an Alchemist's Guild: the unit's weapons are Magic or\n"
-    + 'better (see Weapon tooltip).' },
+    + 'better (see Weapon tooltip).\n'
+    + 'Draconian, Dragon Mound: +1 defense; +2 Fire Breath strength, and a unit\n'
+    + 'without Fire Breath gets a strength-2 Fire Breath attack.\n'
+    + "Dwarf, Lava Smelter: the city also has an Alchemist's Guild: the unit's\n"
+    + 'weapons are Mithril or better (see Weapon tooltip). By the ores in\n'
+    + 'range: Mithril and Adamantium grant Weapon Immunity, and Mithril and\n'
+    + 'Crysx Missile Immunity (see ability tooltips); Mithril and Orihalcon\n'
+    + 'grant Resist Elements, Adamantium and Orihalcon Elemental Armor, and\n'
+    + 'Adamantium and Crysx Flame Blade (see their tooltips).\n'
+    + 'Gnoll, Altar of the Moon: grants Rage and Poison Immunity (see ability\n'
+    + 'tooltips); +2 ranged strength and +1 resistance. Hunters: Poison Touch 2\n'
+    + '(see Poison Touch tooltip). Witchdoctors lose Poison Touch and get Life\n'
+    + 'Steal at −1 (see Life Steal tooltip).\n'
+    + 'Halfling, Academy: Rocs, and units other than Mechanical ones with a\n'
+    + 'magical ranged attack: +2 figures.\n'
+    + 'High Men, Sancta Basilica: +3 resistance. Monks: grants Sanctify (see\n'
+    + 'Sanctify tooltip); Exorcise at −1 (see Exorcise tooltip). Inquisitors:\n'
+    + 'grants Sanctify; Exorcise at −3. Crusaders: grants Lucky (see ability\n'
+    + 'tooltip). Paladins: grants Magic Immunity (see ability tooltip). The\n'
+    + 'city also has a Cathedral (see Creation city: Cathedral tooltip).\n'
+    + 'Lizardmen, Baray: grants Mariner (see ability tooltip). Reptile Riders:\n'
+    + 'grants Water Walking (see ability tooltip).\n'
+    + 'Orc, Ludus Agoge: units other than Legionaries get +1 melee and ranged\n'
+    + 'strength, +1 resistance and +1 HP; the melee bonus applies even at\n'
+    + 'melee strength 0.\n'
+    + 'Troll, Frost Club Hall: War Mammoths: grants Armor Piercing; other\n'
+    + 'units: grants Cold Immunity (see ability tooltips).\n'
+    + 'Xuanyuan, Military Workshop: gives the blackpowder upgrade, as Rocketry\n'
+    + 'does (see Rocketry tooltip). Does not stack with Rocketry.\n'
+    + 'Rakhshasa, Pool of Repentance: +1 defense and +1 resistance.\n'
+    + 'Hawkmen, Altar of the Sun: Holy Mothers: +1 melee strength, even at 0.\n'
+    + 'Other units, Settlers excepted: +1 figure.\n'
+    + 'Goblin, Mother Fungus: +2 melee strength, even at 0, and +2 ranged\n'
+    + 'strength; +10% To block; Poison Touch 1, or +1 Poison Touch (see Poison\n'
+    + 'Touch tooltip).\n'
+    + 'The three Altars and the Sancta Basilica count toward Pillar of Faith\n'
+    + '(see Creation city: Pillar of Faith tooltip).' },
   // The faith terms of `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`'s Pillar of Faith block, where
   // `BParthenon` (24) is the Monastery.
   creationShrine: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith '

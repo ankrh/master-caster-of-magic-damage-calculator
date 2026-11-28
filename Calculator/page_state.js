@@ -759,6 +759,65 @@ function migratedSavedSummonedInCombat(blob) {
   return migrated;
 }
 
+// The Warlord creation-city racial buildings that became the Racial building checkbox
+// (`creationRacialBuilding`, `enchantments.js`), each by its retired key.
+const SAVED_RACIAL_BUILDINGS_RETIRED = Object.freeze(['creationLavaSmelter',
+  'creationMilitaryWorkshop', 'creationBaray', 'creationAltarOfStorm', 'creationIdolOfDivineBull',
+  'creationPoolOfRepentance', 'creationDragonMound', 'creationLudusAgoge', 'creationAltarOfTheSun',
+  'creationAltarOfTheMoon', 'creationFrostClubHall', 'creationSanctaBasilica',
+  'creationMotherFungus', 'creationAcademy', 'creationTreeOfMagic']);
+
+// The saved page state `blob` with the retired racial-building ticks of
+// `SAVED_RACIAL_BUILDINGS_RETIRED` stated by the Racial building checkbox, ticked where any of
+// them is ticked: a tick of a building the creation city's race forbids, which was refused,
+// restores as that race's own building. On each card's ability rows and each side's held ability
+// rows the retired keys are dropped; in each side's matrix rows, where the box has no Racial
+// building row, they become one: enabled and ticked where one of them is, else the first's state,
+// ticked where any is. A value that is not a checkbox state is carried over, for the restore's
+// checks, and so is a part that is not a saved object.
+function migratedSavedRacialBuilding(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const retired = key => SAVED_RACIAL_BUILDINGS_RETIRED.includes(key);
+  const abilities = rows => {
+    if (!isObject(rows) || !Object.keys(rows).some(retired)) return rows;
+    const ticks = Object.entries(rows).filter(([key]) => retired(key)).map(([, value]) => value);
+    const odd = ticks.find(value => typeof value !== 'boolean');
+    const stated = odd !== undefined ? odd : ticks.some(value => value);
+    const next = Object.fromEntries(Object.entries(rows).filter(([key]) => !retired(key)));
+    return 'creationRacialBuilding' in next ? next : { ...next, creationRacialBuilding: stated };
+  };
+  const card = part => (isObject(part) && isObject(part.abilities)
+    ? { ...part, abilities: abilities(part.abilities) } : part);
+  const migrated = { ...blob };
+  for (const side of ['a', 'b']) if (side in blob) migrated[side] = card(blob[side]);
+  if (isObject(blob.held)) {
+    migrated.held = { ...blob.held };
+    for (const side of ['a', 'b']) {
+      if (side in blob.held) migrated.held[side] = card(blob.held[side]);
+    }
+  }
+  if (isObject(blob.matrix)) {
+    migrated.matrix = { ...blob.matrix };
+    for (const box of ['a', 'b']) {
+      const rows = blob.matrix[box];
+      if (!Array.isArray(rows)) continue;
+      const old = rows.filter(row => isObject(row) && retired(row.key));
+      if (!old.length) continue;
+      const kept = rows.filter(row => !old.includes(row));
+      if (kept.some(row => isObject(row) && row.key === 'creationRacialBuilding')) {
+        migrated.matrix[box] = kept;
+        continue;
+      }
+      const ticked = old.find(row => row.enabled === true && row.value === true);
+      const stated = ticked ? { ...ticked, key: 'creationRacialBuilding' }
+        : { ...old[0], key: 'creationRacialBuilding',
+          value: old.some(row => row.value === true) || old[0].value };
+      migrated.matrix[box] = kept.concat([stated]);
+    }
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

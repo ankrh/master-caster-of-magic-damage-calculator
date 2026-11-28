@@ -21,7 +21,8 @@
 // each row's spell id, addressing and conversion role; the card-state readers (`abilityUiDefs`,
 // `cardStateAbilityUiKey`, `abilityValueIsActive`, `unittypeIdsForVersion`); the headless
 // preparation `casterPrepareCards`; the race the combat city's City race states
-// (`casterCombatCityRace`), whose race for another than the home race is a convention; and the game's own data the generators read out of Caster.exe
+// (`casterCombatCityRace`), whose race for another than the home race is a convention; the
+// buildings the Racial building control chooses among (`WARLORD_RACIAL_BUILDINGS`); and the game's own data the generators read out of Caster.exe
 // and its INI files (`VERSION_DATA`).
 //
 // Conventions of the mapping (each a choice, not a derivation):
@@ -466,7 +467,7 @@ function useRealm({ realm, context }, version = COM2) {
   const data = VERSION_DATA[version];
   const bound = bindings(context, [...Object.values(data), 'abilityUiDefs', 'cardStateAbilityUiKey',
     'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards',
-    'casterCombatCityRace', 'cityWallsCondition', 'cityWallsMoats']);
+    'casterCombatCityRace', 'cityWallsCondition', 'cityWallsMoats', 'WARLORD_RACIAL_BUILDINGS']);
   R = { realm, ...bound };
   for (const [key, name] of Object.entries(data)) R[key] = bound[name];
 }
@@ -614,9 +615,28 @@ function creationCityOf(card, side, fields) {
       range.push({ x: BUILD_CITY_TILE.x + dx, y: BUILD_CITY_TILE.y + dy });
     }
   }
+  // The Racial building control's: the racial building the race allows, with its prerequisites.
+  const allowed = b => {
+    const disallowed = new Set(Object.entries(R.INI['races.ini'][race] || {})
+      .filter(([key]) => /^disallowedbuilding\d+$/.test(key)).map(([, v]) => Number(v)));
+    const seen = new Set();
+    const visit = k => {
+      if (seen.has(k)) return;
+      seen.add(k);
+      for (const field of ['requirement1', 'requirement2']) {
+        const r = Number(table[k][field]);
+        if (r >= 1 && r <= 100) visit(r);
+      }
+    };
+    visit(b);
+    return ![...seen].some(k => disallowed.has(k));
+  };
   for (const row of rows) {
     const v = a[row.key];
     if (row.role === 'building' && v === true) build(row.index);
+    else if (row.role === 'racial' && v === true) {
+      R.WARLORD_RACIAL_BUILDINGS.filter(allowed).forEach(build);
+    }
     else if ((row.role === 'enchantment' && v === true) || (row.role === 'drawn' && v !== 'none')) {
       enchantments[row.index] = CURSING_ENCHANTMENTS.includes(row.index) ? 1 - PLAYER[side] : PLAYER[side];
     } else if (row.role === 'ore' && (v === true || Number(v) > 0)) {

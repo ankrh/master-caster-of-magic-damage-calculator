@@ -190,6 +190,9 @@ requires, transitively (`buildings.ini` `Requirement1`/`Requirement2`; user, 202
 preparation's `refreshreplacedbuildings` then marks the buildings they replace
 (`Caster binary/F938.evidence.md`). Every Warlord building's `Replaces` is one of its
 prerequisites, so the refresh makes no building present that the closure lacks.
+The fifteen racial buildings are one control, Racial building (user, 2026-11-28): `races.ini`
+allows each to exactly one playable race and none to the High Elf, Klackon and Nomad, so the
+creation city's race decides the building (`WARLORD_RACIAL_BUILDINGS`, `Calculator/enchantments.js`).
 
 **D2. The unit's combat tile.** The Rulings take an engine terrain test as selecting none. Under
 that, favored terrain, Mountaineer, Forester, Clairvoyance, Inner Power's Mountaineer, Baray's

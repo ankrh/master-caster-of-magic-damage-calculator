@@ -1095,12 +1095,14 @@ const WARLORD_COMPLETION_ORES = Object.freeze(['CAS_OREMITHRIL', 'CAS_OREADAMANT
 // no city built, each marked creation control has no effect (`refuse`).
 // The city is of the unit's race, or for a generic unit of the race its Creation city race states,
 // and it has the unit's required buildings (`Building1`..`Building3`, `rqbuilding`) and the
-// buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling), and every
+// buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling), its Racial building
+// control the one of WARLORD_RACIAL_BUILDINGS the race allows, and every
 // prerequisite of each (casterBuildingClosure), each at 1; the
 // preparation's `refreshreplacedbuildings` then marks each building they replace 2
 // (native/caster/prepare.c). Where a building, or
 // one of its prerequisites, is forbidden to that race, no city could have built the unit with it:
 // a required building's refuses Built in a city, and a marked building's that building's control.
+// A race allowed no racial building refuses the Racial building control.
 // Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another
 // wizard casts on it, held by the other card's side. Each ore lies on as many squares of its range
 // as its control states, a count or one square for a checkbox, each worked by no other city
@@ -1210,6 +1212,14 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
           + `${buildingName(row.index)}`
           + (k === row.index ? '' : `: ${buildingName(k)} is forbidden to that race`) });
       }
+    } else if (row.role === 'racial') {
+      const racial = WARLORD_RACIAL_BUILDINGS.filter(b => blocked(b) === undefined);
+      if (racial.length > 1) {
+        throw new Error(`Preparation: races.ini allows a ${raceName} city ${racial.length} racial `
+          + 'buildings.');
+      }
+      if (racial.length) build(racial[0]);
+      else builtRefusals.push({ key: row.key, reason: `a ${raceName} city has no racial building` });
     } else if (row.role === 'enchantment' || row.role === 'drawn') {
       enchantments.push([row.index, [CASTER_CEEVILPRESENCE, CASTER_CECHAOSRIFT].includes(row.index)
         ? enemy : owner]);
