@@ -30,7 +30,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F966** | Warlord combat city: Dishearten Prophecy, once its owner is decided. Category: faithfulness. |
-| 9 | **F967** | Warlord weapon quality (Magic, Mithril, Adamantium) and Orihalcon armor. Category: faithfulness. |
+| 9 | **F967** | Warlord Weapon and Armor controls: whether they are offered beside the creation city, which already states weapon quality and Orihalcon. Category: decision. |
 | 10 | **F968** | Warlord Werewolves. Category: faithfulness. |
 | 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
 | 12 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
@@ -79,9 +79,8 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 (off-card allies; Gods Play Dices). Remaining: take from the oracles each fixture still pending,
 once its input is executed or decided, and confirm against them the fixtures the page began
 computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
-- The pending fixtures wait on an unported input: heroes, Weapon Magic
-  and Adamantium, and Dishearten Prophecy. `levelThrownGateHeroCalculatedWarlord` states
-  Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
+- The pending fixtures wait on an unported input: heroes and Dishearten Prophecy.
+  `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
   names), mostly in `vacuity` notes of Warlord fixtures.
 
@@ -101,7 +100,9 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
 - F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), which tests that the
   enchantment's owner is above player 0; which wizard holds it is not decided.
-- F967: the weapon and armor values the support table refuses, and the city-build Ruling's grants.
+- F967: the Weapon and Armor values the support table refuses. `CreateUnit.CAS` already grants
+  Magic, Mithril, Adamantium and Orihalcon from the creation city, and no Ruling states what
+  the card's Weapon and Armor controls state beside it.
 - F968: Werewolves, `WereWolfEffect` as the conversion of the overland stages (Rulings).
 
 ## CoM2 control set
