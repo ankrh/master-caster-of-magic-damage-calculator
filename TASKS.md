@@ -29,8 +29,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 7 | **F966** | Warlord combat city: Dishearten Prophecy, held by player 2 (user, 2026-11-28). Category: faithfulness. |
-| 8 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone and Magic Perimeter retired. Category: faithfulness. |
+| 8 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone, Magic Perimeter and the Alchemist retort retired. Category: faithfulness. |
 | 9 | **F973** | Warlord Uphill Battle as a select stating the computer's side (user, 2026-11-28). Category: faithfulness. |
 | 10 | **F974** | MoM 1.31, CP 1.60 and CoM 1: the human's click against the computer's attack path. Category: other. |
 | 11 | **F975** | CoM2 and Warlord: the human's click against the computer's attack path. Category: other. |
@@ -81,7 +80,7 @@ Category: **faithfulness**. Every Warlord fixture the port computes agrees with
 (off-card allies; Gods Play Dices). Remaining: take from the oracles each fixture still pending,
 once its input is executed or decided, and confirm against them the fixtures the page began
 computing when it published Warlord (user, 2026-11-28). Ask before a run longer than a few minutes.
-- The pending fixtures wait on an unported input: heroes and Dishearten Prophecy.
+- The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 - Fixture prose still cites the deleted JavaScript port (`combat_*.js`, `combat.js`, its function
   names), mostly in `vacuity` notes of Warlord fixtures.
@@ -100,15 +99,11 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 (`WARLORD_DESCRIPTIONS`, `TOOLTIPS.md`). Each control's verdict and its known script reads are in
 `Reference docs/Warlord control set.md` (sections 1b, 3 and 4), and the Rulings in `CLAUDE.md`
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
-- F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), held by a wizard who owns
-  neither card's side, player 2 (user, 2026-11-28; the Ruling is proposed), so its `>0` test of
-  the holder passes whichever card is player 0. The `>0` test is a suspected script bug
-  (`Reference docs/Warlord notes for the mod author.md` §8).
 - F967: the Weapon and Armor controls as the city-build Ruling's Warlord sentence states them
   (CLAUDE.md, user 2026-11-28): Warlord's support table offers Magic, Mithril, Adamantium and
   Orihalcon; the translation completes the creation city that produces the stated grant and
   refuses a card none does; the creation city's Alchemist's Guild, Sorcerer's Stone and Magic
-  Perimeter controls are retired (*Purpose and scope*). The Warlord weapon fixtures that state
+  Perimeter controls and the Alchemist retort control are retired (*Purpose and scope*). The Warlord weapon fixtures that state
   their material through those controls (e257a44c) restate it by the Weapon control.
 
 ## CoM2 control set
@@ -186,7 +181,7 @@ one prompt cannot hold it.
 
 Approved 2026-11-28 by the user in conversation. Category: **faithfulness**. The globals' Uphill
 Battle (`uphillBattle`, `Calculator/fields.js`, a checkbox today) becomes a select: None, AI
-attacker, AI defender, as the Ruling proposed in `PROPOSALS.md` states. Its block
+attacker, AI defender, as CLAUDE.md's *Rulings* state. Its block
 (`UnitCalcPre.CAS~"IF ( (A=0) %OR (D=0) )"`, ported in `native/caster/scripts_warlord.c`) gives
 its bonus to the units of the named strategic side instead of testing player 0 and each unit's
 owner. Retiring the checkbox's `true` needs a saved-state decision (CLAUDE.md, *Input/output
@@ -213,7 +208,7 @@ reconstruction row.
 Approved 2026-11-28 by the user in conversation. Category: **other**. MoM 1.31's second
 preparation pass and CoM 1's two extra rebuilds run only when the human is the strategic attacker
 (`0x6B3D0`; `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`, P3). They are run as
-if card A's side is the human (the Ruling proposed in `PROPOSALS.md`). Measure, with the port and
+if card A's side is the human (CLAUDE.md, *Rulings*). Measure, with the port and
 the instruments, whether any fixture's or matrix cell's number changes when they run for the other
 side, as F444's *CoM 1 › Measurements* items 4 and 5 ask; flag any that does.
 

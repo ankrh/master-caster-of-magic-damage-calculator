@@ -100,9 +100,10 @@ fortress: on a click's path only the Archmage retort's block reads it
 (`CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block).
 The creation city's Chaos' Blessing is not offered: the Chaos Channel it gives the unit is stated
 by the Chaos Channels controls (user, 2026-11-24).
-The creation city's Alchemist's Guild, Sorcerer's Stone and Magic Perimeter are not offered: on a
-click's path only `CreateUnit.CAS`'s weapon grants read them, which the Weapon and Armor controls
-state (user, 2026-11-28).
+The creation city's Alchemist's Guild, Sorcerer's Stone and Magic Perimeter, and the Alchemist
+retort, are not offered: on a click's path only `CreateUnit.CAS`'s weapon grants read them, which
+the Weapon and Armor controls state (user, 2026-11-28). The Alchemist retort's other read is a
+hero's (`UnitCalcPre.CAS~"IF RETORT(W,Alchemist) THEN {"`).
 The combat city's Witches' Convent and Altar of the Moon are not offered (user, 2026-11-24): a
 curse one of them lays on a unit of the strategic attacker is stated by that curse's control.
 Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
@@ -413,6 +414,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`Reference docs/Caster binary/F934.evidence.md`), so `EnterCombat.CAS`'s siege test of it is
   false. Its outcome, the combat global `CGPLAGUE`, is the one the city's Pestilence enchantment
   stores in the same test, which the globals state (user, 2026-11-23).
+- In Warlord the combat city's Dishearten Prophecy is held by a wizard who owns neither card's
+  side, player 2 (user, 2026-11-28), so its block's test of its holder
+  (`UnitCalcPre.CAS~"IF (CITYENCHANT(C,CEDisheartenProphesy)>0) THEN {"`) passes whichever card is
+  player 0.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - In Warlord each card's side is a wizard's, card A's player 0 and card B's player 1, as in CoM2;
   neither is the neutral player, player 15 (user, 2026-11-26). A game option (`SCORINGOPTION`) is
@@ -445,6 +450,16 @@ Where the calculator cannot know what happened before the click, these rulings d
   Rulings below (user, 2026-11-28). An engine or script read whose outcome would change if the
   two cards' player numbers were exchanged is flagged to the user when it is found, and is decided
   by a Ruling or a deviation; no result depends on the convention unflagged.
+- In Warlord the globals' Uphill Battle control states, beside the game option, which strategic
+  side is the computer's against a human (user, 2026-11-28): None, AI attacker or AI defender.
+  The option is on where the control is not None. Its block gives its bonus to the units of the
+  side the control names, in place of its tests of player 0 and of each unit's owner
+  (`UnitCalcPre.CAS~"IF ( (A=0) %OR (D=0) )"`). The control states no other difference between
+  the human and the computer: any other read that tests them is decided under the
+  player-number Ruling.
+- In MoM 1.31 and CoM 1 the combat-start passes the engine runs only when the human is the
+  strategic attacker (`0x6B3D0`) run as if card A's side is the human (user, 2026-11-28). They
+  change hover chains and no measured number; a number found to depend on them is flagged.
 - In the DOS versions card A's side is player 0, the human player. An engine read that tests
   whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
   (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s
@@ -548,12 +563,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   In Warlord the card's Weapon and Armor controls state the weapons and Orihalcon that
   `CreateUnit.CAS` granted the unit when it was built (user, 2026-11-28): Magic, Mithril and
   Adamantium weapons and Orihalcon (`CreateUnit.CAS~"ORELEVEL=0;"` block, the Magic Perimeter
-  block, and the Alchemist and Artificer retorts' blocks). A card stating a grant states that its
+  block, the Alchemist retort's block and the Artificer retort's). A card stating a grant states that its
   unit was built in a city, and the translation completes the creation city with buildings, city
   enchantments and ores in range that produce exactly the stated grant. The card is refused where
   no completion does: on a unit built by no city or that Built in a city refuses, under Evil
   Presence, or where its marked buildings, its required buildings and their prerequisites, its
-  marked ores in range or its retorts force a different grant. The reason names the controls.
+  marked ores in range or its Artificer retort force a different grant. The reason names the controls.
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
