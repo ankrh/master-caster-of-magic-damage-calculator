@@ -10,9 +10,7 @@ matrix rows in `ui_abilities.js`. Do not select sentences by filtering version n
 MoM 1.31, MoM CP 1.60, CoM 6.08 and CoM2 1.05.11 have authored descriptions. Other versions show that combat
 calculation is not yet implemented. A control a version with authored descriptions offers but its
 port does not yet execute reads
-`Not yet supported on <version>: a card that marks it shows no result.` The older all-version strings in
-`Calculator/abilities.js` and `Calculator/enchantments.js` remain source material for their
-future ports and F270's verification; they are not a second active presentation catalog.
+`Not yet supported on <version>: a card that marks it shows no result.`
 
 A version switch refreshes control, label and matrix tooltips, including a tooltip already open.
 Never overwrite calculated-output hover chains with authored control text.

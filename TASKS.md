@@ -29,6 +29,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 12 | **F961** | Remaining line-number citations in the page sources. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
@@ -151,6 +152,17 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 `SETENCHANTMENTFLAG`, `SETCOMBATENCHANTMENTFLAG`, `SETSTAT`'s dispatch and selector 26,
 `CreateUnit.CAS`'s functions (`F854.3c`) and `GETTERRAIN` (`F459.7`). A row may split by arm where
 one prompt cannot hold it.
+
+## Structure and duplication
+
+### F961 — remaining line-number citations
+
+Approved 2026-11-28 by the user in conversation. Category: **documentation**. Low priority.
+`Calculator/presets_ranged_and_haste.js`:1752 cites `combat.c:4066` for 131:0x9996C, which is
+no longer that line. Unchecked: `unitcalc.c:3336-3344` (:1956) and `unitcalc.c:3537-3552`
+(:2368) in the same file, and the `.pas` line citations into `Reference docs/Caster binary/` in it
+and in `Calculator/control_tables.js`. Re-derive each target and cite it by routine and address
+where the reconstruction gives one, or correct the line. Comments and fixture `desc` strings only.
 
 ## Heroes
 
