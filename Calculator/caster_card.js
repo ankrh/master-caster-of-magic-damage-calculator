@@ -208,9 +208,22 @@ function casterNativeCardPhases(card, plan) {
       }
       return casterRidersWithChains(rows, kind, from, plan.chains[k], plan.consults[k]);
     });
-    // A gaze row's call names its kills; its base roll is the Doom arm's damage, or the strike of
-    // a Stoning or Death Gaze's strength 0.
+    // A gaze row's call names its kills; its base roll is the Doom arm's damage. A Stoning or Death
+    // Gaze's strike has strength 0 (`atk := 0`, `Combat.ApplyAttack.pas` shared target $005B2030),
+    // so `AttackRoll(0, tohit)` deals nothing and its panel is omitted; the strike halts here if it
+    // ever books damage.
     const gaze = kind === 'gaze';
+    if (gaze && card.phase_at[j] !== 6) {
+      const strike = riders.findIndex(rider => rider.key === 'melee');
+      if (strike !== -1) {
+        const mass = riders[strike].dist;
+        if (Math.abs((mass[0] || 0) - 1) > 1e-12) {
+          throw new Error(`Caster card: the ${CASTER_ATTACK_NAMES[card.phase_at[j]]} call's `
+            + 'strength-0 strike books damage.');
+        }
+        riders.splice(strike, 1);
+      }
+    }
     const titled = CASTER_NATIVE_CARD_RIDERS.filter(({ key }) => riders.some(rider =>
       rider.key === key) && !(gaze && (key === 'stoningGaze' || key === 'deathGaze')));
     let labels;
@@ -218,9 +231,9 @@ function casterNativeCardPhases(card, plan) {
       labels = casterExchangeLabels(first, first ? melee === 1 : melee === 2, titled);
     } else {
       const attack = casterCardCallName(card, j);
-      const base = gaze ? (card.phase_at[j] === 6 ? 'Doom Gaze' : 'Hidden Gaze Attack') : attack;
+      const base = gaze ? (card.phase_at[j] === 6 ? 'Doom Gaze' : null) : attack;
       labels = { label: phaseTitle((gaze ? `${sideName(source)} ` : '') + attack, titled),
-        attackLabels: { [source === 0 ? 'b' : 'a']: base } };
+        attackLabels: base ? { [source === 0 ? 'b' : 'a']: base } : {} };
     }
     phases.push({ kind, ...labels,
       sides: { a: { dist: dist(j, 0), destroyed: destroyed(j, 0) },
