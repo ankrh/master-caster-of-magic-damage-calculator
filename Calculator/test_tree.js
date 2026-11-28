@@ -418,6 +418,10 @@ const TEST_TREE = [
         keys: ['soulFlayMeleeRecruitWarlord', 'soulFlayMeleeScalesEliteWarlord', 'soulFlayRangedRecruitWarlord', 'soulFlayArmorRecruitWarlord', 'soulFlayResistanceRecruitWarlord', 'soulFlayWarlordRetortWarlord', 'soulFlayAfterApotheosisWarlord', 'soulFlayReachesSpiritLinkedFantasticWarlord'],
       },
       {
+        name: 'Werewolves (Warlord)',
+        keys: ['werewolvesWarlord', 'werewolvesIronSkinWarlord', 'werewolvesHolyWeaponWarlord'],
+      },
+      {
         name: 'Spell Ward (Warlord)',
         keys: ['spellWardChaosFantasticWarlord', 'spellWardWrongRealmWarlord', 'spellWardLifeAttackerToHitWarlord'],
       },

@@ -31,7 +31,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F966** | Warlord combat city: Dishearten Prophecy, once its owner is decided. Category: faithfulness. |
 | 9 | **F967** | Warlord Weapon and Armor controls: whether they are offered beside the creation city, which already states weapon quality and Orihalcon. Category: decision. |
-| 10 | **F968** | Warlord Werewolves. Category: faithfulness. |
 | 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
 | 12 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
 | 13 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
@@ -103,7 +102,6 @@ state the holders, counts and city settings. A row may split where one prompt ca
 - F967: the Weapon and Armor values the support table refuses. `CreateUnit.CAS` already grants
   Magic, Mithril, Adamantium and Orihalcon from the creation city, and no Ruling states what
   the card's Weapon and Armor controls state beside it.
-- F968: Werewolves, `WereWolfEffect` as the conversion of the overland stages (Rulings).
 
 ## CoM2 control set
 

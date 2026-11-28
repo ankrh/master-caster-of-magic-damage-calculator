@@ -444,10 +444,10 @@ function casterCustomSection(state, version) {
 // (casterCreationCity), not the city-build Ruling's (casterCityBuild).
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
-// it executes custom cards, as CoM2's, with Warlord's slot keys (CASTER_CUSTOM_SLOT_KEYS), and
-// only the Normal weapon and armor and the four levels of experience; the click, on the shared
-// routines, whose closing `RecalculateUnits` runs Warlord's `UnitCalcPre.CAS` and `UnitCalc.CAS`
-// (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
+// it executes custom cards, as CoM2's, with Warlord's slot keys (CASTER_CUSTOM_SLOT_KEYS), a
+// Werewolves card, as CoM2's (`werewolves`), and only the Normal weapon and armor and the four
+// levels of experience; the click, on the shared routines, whose closing `RecalculateUnits` runs
+// Warlord's `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
 // marker and Animated earlier as their stages, and the statement Frozen as its own
@@ -485,7 +485,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     armor: Object.freeze(['normal']),
     creationCity: true,
     customCards: true,
-    werewolves: 'Werewolves are not ported for this version yet',
+    werewolves: true,
     combatSummoned: true,
     unitCastSummons: Object.freeze({ 260: 357 }),
     unportedSummons: Object.freeze({
