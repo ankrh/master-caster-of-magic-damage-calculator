@@ -91,6 +91,10 @@ Strategic Recall take it out of the combat, which the cards state by where the u
 Plague is not offered: only hero equipment grants it.
 Lord Liberator is not offered (user, 2026-11-24): no input states the strategic attacker's
 research of it, so `UnitCalcPre.CAS!NOTGOSPEL!`'s test of it always skips its block.
+Archmage, Archmage's Tutition and Tattoo Magic are not offered (user, 2026-11-28): the clicks
+they change are too few to need the controls. Nor is a creation city that is its owner's
+fortress: on a click's path only the Archmage retort's block reads it
+(`CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block).
 The creation city's Chaos' Blessing is not offered: the Chaos Channel it gives the unit is stated
 by the Chaos Channels controls (user, 2026-11-24).
 The combat city's Witches' Convent and Altar of the Moon are not offered (user, 2026-11-24): a
@@ -189,6 +193,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   walls: the Cracks Call that buried it damaged the segment under it (`destroywall`, `$005CB738`,
   `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by City walls Damaged, and the
   reason names both controls (user, 2026-11-25).
+- In Warlord the Moats control is refused where City walls is None: Fortification requires City
+  Walls and replaces it (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh
+  of the city's replaced buildings marks City Walls present while Fortification stands
+  (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
+  so no city with Moats lacks walls. The reason names both controls.
 - In CoM2 a card's Frozen control states that the other side cast Ice Bolt (`spells.ini` [13]) on
   the unit in the combat and that it left the unit Frozen. It is a combat request, cast as the
   engine casts Ice Bolt: `CombatSpellEffect`'s SpellGroup 4 arm calls
@@ -197,6 +206,20 @@ Where the calculator cannot know what happened before the click, these rulings d
   Taken: the call's `DamageSpell`, `AmplifiedDamage` and `Dealdamage` (`$005C1983..$005C19EA`) are
   taken as not executed, and its Frozen store runs (`$005C1B10..$005C1BD4`). Where the store's
   test leaves the unit unfrozen, the control is refused (user, 2026-11-21).
+- In CoM2 a card's Buried control states that the other side cast Cracks Call (`spells.ini` [11])
+  on the unit in the combat and that it buried the unit (user, 2026-11-25). It is a combat
+  request, cast as the engine casts Cracks Call: `CombatSpellEffect`'s arm for it runs
+  `destroywall` at the target square, then `SpellCracksCall.CAS` (`$005CB71F..$005CB7AA`,
+  `Reference docs/Caster binary/F856.3.evidence.md`). The script's `RND(100)<25` is taken as drawn
+  below 25, and its `DEALCOMBATDAMAGE` as not executed: the cast's damage is part of the card's
+  Damage Taken. Where the script's tests leave the unit unburied, on a merging, flying or
+  Non-Corporeal unit or one neither a hero nor base Fantastic, the control is refused. A buried
+  unit cannot move from the cast to the click, so the cast targets the square the unit stands on
+  at the click, a square of its card's City position, on which the unit stands from the cast as
+  the Warlord City-position Ruling stands a unit. On a unit whose City position is Wall, the
+  control is refused under intact City walls: the cast damaged the segment under it
+  (`destroywall`, `$005CB738`, `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by
+  City walls Damaged, and the reason names both controls.
 - In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
   Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
   grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
@@ -466,7 +489,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   `CombatEndTurn.CAS` sets each side's slot exactly when the side has a Poxbearers unit in the
   combat (`CombatEndTurn.CAS~"IF (POXBEARERA=0) THEN {"`). So from combat entry to the click a
   side's slot is set when its card's unit is Poxbearers, and the off-card unit the globals state
-  is card A's side's. Its effect reads either slot, on every unit alike
+  is card A's side's. That unit is a Goblin (`UNITS.INI` Race 25, `RCGoblin`) and one of the
+  Goblins card A's Ally Goblins control counts. Where that count can change a number, card A's
+  unit being of base race Goblin with a Warboss of its side in the combat, its unit or the one its
+  Ally Warboss present control states (`UnitCalc.CAS!NOWARBOSS!` block), a matchup whose globals
+  state it while card A's Ally Goblins is 0 is invalid, and the reason names both controls (user,
+  2026-11-25 and 2026-11-28). Its effect reads either slot, on every unit alike
   (`UnitCalcPre.CAS!NOPLAGUE!` block).
 - In CoM2 and Warlord the globals' node aura states the aura of the combat tile. `RecalculateUnits` reads
   each unit's aura at its persistent tile, and every participant stands on the combat tile
@@ -506,7 +534,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   2026-11-20, `Reference docs/Warlord control set.md` D1): the unit was built in it when Built in a
   city is marked, and by no city otherwise. The city is of the unit's race, or for a generic unit of
   the race its Creation city race states, and has the unit's required buildings and those its
-  controls mark. A marked building that is, or has a prerequisite that is, forbidden to that race is
+  controls mark, with every building each of them requires, transitively (`buildings.ini`'s
+  `Requirement1` and `Requirement2`; user, 2026-11-27). A marked building that is, or has a prerequisite that is, forbidden to that race is
   refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
   a Fantastic, Werewolves or Combat Summoned card. Its Pillar of Faith and Chaos Rift controls also
   state the outcome of the `RND` draw each makes in `CreateUnit.CAS`.
@@ -662,7 +691,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   ammunition and mana the rulings above state.
   In CoM2 and Warlord no spent-shots record is stated (`Reference docs/Caster binary/F521.evidence.md`).
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
-  Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
+  Crusher (`0x9B4F0`), Disrupt (`0x82EC9`) or Cracks Call (`0xAA6D0`), which store the same value
+  in all three DOS builds (`Reference docs/DOS reconstructed/F949.evidence.md`).
   Damaged city walls are walls whose every segment is damaged. In CoM2 and Warlord a damaged segment is one in
   state 2 of the combat wall-state array, which Wall Crusher, Disrupt or Cracks Call leave
   (`Reference docs/Caster binary/F856.3.evidence.md`).
@@ -843,7 +873,7 @@ exported as an exact cell is (user, 2026-10-23).
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
-combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total is the target's net HP loss over the click: its remaining HP at the start of the attack less its remaining HP in the record the click leaves, each read as the engine reads a unit's HP, Extra Hits included (user, 2026-10-25). A remaining HP below zero is read as zero (user, 2026-11-03). In CoM2 the record the click leaves is read after the attack's closing `RecalculateUnits` (`Combat.PerformAttacks.pas`:123, :330), run on each side's own prepared state (user, 2026-11-03). It is negative where the click's heals added more HP than its damage removed. A rider histogram is not capped, so in an overkill cell the riders bound their
+combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total is the target's net HP loss over the click: its remaining HP at the start of the attack less its remaining HP in the record the click leaves, each read as the engine reads a unit's HP, Extra Hits included (user, 2026-10-25). A remaining HP below zero is read as zero (user, 2026-11-03). In CoM2 and Warlord the record the click leaves is read after the attack's closing `RecalculateUnits` (`Combat.PerformAttacks.pas`:123, :330), run on each side's own prepared state (user, 2026-11-03). It is negative where the click's heals added more HP than its damage removed. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
 A click's pending damage in any one damage category never reaches the 16-bit word bound
@@ -978,7 +1008,7 @@ Steal's healing plots source HP; it is the only rider off the shared axis. Cause
 its own, whose histograms plot figures removed. A rider whose gate is false for the matchup is
 omitted; a rider that is gated on but lands with probability zero is drawn with all mass at 0.
 
-Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations. In CoM2 each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
+Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations. In CoM2 and Warlord each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
 
 ## Invariants
 

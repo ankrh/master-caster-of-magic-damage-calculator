@@ -1058,7 +1058,7 @@ function casterBuildingClosure(version, b) {
 // The city is of the unit's race, or for a generic unit of the race its Creation city race states,
 // and it has the unit's required buildings (`Building1`..`Building3`, `rqbuilding`) and the
 // buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling), and every
-// prerequisite of each (casterBuildingClosure; user, 2026-11-27), each at 1; the
+// prerequisite of each (casterBuildingClosure), each at 1; the
 // preparation's `refreshreplacedbuildings` then marks each building they replace 2
 // (native/caster/prepare.c). Where a building, or
 // one of its prerequisites, is forbidden to that race, no city could have built the unit with it:
@@ -1452,7 +1452,8 @@ function casterContextFromFacts(factsA, factsB, globals) {
     invalid.push({ reason: 'the city settings state Moats with City walls None: Moats requires '
       + 'City Walls and replaces it, so no city with Moats lacks walls', test: 'City settings',
     site: null,
-    detail: 'Moats with City walls None is refused (user, 2026-11-28): Fortification requires and '
+    detail: 'Moats with City walls None is refused (CLAUDE.md, *Rulings*: in Warlord the Moats '
+      + 'control is refused where City walls is None): Fortification requires and '
       + 'replaces City Walls (buildings.ini [41] Requirement1=37, Replaces=37), and '
       + '@City@refreshreplacedbuildings marks City Walls present while it stands ($005350D1).' });
   }
@@ -1460,7 +1461,8 @@ function casterContextFromFacts(factsA, factsB, globals) {
   // `Race=25`, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts. Where that
   // count can change a number, card A's unit being of base race Goblin with a Warboss of its side
   // in the combat (casterGoblinCountFacts), an Ally Goblins of 0 states no such unit, and the
-  // matchup is invalid with a reason naming both controls (user, 2026-11-25 and 2026-11-28).
+  // matchup is invalid with a reason naming both controls (CLAUDE.md, *Rulings*: in Warlord Goblin
+  // Pox is a fixed setting).
   const count = factsA.goblinCount;
   if (count && globals.poxHost === true && count.goblin && count.warboss && count.allyGoblins === 0) {
     invalid.push({ reason: 'the globals state an off-card Poxbearers unit on the Attacker\'s side '
@@ -1468,8 +1470,8 @@ function casterContextFromFacts(factsA, factsB, globals) {
     test: 'Ally Goblins', site: null,
     detail: 'The off-card Poxbearers unit is a Goblin (UNITS.INI [358] Race=25) that card A\'s Ally '
       + 'Goblins counts; with a Goblin unit and a Warboss on that side the count adds To hit and To '
-      + 'block (UnitCalc.CAS!NOTGOBLINCOUNT! block), so a count of 0 contradicts it (user, '
-      + '2026-11-25 and 2026-11-28).' });
+      + 'block (UnitCalc.CAS!NOTGOBLINCOUNT! block), so a count of 0 contradicts it '
+      + '(CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting).' });
   }
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),

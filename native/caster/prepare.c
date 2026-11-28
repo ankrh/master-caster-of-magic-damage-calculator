@@ -171,8 +171,9 @@ void native_prepare_unit(int32_t traced){
   // built (`ISBUILT`, the wall tests). Where City walls states None and Moats is stated, the
   // refresh marks City Walls present ($005350D1): Fortification, `buildings.ini` [41], requires
   // and replaces it (`Requirement1=37`, `Replaces=37`). That matchup is refused by its fixed
-  // settings (user, 2026-11-28; casterContextFromFacts, Calculator/caster_translate.js), and the
-  // card is prepared under the walls the refresh leaves.
+  // settings (CLAUDE.md, *Rulings*: in Warlord the Moats control is refused where City walls is
+  // None; casterContextFromFacts, Calculator/caster_translate.js), and the card is prepared under
+  // the walls the refresh leaves.
   if(in->combat_city)refreshreplacedbuildings(g,2);
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
   // The card's unit: card a's is unit 1 and card b's unit 2 (conventions).

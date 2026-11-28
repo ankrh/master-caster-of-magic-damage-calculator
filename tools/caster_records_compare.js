@@ -58,7 +58,7 @@
 //     `Newunitfromcity` in a city of the card's player at (20, 10) on plane 1 of 60 by 40 tiles
 //     (`creationCityOf`): of the unit's race, or a generic unit's of its Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
 //     creation rows mark, and their prerequisites (`buildings.ini`'s `Requirement1` and
-//     `Requirement2` of 1..100, transitively; user, 2026-11-27), each present at 1, then refreshed (`refreshreplacedbuildings`); the city
+//     `Requirement2` of 1..100, transitively; CLAUDE.md, Rulings: the city-build Ruling), each present at 1, then refreshed (`refreshreplacedbuildings`); the city
 //     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
 //     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; no
 //     `FortressCity`; each ore on as many squares of its

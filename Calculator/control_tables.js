@@ -3560,8 +3560,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // `EnterCombat.CAS`, and the click's recalculation rebuilds what they store.
   hillfort: { tooltip: "Units of the city's army inside the city: grants Missile Immunity (see\n"
     + 'ability tooltip).' },
-  // Moats with City walls None is an invalid matchup (user, 2026-11-28; casterContextFromFacts,
-  // caster_translate.js): Fortification requires and replaces City Walls (`buildings.ini` [41]).
+  // Moats with City walls None is an invalid matchup (CLAUDE.md, *Rulings*: in Warlord the Moats
+  // control is refused where City walls is None; casterContextFromFacts, caster_translate.js):
+  // Fortification requires and replaces City Walls (`buildings.ini` [41]).
   fortification: { tooltip: "Units of the city's army inside the city: grants Large Shield, or "
     + 'Missile\nImmunity to a unit with Large Shield (see ability tooltips).\n'
     + 'Needs City walls Intact or Damaged: Moats replaces the City Walls.' },

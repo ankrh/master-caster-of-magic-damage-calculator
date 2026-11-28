@@ -56,7 +56,7 @@
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
 //     stated city (CLAUDE.md, Deliberate deviations), and in Warlord Moats with City walls None
-//     (user, 2026-11-28), at once; and, with a stated city, no pair
+//     (CLAUDE.md, Rulings), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
 //   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
@@ -466,7 +466,7 @@ function specOf(context, state, prepared, ranged, squared = true) {
 
 // The rules this instrument holds a matchup to at no engine test, by its own reading of them:
 // 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit with Sailing where the
-// fixed settings state a city), 'Moats with City walls None' (user, 2026-11-28; the card refuses
+// fixed settings state a city), 'Moats with City walls None' (CLAUDE.md, Rulings; the card refuses
 // it at its City settings, casterContextFromFacts, Calculator/caster_translate.js), or 'city positions' (CLAUDE.md, Rulings: City positions; no
 // square of card A's position's kind lies at the click's distance from one of card B's), or
 // null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
