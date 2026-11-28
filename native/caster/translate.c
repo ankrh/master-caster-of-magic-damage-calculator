@@ -200,7 +200,8 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   }
 #if BUILD == WARLORD
   PUT_STATED(c,Race,in->combat_city_race,CAUSE_GLOBALS,"globals:City race");
-  PUT_STATED_AT(c,Custom,CAS_CDUNREST-1,in->combat_city_unrest,CAUSE_GLOBALS,"globals:City unrest");
+  PUT_STATED_AT(c,Custom,CAS_CDUNREST-1,in->combat_city_unrest,CAUSE_GLOBALS,
+    "globals:Gospel of Evangelism: city unrest");
 #else
   if(in->combat_city_race||in->combat_city_unrest)
     HALT("The preparation input states a combat city's race or unrest, which no CoM2 control "

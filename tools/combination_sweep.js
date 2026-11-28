@@ -257,7 +257,8 @@ function markUniverse(core) {
           throw new Error(`markUniverse: NUM_GLOBALS ${row.key} ${lo}..${hi} is outside its field`);
         }
         for (let value = lo; value <= hi; value++) {
-          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value });
+          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value,
+            city });
         }
       } else {
         throw new Error(`markUniverse: global ${row.key} is a ${field.type} control the sweep `

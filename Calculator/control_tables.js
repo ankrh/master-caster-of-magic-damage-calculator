@@ -2245,13 +2245,14 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     control names a strategic side, which `SCORINGOPTION` reads, and the side it names, whose
 //     units the block after `UnitCalcPre.CAS!NOCONJURERINGPACT!` gives its bonus (CLAUDE.md,
 //     *Rulings*; casterUphillBattle, caster_translate.js); and the combat city's
-//     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
+//     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, stated
+//     with the city's unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, a
+//     nonzero unrest stating Gospel (CASTER_GOSPEL_OF_EVANGELISM, caster_translate.js), and its
 //     Pestilence, `CEPestilence` (6) held by the strategic attacker, whose siege test
 //     (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`) stores the defender's `CGPLAGUE`,
 //     which `UnitCalcPre.CAS!NOTRUELIGHT!`'s Plague block reads (CLAUDE.md, *Rulings*: the Plague
 //     event); its Dishearten Prophecy, `CEDisheartenProphesy` (40) held by player 2, which the
-//     block after `UnitCalcPre.CAS!NOLUCKYSTAR!` reads; and its
-//     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
+//     block after `UnitCalcPre.CAS!NOLUCKYSTAR!` reads; and its race, which
 //     `UnitCalcPre.CAS!NOTSPECIALIST!` compares with the strategic defender's home race, stated
 //     as that race or another (`casterCombatCityRace`, caster_translate.js); its Cloud
 //     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
@@ -2418,7 +2419,6 @@ const WARLORD_PORTED = Object.freeze({
   pestilence: { kind: 'global' },
   disheartenProphecy: { kind: 'global' },
   cityRace: { kind: 'global' },
-  cityUnrest: { kind: 'global' },
   angelicGuardians: { kind: 'wizardGlobal', index: 45 },
   eternalNight: { kind: 'perSide', index: 1 },
   eternalNightOthers: { kind: 'global' },
@@ -2603,8 +2603,9 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
     ['hillfort', 'Hillfort'], ['fortification', 'Moats'], ['baray', 'Baray'],
-    ['hiveNetwork', 'Hive Network'], ['gospelOfEvangelism', 'Gospel of Evangelism'],
-    ['pestilence', 'Pestilence'], ['cityRace', 'City race'], ['cityUnrest', 'City unrest'],
+    ['hiveNetwork', 'Hive Network'],
+    ['gospelOfEvangelism', 'Gospel of Evangelism: city unrest'],
+    ['pestilence', 'Pestilence'], ['cityRace', 'City race'],
     ...[['spellWardLife', 'Life'], ['spellWardDeath', 'Death'], ['spellWardChaos', 'Chaos'],
       ['spellWardNature', 'Nature'], ['spellWardSorcery', 'Sorcery']]
       .map(([key, realm]) => [key, `Spell Ward: ${realm}`]),
@@ -3870,10 +3871,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Fire Immunity (see ability tooltips).\n'
     + "The city's squares are flooded to Sea (see Combat square tooltip)." },
   hiveNetwork: { tooltip: "Units of the city's army: grants Merging (see ability tooltip)." },
-  // The strategic attacker's Gospel of Evangelism: the block before `UnitCalcPre.CAS!NOTGOSPEL!`,
-  // `2*unrest` and `%I(0.4*unrest)`, truncated toward zero.
-  gospelOfEvangelism: { tooltip: "Held by the attacking army's wizard.\n"
-    + "Units of the city's army: −2% To hit per point of City unrest, and −N\n"
+  // The strategic attacker's Gospel of Evangelism and the city's unrest, which only its block
+  // reads: the block before `UnitCalcPre.CAS!NOTGOSPEL!`, `2*unrest` and `%I(0.4*unrest)`,
+  // truncated toward zero; 0 states no Gospel (CASTER_GOSPEL_OF_EVANGELISM, caster_translate.js).
+  gospelOfEvangelism: { tooltip: "The city's unrest, with Gospel of Evangelism held by the\n"
+    + "attacking army's wizard; 0 means no Gospel of Evangelism.\n"
+    + "Units of the city's army: −2% To hit per point of unrest, and −N\n"
     + 'resistance, where N is 40% of the unrest, rounded toward zero; a negative\n'
     + 'unrest gives bonuses instead.\n'
     + 'To hit does not drop below 10%.' },
@@ -3886,11 +3889,9 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // holder is player 2 (CASTER_CITY_ENCHANTMENT_GLOBALS, caster_translate.js; CLAUDE.md, *Rulings*).
   disheartenProphecy: { tooltip: "Units of the city's army: −2 resistance." },
   // `CITYRACE(C)`, read by `UnitCalcPre.CAS!NOTSPECIALIST!`'s block alone, against the overland
-  // defender's home race, Lord Liberator's being unreachable; `CDUNREST`, read by the Gospel block
-  // alone.
+  // defender's home race, Lord Liberator's being unreachable.
   cityRace: { tooltip: "Whether the city's race is the overland defender's home race (see Lord\n"
     + 'Protector tooltip).' },
-  cityUnrest: { tooltip: "The city's unrest (see Gospel of Evangelism tooltip)." },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
 // otherwise.

@@ -45,8 +45,8 @@ function handBuiltGlobals(version) {
     flyingFortress: false, eternalNightOthers: '0', badMoon: false, natureConjunction: false, spellWardNature: false, spellWardSorcery: false, spellWardChaos: false, spellWardLife: false, spellWardDeath: false,
     goodMoon: false, defenderBlur: false, rulerOfUnderworldOther: false,
     uphillBattle: 'none', disheartenProphecy: false, hillfort: false,
-    fortification: false, baray: false, hiveNetwork: false, gospelOfEvangelism: false, pestilence: false,
-    cityRace: 'home', cityUnrest: '0', combatTile: 'land', combatMineral: '0',
+    fortification: false, baray: false, hiveNetwork: false, gospelOfEvangelism: '0', pestilence: false,
+    cityRace: 'home', combatTile: 'land', combatMineral: '0',
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
       b: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },

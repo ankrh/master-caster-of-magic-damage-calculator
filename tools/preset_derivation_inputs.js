@@ -250,7 +250,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           combatTile: other(vocabularies.combatTile, variant),
           combatMineral: other(vocabularies.combatMineral, variant + 2),
           cityRace: other(vocabularies.cityRace, variant + 3),
-          cityUnrest: (variant % 3) - 1,
+          gospelOfEvangelism: (variant % 3) - 1,
           pestilence: variant % 4 === 2,
           a: side(0),
           b: side(1),

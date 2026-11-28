@@ -7,8 +7,8 @@ the inputs only a ported script defines (D1's creation city and the neutral opti
 outcomes) are added by the rows that port those scripts (user, 2026-11-21); D1's creation
 city is the card's `creationCity` rows (`WARLORD_CREATION_BUILDINGS` and its siblings in
 `Calculator/enchantments.js`) and the research and retort rows `CreateUnit.CAS` reads; Gospel of
-Evangelism, Pestilence (user, 2026-11-23), the combat city's race and unrest, and the home race are
-`gospelOfEvangelism`, `pestilence`, `cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTile` and
+Evangelism with the combat city's unrest, Pestilence (user, 2026-11-23), the combat city's race,
+and the home race are `gospelOfEvangelism`, `pestilence`, `cityRace` and `homeRace`; D2's terrain is the globals' `combatTile` and
 `combatMineral` and the card's `combatSquare` and `earthElementalSquare`. The kinds named here are those of
 `control_tables.js`'s header, plus:
 

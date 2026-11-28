@@ -567,7 +567,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `RC…` id, the other card's a fixed setting (CLAUDE.md, *Rulings*: in Warlord a script's read
 //   of the other card's wizard); combat_city_race and combat_city_unrest: the
 //   combat city's race and its `Custom[CDUNREST]`, which `CITYRACE` and `GETCITYDATA` read
-//   (F854.3c.evidence.md T8, F929.evidence.md T10). Warlord states them; CoM2 offers no control
+//   (F854.3c.evidence.md T8, F929.evidence.md T10), the unrest the one Gospel of Evangelism
+//   states (CASTER_GOSPEL_OF_EVANGELISM, `caster_translate.js`). Warlord states them; CoM2 offers no control
 //   for them, and its preparation states neither.
 // - combat_city_buildings: the buildings of the combat city the globals state beside its City
 //   Walls (combat_city_building_count of them), by MASTER.CAS `B…` id: Warlord's Moats, Hive

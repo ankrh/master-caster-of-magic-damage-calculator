@@ -77,7 +77,8 @@
 //     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord it also
 //     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS), its race is the one the
 //     globals' City race states against the strategic defender's home race
-//     (casterCombatCityRace), and its unrest is the globals' City unrest; in CoM2 they are not stated: no ported
+//     (casterCombatCityRace), and its unrest is the one the globals' Gospel of Evangelism states
+//     (CASTER_GOSPEL_OF_EVANGELISM); in CoM2 they are not stated: no ported
 //     routine reads them. Its buildings are then as the refresh of its replaced buildings leaves
 //     them (native/caster/prepare.c). The units are on its square, the strategic attacker's
 //     unit having moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's
@@ -184,8 +185,7 @@ const CASTER_NODE_AURAS = Object.freeze(['none', 'nature', 'sorcery', 'chaos']);
 // The city enchantment each city global states, by MASTER.CAS's index, and its holder: the
 // strategic defender's `CEWallofFire`, `CECloudofShadow`, `CEFlyingFortress`, the wards
 // `CENatureWard`..`CEDeathWard`, `CEHeavenlyLight` and `CEWallofDarkness`; the strategic
-// attacker's `CEGospelOfEvangelism` and `CEPestilence`, a city curse, which its reader tests only
-// for any holder (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`); and
+// attacker's `CEPestilence`, a city curse, which its reader tests only for any holder (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`); and
 // `CEDisheartenProphesy`, a city curse held by player 2, a wizard who owns neither card's side
 // (CLAUDE.md, *Rulings*; user, 2026-11-28), whose reader tests its holder above player 0
 // (`UnitCalcPre.CAS~"IF (CITYENCHANT(C,CEDisheartenProphesy)>0) THEN {"`).
@@ -194,8 +194,13 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: [1, 'defende
   spellWardNature: [10, 'defender'], spellWardSorcery: [11, 'defender'],
   spellWardChaos: [12, 'defender'], spellWardLife: [13, 'defender'],
   spellWardDeath: [14, 'defender'], heavenlyLight: [22, 'defender'],
-  wallOfDarkness: [24, 'defender'], gospelOfEvangelism: [38, 'attacker'],
-  pestilence: [6, 'attacker'], disheartenProphecy: [40, 2] });
+  wallOfDarkness: [24, 'defender'], pestilence: [6, 'attacker'], disheartenProphecy: [40, 2] });
+// The strategic attacker's `CEGospelOfEvangelism`, by MASTER.CAS's index, which the
+// gospelOfEvangelism global states with the city's unrest, `Custom[CDUNREST]`: the block before
+// `UnitCalcPre.CAS!NOTGOSPEL!` reads the unrest only where the strategic attacker holds Gospel,
+// and no other read on a click's path reads it (`script_GETCITYDATA`, native/caster/scripts.c), so
+// a nonzero unrest states Gospel and 0 states neither.
+const CASTER_GOSPEL_OF_EVANGELISM = 38;
 // The building of the combat city each city global states, by MASTER.CAS's index, where the
 // version offers it as a ported global: `BMoats`, `BHiveNetwork`, `BBaray` and `BHillfort`.
 const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ fortification: 41, hiveNetwork: 48,
@@ -1848,7 +1853,8 @@ function casterCombatCityRace(cityRace, defenderHomeRace) {
 // CasterPreparation's combat city members (conventions): none where `globals` is null, else the
 // city the globals state, with its City walls, the city enchantments its globals mark, each held
 // by its holder (CASTER_CITY_ENCHANTMENT_GLOBALS), and, where the version offers them, its
-// buildings, its race (casterCombatCityRace, against `defenderHomeRace`) and its unrest. It is the
+// buildings, its race (casterCombatCityRace, against `defenderHomeRace`), and the strategic
+// attacker's Gospel of Evangelism with the city's unrest (CASTER_GOSPEL_OF_EVANGELISM). It is the
 // strategic defender's (`strategic_defender`).
 function casterCombatCity(globals, defenderHomeRace) {
   const holders = new Array(CASTER_CITY_ENCHANTMENTS).fill(-1);
@@ -1888,13 +1894,14 @@ function casterCombatCity(globals, defenderHomeRace) {
   let race = 0;
   let unrest = 0;
   if (offered('cityRace')) race = casterCombatCityRace(globals.cityRace, defenderHomeRace);
-  if (offered('cityUnrest')) {
-    unrest = numberControlEntry(fieldNumberRange(globalField('cityUnrest'), globals.version),
-      globals.cityUnrest);
+  if (offered('gospelOfEvangelism')) {
+    unrest = numberControlEntry(fieldNumberRange(globalField('gospelOfEvangelism'),
+      globals.version), globals.gospelOfEvangelism);
     if (unrest === null) {
-      throw new Error(`Preparation: City unrest ${JSON.stringify(globals.cityUnrest)} is outside `
-        + 'its integer range.');
+      throw new Error("Preparation: Gospel of Evangelism's city unrest "
+        + `${JSON.stringify(globals.gospelOfEvangelism)} is outside its integer range.`);
     }
+    if (unrest !== 0) holders[CASTER_GOSPEL_OF_EVANGELISM - 1] = 1 - defender;
   }
   return { combat_city: true, city_walls: walls,
     combat_city_enchantment_holders: holders,

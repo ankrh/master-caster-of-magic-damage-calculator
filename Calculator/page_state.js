@@ -563,6 +563,35 @@ function migratedSavedCityRace(blob) {
   return migrated;
 }
 
+// The saved page state `blob` with a Warlord Gospel of Evangelism tick, the control's form before
+// it stated the city's unrest, stated by the number meaning the same: the retired City unrest
+// where Gospel is ticked, else 0. In the globals the unrest is the City unrest text, '0' where the
+// saved globals omit it; in the matrix it is the City unrest row's value where that row is
+// enabled, else 0, and the City unrest row is dropped with it. A Gospel ticked with unrest 0
+// becomes 0, which states no Gospel, and so no city unless another global states one. Any other
+// value is left for the restore's checks, and so is a part that is not a saved object.
+function migratedSavedGospel(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const migrated = { ...blob };
+  const globals = blob.globals;
+  if (isObject(globals) && typeof globals.gospelOfEvangelism === 'boolean') {
+    const { cityUnrest = '0', ...rest } = globals;
+    migrated.globals = { ...rest,
+      gospelOfEvangelism: globals.gospelOfEvangelism ? cityUnrest : '0' };
+  }
+  const matrix = blob.matrix;
+  if (isObject(matrix) && Array.isArray(matrix.global) && matrix.global.some(row => isObject(row)
+    && row.key === 'gospelOfEvangelism' && typeof row.value === 'boolean')) {
+    const unrestRow = matrix.global.find(row => isObject(row) && row.key === 'cityUnrest');
+    const unrest = unrestRow && unrestRow.enabled ? unrestRow.value : 0;
+    migrated.matrix = { ...matrix, global: matrix.global
+      .filter(row => !(isObject(row) && row.key === 'cityUnrest'))
+      .map(row => (isObject(row) && row.key === 'gospelOfEvangelism'
+        && typeof row.value === 'boolean' ? { ...row, value: row.value ? unrest : 0 } : row)) };
+  }
+  return migrated;
+}
+
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',

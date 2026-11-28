@@ -44,8 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
   'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath',
-  'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
-  'gospelOfEvangelism', 'pestilence'];
+  'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork', 'pestilence'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -90,7 +89,7 @@ function globalsWithEveryEnchantmentOn(version) {
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: 'defender',
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
-    gospelOfEvangelism: true, pestilence: true, cityRace: 'other', cityUnrest: '-3', combatTile: 'water',
+    gospelOfEvangelism: '-3', pestilence: true, cityRace: 'other', combatTile: 'water',
     combatMineral: '4',
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
@@ -326,9 +325,9 @@ function runVersionGateDivergenceChecks(ctx) {
       `the Hurricane holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.cityRace, globalEnchantmentAllowedForVersion('cityRace', version) ? 'other' : 'home',
       `the City race survives exactly where the version has it (${version})`);
-    assertEqual(gated.cityUnrest,
-      globalEnchantmentAllowedForVersion('cityUnrest', version) ? '-3' : '0',
-      `the City unrest survives exactly where the version has it (${version})`);
+    assertEqual(gated.gospelOfEvangelism,
+      globalEnchantmentAllowedForVersion('gospelOfEvangelism', version) ? '-3' : '0',
+      `Gospel of Evangelism's city unrest survives exactly where the version has it (${version})`);
     for (const [field, on, off] of [['combatTile', 'water', 'land'], ['combatMineral', '4', '0'],
       ['uphillBattle', 'defender', 'none']]) {
       assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version) ? on : off,

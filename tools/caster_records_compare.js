@@ -97,8 +97,8 @@
 //   - the combat city, where the globals state one (City walls other than None, a city
 //     enchantment, or in Warlord a city building: the project CLAUDE.md's Ruling on city context), is the oracle's city on the
 //     combat tile, owned by the strategic defender, of the globals' City race in Warlord and race
-//     0 in CoM2 (no compared field reads it), population 1000, in Warlord the globals' City unrest
-//     as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
+//     0 in CoM2 (no compared field reads it), population 1000, in Warlord the unrest the globals' Gospel
+//     of Evangelism states as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
 //     segment in state 2 where damaged, and the marked city enchantments (MASTER.CAS `CE…` ids)
 //     held by its owner, Gospel of Evangelism and Pestilence by the strategic attacker, and
 //     Dishearten Prophecy by player 2, who is then a wizard (`Maxwizards` at least 2; CLAUDE.md,
@@ -330,7 +330,7 @@ const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 };
 // The `CE…` city enchantments the globals state as the strategic attacker's: Warlord's
-// `CEGospelOfEvangelism` and `CEPestilence`.
+// `CEGospelOfEvangelism`, which its global states by a nonzero city unrest, and `CEPestilence`.
 const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38, pestilence: 6 };
 // The `CE…` city enchantments the globals state as a player's who owns neither card's side, and
 // that player: Warlord's `CEDisheartenProphesy`, player 2 (the project CLAUDE.md's Rulings).
@@ -1015,13 +1015,15 @@ function specOf(state, side) {
   if (uphill) return { skip: uphill };
   if (NODE_AURAS[g.nodeAura]) spec.node_auras = [{ ...TILE, aura: NODE_AURAS[g.nodeAura] }];
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
-  const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS).filter(key => g[key]);
+  const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS)
+    .filter(key => (key === 'gospelOfEvangelism' ? Number(g[key] ?? 0) !== 0 : g[key]));
   let water = false;
   const buildings = VERSION === WARLORD ? Object.keys(CITY_BUILDINGS).filter(key => g[key]) : [];
   if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length
     || thirdEnchantments.length || buildings.length) {
     // Warlord states the city's race and unrest (City race, against the overland defender's Home
-    // race, and City unrest); CoM2's race is 0, which no compared field reads.
+    // race, and Gospel of Evangelism's city unrest); CoM2's race is 0, which no compared field
+    // reads.
     const warlordCity = VERSION === WARLORD;
     const cityRace = warlordCity ? R.casterCombatCityRace(g.cityRace,
       Number(state[g.strategicDefender === 'a' ? 'a' : 'b'].abilities.homeRace)) : 0;
@@ -1033,7 +1035,7 @@ function specOf(state, side) {
         ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender]),
         ...thirdEnchantments.map(key => THIRD_CITY_ENCHANTMENTS[key])]),
       fields: { Population: CITY_POPULATION,
-        ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.cityUnrest) } } : {}) } };
+        ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.gospelOfEvangelism) } } : {}) } };
     spec.difficulty = DIFFICULTY;
     if (g.cityWalls === 'damaged') {
       combat.wall_states = Object.fromEntries(Array.from({ length: WALL_SEGMENTS },

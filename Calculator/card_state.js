@@ -420,10 +420,12 @@ function applyGlobalVersionGating(globals) {
 const CITY_STATING_GLOBALS = Object.freeze(Object.fromEntries(GLOBAL_FIELDS
   .filter(field => field.city).map(field => [field.key, fieldOffValue(field)])));
 
-// Only fixed city settings establish city combat; unit positions describe that city.
+// Only fixed city settings establish city combat; unit positions describe that city. A number
+// field's value is its text on the page and a number in a matrix row, so it is read as a number.
 function globalsStateCity(globals) {
-  return Object.entries(CITY_STATING_GLOBALS).some(([key, none]) =>
-    (none === false ? !!globals[key] : globals[key] !== none));
+  return Object.entries(CITY_STATING_GLOBALS).some(([key, none]) => (none === false
+    ? !!globals[key] : typeof none === 'number' ? Number(globals[key]) !== none
+      : globals[key] !== none));
 }
 
 // --- The roster record's statement of a card ---

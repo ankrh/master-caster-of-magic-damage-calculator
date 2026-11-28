@@ -61,6 +61,7 @@ const SWEEP_NUMBER_VALUES = Object.freeze({
   enchantment_resistanceToAll: ({ def }) => [def.min, -1, 1, def.max],
   enchantment_holyBonus: ({ def }) => [def.min, -1, 1, def.max],
   rangedDist: () => [1, 3, 6, 21, 22],
+  gospelOfEvangelism: ({ def }) => [def.min, -1, 1, def.max],
 });
 
 const THREAD_BOOTSTRAP = `
