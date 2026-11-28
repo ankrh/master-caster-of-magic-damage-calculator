@@ -370,6 +370,10 @@ const TEST_TREE = [
         keys: ['receivedHolyMeleeWarlord', 'receivedHolyProviderMaxWarlord', 'receivedResistanceToAllWarlord'],
       },
       {
+        name: 'Specialist Masteries (Warlord)',
+        keys: ['specialistLifeMasteryWarlord'],
+      },
+      {
         name: 'Combat globals (Warlord)',
         keys: ['nodeAuraNatureWarlord', 'chaosConjunctionImmolationWarlord', 'goodMoonSkipsApotheosisWarlord', 'goodMoonNormalWarlord', 'natureConjunctionSeesApotheosisWarlord', 'natureConjunctionSkipsSpiritLinkWarlord', 'badMoonNormalWarlord'],
       },

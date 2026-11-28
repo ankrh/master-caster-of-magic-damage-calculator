@@ -972,6 +972,13 @@ definePresets({
   },
 
   // --- Received holy bonus and resistance to all (Warlord): the off-card units' strongest contribution enters `BuildAuraTable` (CLAUDE.md, *Rulings*) ---
+  specialistLifeMasteryWarlord: {
+    desc: 'Specialist Life Mastery (Warlord) states the Specialist retort and Life Mastery researched, which `UnitCalcPre.CAS!NOGOBLINPOX!` block tests together: a Life unit gets +10% To hit, so 4 melee dice at 70% (the base 30, the card\'s +30 and the Mastery\'s +10) vs def 0, 2.800 (without it, 60%: 2.400). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    version: V_WARLORD,
+    a: { identity: { baseFantastic: true, baseRace: 'Life' }, atk:4, hitChance:30, hp:20, abilities: { lifeMastery: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
+  },
   receivedHolyMeleeWarlord: {
     desc: 'Received holy bonus (Warlord): the stated contribution 3 enters `BuildAuraTable`\'s table under the Holy Bonus kind after its clear (CLAUDE.md, *Rulings*), and the aura adds it to the positive melee (Units.RecalculateUnits.pas:2530): melee 1 becomes 4, at 100% vs def 0, 4.000 (without it, 1.000). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,

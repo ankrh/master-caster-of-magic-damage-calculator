@@ -744,7 +744,10 @@ function casterTranslateCard(state, version, side) {
     if (row.kind === 'wizardGlobal') globals[player * 100 + row.index - 1] = 1;
     else if (row.kind === 'retort') retorts[player * 18 + row.index - 1] = 1;
     else if (row.kind === 'wizardData') wizardData[row.index - 1] = row.value;
-    else research[row.index - 1] = 1;
+    else {
+      research[row.index - 1] = 1;
+      if (row.retort) retorts[player * 18 + row.retort - 1] = 1;
+    }
   }
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,

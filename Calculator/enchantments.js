@@ -251,7 +251,6 @@ const ENCHANTMENT_DEFS = [
   { key: 'clairvoyance', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
   { key: 'aetherSurge', type: 'bool', group: 'Enchantments' },
   { key: 'ownTrueLight', type: 'bool', group: 'Enchantments', realm: 'life' },
-  { key: 'specialist', type: 'bool', group: 'Enchantments' },
   { key: 'lordProtector', type: 'bool', group: 'Enchantments' },
   // Warlord: the owning wizard's home race, which `HOMERACE(W)` reads.
   { key: 'homeRace', type: 'select', options: WARLORD_PLAYABLE_RACES, group: 'Enchantments' },

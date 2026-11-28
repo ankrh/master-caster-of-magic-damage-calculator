@@ -159,7 +159,7 @@ permanently Fantastic target (F293).
 | Zombie Mastery | wizardGlobal 3 | `UnitCalcPre.CAS!NOTNATURELINK!` block: Undead or type 174 |
 | Blood and Iron | wizardGlobal 46 | `UnitCalcPre.CAS!NOSOULFLAY!` block |
 | State of Rot | perSide 47 | `UnitCalc.CAS!NOTUNSTOPPABLE!` block: the opponent's holder, own holder exempt |
-| Specialist retort, the five Masteries researched | retort 3; research 320–324 | `UnitCalcPre.CAS!NOGOBLINPOX!` block |
+| Specialist retort with each of the five Masteries researched, one control per Mastery (user, 2026-11-28) | retort 3 and research 320–324 | `UnitCalcPre.CAS!NOGOBLINPOX!` block; no other read on the click's path takes the retort |
 | Lord Protector researched | research 332 | Guardian's block, `UnitCalcPre.CAS!NOTSPECIALIST!` block; it also tests `OVERLANDACTIVEPLAYER` (`CLAUDE.md`, *Rulings*) |
 | Goblin count and Warboss present | ally: Goblins and a type-350 Warboss of the side on the combat square | `UnitCalc.CAS!NOTOURHERO!` block |
 | Engineer present (replaces `mechanicalExpert`'s outcome) | ally | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the type list there |

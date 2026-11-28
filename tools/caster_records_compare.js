@@ -834,6 +834,7 @@ function specOf(state, side) {
       } else if (row.kind === 'research' && state[s].abilities[row.key] === true) {
         // Researched: `Spells[k]` 2, which `SPELLSTATE(W, k)=2` tests.
         hold(PLAYER[s], 'Spells', row.index, 2);
+        if (row.retort) hold(PLAYER[s], 'retorts', row.retort);
       } else if (row.kind === 'wizardData' && state[s].abilities[row.key] === true) {
         hold(PLAYER[s], 'Custom', row.index, row.value);
       } else if (row.kind === 'homeRace') {

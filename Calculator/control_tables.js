@@ -2221,8 +2221,7 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     `UnitCalcPre.CAS!NOBLOODANDIRON!`, `UnitCalc.CAS!NOANGELICGUARDIAN!`); and Great Unbinding
 //     (50), which `UnitCalcPre.CAS!NOETERNALNIGHT!`'s block and `EnterCombat.CAS`'s Confusion
 //     block read of the unit's wizard and of `OPPONENT` (CLAUDE.md, *Rulings*);
-//   - retort, `index` the owning wizard's `Retorts[index]`: Specialist (3),
-//     `UnitCalcPre.CAS!NOGOBLINPOX!`'s, Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s,
+//   - retort, `index` the owning wizard's `Retorts[index]`: Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s,
 //     and Warlord (4), which the compiled level reads, as CoM2's, and the theoretical level that
 //     Soul Flay reads (`UnitCalcPre.CAS~"IF (RETORT(W,Warlord)>0) THEN { THEORECTICALLEVEL"`);
 //   - wizardData, `index` and `value`: the owning wizard's `Custom[index]` is `value`, the
@@ -2233,7 +2232,9 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     the Outlander reforms the combat part of `UnitCalcPre.CAS` reads, Ballistics Training (387),
 //     Explosive (386), Magitek Engineering (`STMagitekPowerEngine`, 395), Radio (379),
 //     Xenopsychology (377) and Xenoveterinary (396); and the five Masteries the Specialist block
-//     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324);
+//     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324), each with `retort`
+//     the Specialist retort (3) the block also requires (`UnitCalcPre.CAS!NOGOBLINPOX!`), which
+//     no other read on the click's path takes;
 //   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
 //     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`); and the combat city's
 //     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
@@ -2392,13 +2393,12 @@ const WARLORD_PORTED = Object.freeze({
   reinforceMagic: { kind: 'wizardGlobal', index: 29 },
   warlordRetort: { kind: 'retort', index: 4 },
   greatUnbinding: { kind: 'perSide', index: 50 },
-  specialist: { kind: 'retort', index: 3 },
   tactician: { kind: 'retort', index: 6, otherCard: true },
-  gaiaMastery: { kind: 'research', index: 320 },
-  aetherMastery: { kind: 'research', index: 321 },
-  chaosMastery: { kind: 'research', index: 322 },
-  lifeMastery: { kind: 'research', index: 323 },
-  deathMastery: { kind: 'research', index: 324 },
+  gaiaMastery: { kind: 'research', index: 320, retort: 3 },
+  aetherMastery: { kind: 'research', index: 321, retort: 3 },
+  chaosMastery: { kind: 'research', index: 322, retort: 3 },
+  lifeMastery: { kind: 'research', index: 323, retort: 3 },
+  deathMastery: { kind: 'research', index: 324, retort: 3 },
   bloodAndIron: { kind: 'wizardGlobal', index: 46 },
   guardian: { kind: 'retort', index: 8 },
   lordProtector: { kind: 'research', index: 332 },
@@ -2554,15 +2554,15 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['greatUnbinding', 'Great Unbinding'], ['stateOfRot', 'State of Rot'],
     ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
     ['warlordRetort', 'Warlord retort'], ['artificer', 'Artificer retort'],
-    ['specialist', 'Specialist retort'], ['outlanderWizard', 'Outlander wizard'],
+    ['outlanderWizard', 'Outlander wizard'],
     ['ballisticsTraining', 'Ballistics Training'], ['explosive', 'Explosive reform'],
     ['magitekEngineering', 'Magitek Engineering'], ['radio', 'Radio'],
     ['xenopsychology', 'Xenopsychology'], ['xenoveterinary', 'Xenoveterinary'],
     ['energyBeamWeapons', 'Energy Beam Weapons'], ['psychoConverter', 'Psycho Converter'],
     ['pneumaReactor', 'Pneuma Reactor'], ['obsolescenceRearmament', 'Obsolescence Rearmament'],
-    ['gaiaMastery', 'Gaia Mastery'], ['aetherMastery', 'AEther Mastery'],
-    ['chaosMastery', 'Chaos Mastery'], ['lifeMastery', 'Life Mastery'],
-    ['deathMastery', 'Death Mastery'], ['lordProtector', 'Lord Protector'],
+    ['gaiaMastery', 'Specialist Gaia Mastery'], ['aetherMastery', 'Specialist AEther Mastery'],
+    ['chaosMastery', 'Specialist Chaos Mastery'], ['lifeMastery', 'Specialist Life Mastery'],
+    ['deathMastery', 'Specialist Death Mastery'], ['lordProtector', 'Lord Protector'],
     ['homeRace', 'Home race'], ['alchemist', 'Alchemist retort'],
     ['enlightenment', 'Enlightenment'], ['naturalSelection', 'Natural Selection'],
     ['rocketry', 'Rocketry'], ['militaryDrilling', 'Military Drilling'],
@@ -3216,20 +3216,19 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'defense.\n'
     + 'Teleporting units get First Strike; Non-Corporeal units get Negate First\n'
     + 'Strike.' },
-  // The Specialist retort and the five Masteries: `UnitCalcPre.CAS!NOGOBLINPOX!` block, by the
-  // calculated race and flags, one package whatever the number of realms.
-  specialist: { tooltip: 'Needed for the Mastery bonuses (see the Mastery tooltips).' },
-  gaiaMastery: { tooltip: 'With the Specialist retort, Nature units: +10% To hit, +10% To block '
-    + 'and\n+2 resistance.\nDoes not stack with another Mastery.' },
-  aetherMastery: { tooltip: 'With the Specialist retort, Sorcery units: +10% To hit, +10% To '
-    + 'block and\n+2 resistance.\nDoes not stack with another Mastery.' },
-  chaosMastery: { tooltip: 'With the Specialist retort, Chaos units, units with a Chaos '
-    + 'Channels\noutcome and Fantastic units with Fiery Fury: +10% To hit, +10% To block\n'
-    + 'and +2 resistance.\nDoes not stack with another Mastery.' },
-  lifeMastery: { tooltip: 'With the Specialist retort, Life units: +10% To hit, +10% To block '
-    + 'and +2\nresistance.\nDoes not stack with another Mastery.' },
-  deathMastery: { tooltip: 'With the Specialist retort, Death units and undead units: +10% To '
-    + 'hit,\n+10% To block and +2 resistance.\nDoes not stack with another Mastery.' },
+  // The Specialist retort with each of the five Masteries: `UnitCalcPre.CAS!NOGOBLINPOX!` block, by
+  // the calculated race and flags, one package whatever the number of realms.
+  gaiaMastery: { tooltip: 'Nature units: +10% To hit, +10% To block and +2 resistance.\n'
+    + 'Does not stack with another Mastery.' },
+  aetherMastery: { tooltip: 'Sorcery units: +10% To hit, +10% To block and +2 resistance.\n'
+    + 'Does not stack with another Mastery.' },
+  chaosMastery: { tooltip: 'Chaos units, units with a Chaos Channels outcome and Fantastic units\n'
+    + 'with Fiery Fury: +10% To hit, +10% To block and +2 resistance.\n'
+    + 'Does not stack with another Mastery.' },
+  lifeMastery: { tooltip: 'Life units: +10% To hit, +10% To block and +2 resistance.\n'
+    + 'Does not stack with another Mastery.' },
+  deathMastery: { tooltip: 'Death units and undead units: +10% To hit, +10% To block and +2\n'
+    + 'resistance.\nDoes not stack with another Mastery.' },
 
   // The Outlander wizard (`WDMuggleWizard`) gates the combat reforms from
   // `UnitCalcPre.CAS!NOOUTLANDER!` to `UnitCalcPre.CAS!NOTCOMBATOUTLANDER!` and from

@@ -307,6 +307,7 @@ const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
   wizardGlobal: { section: 'global', leaf: 'beneficial' },
   perSide: { section: 'global', leaf: 'beneficial' },
   retort: { section: 'global', leaf: 'beneficial' },
+  research: { section: 'global', leaf: 'beneficial' },
   receivedBonus: { section: 'combat', leaf: 'beneficial' },
   ally: { section: 'combat', leaf: 'beneficial' },
   mutation: { section: 'unit', leaf: 'state' },
