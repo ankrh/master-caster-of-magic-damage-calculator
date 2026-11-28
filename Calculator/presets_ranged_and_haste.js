@@ -1744,9 +1744,9 @@ definePresets({
   // reach the refusal: the handler's two terms are ownership, which every cast record the
   // calculator builds satisfies by construction, and occupancy of the bit, which nothing sets
   // before this rank — the only reconstructed producer of `BUE_HASTE` besides the cast is a hero
-  // item's power inside the recompute (`unitcalc.c`:3418), and equipment is out of scope. An
-  // unreachable arm is stated in the handler's comment rather than pinned by a fixture that would
-  // have to lie about how it got there.
+  // item's power inside the recompute (`BU_Apply_Battlefield_Effects`, 131:0x9021F), and
+  // equipment is out of scope. An unreachable arm is stated in the handler's comment rather than
+  // pinned by a fixture that would have to lie about how it got there.
   hasteCastAdmittedMoM131: {
     summary: 'A Haste cast makes four melee dice at the ordinary 30% to-hit strike twice.',
     desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',

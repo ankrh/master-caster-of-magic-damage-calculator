@@ -104,13 +104,13 @@ const MOM131_FLYING_TOOLTIP = "Opponents that neither fly nor have a thrown, bre
   + "Blocks Wall of Fire.";
 
 const MOM131_CONTROLS = Object.freeze([
-  // Innate abilities: each the `unit_types` row bit it states (`unitcalc.c`:68-94,
-  // `combat.c`:93-133, 164-166). A custom card's row carries the marked ones; a roster card's
+  // Innate abilities: each the `unit_types` row bit it states (the `USA_*`, `UA_*` and `ATT_*`
+  // bits, `dos_globals.h`). A custom card's row carries the marked ones; a roster card's
   // controls must agree with its row. Cold Immunity (`USA_IMMUNITY_COLD`) has no row: no ported
   // routine reads it, so a roster row keeps its bit and a custom card's row states it 0. Caster
   // (`USA_CASTER_20` / `USA_CASTER_40`) has none either: a roster row keeps its bits, which set
-  // its `mana_max` (`unitcalc.c`, UC:2387-2392), and a custom card's row states them 0 and
-  // carries ammunition instead (`dosTranslateCard`). Their one ported reader, the Haste ranged
+  // its `mana_max` (`BU_Construct`, 131:0x8EF3A..0x8EF58), and a custom card's row states them 0
+  // and carries ammunition instead (`dosTranslateCard`). Their one ported reader, the Haste ranged
   // repeat (`haste_ranged_repeat`, native/attack_calls.c), would pass a custom row at either
   // branch: at mana 20 for `USA_CASTER_20`, and at the 4 ammunition a row without it carries.
   { key: 'fireImmunity', label: 'Fire Immunity', kind: 'innate',
@@ -214,8 +214,9 @@ const MOM131_CONTROLS = Object.freeze([
     bit: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL], positiveOnly: true,
     tooltip: "+X resistance.\nOnly the army's highest value is applied\n(see Received resistance to all tooltip)." },
 
-  // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
-  // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
+  // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (the `OE_*`
+  // indices, `unitcalc.c`): Holy Arms (`BU_Construct`, 131:0x8F1A8), Charm of Life
+  // (`BU_HitPoints`, 131:0x8E82B), Crusade (`Calc_Unit_Level`, 131:0x977DC;
   // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, which applies to the units of both
   // sides whichever wizard holds it, is a globals-frame control (`eternalNightHeld`, below).
   { key: 'holyArms', label: 'Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
@@ -352,7 +353,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: '50 defense vs Chaos and Death, except melee.\n'
       + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.\n'
       + 'Blocks Weakness, Black Sleep, Shatter and Warp Creature.' },
-  // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
+  // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor
+  // (`Apply_Chaos_Channels`, 131:0xA4E14; the `CHAOS_CHANNELS_OPTION_*` values, `unitcalc.c`).
   { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request', conversion: true,
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n+3 defense.\n'
@@ -373,10 +375,10 @@ const MOM131_CONTROLS = Object.freeze([
     tooltipBefore: 'Valid targets: normal units without innate Flying or Sailing, and\n'
       + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos unit.',
     grants: ['flying'] },
-  // A persistent mutation on `_UNITS[].mutations` (UC:126, read in Specials at UC:763), which a
-  // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
-  // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
-  // states an already-converted unit; `undead_marker`, `native/prepare.c`).
+  // A persistent mutation on `_UNITS[].mutations` (`UM_UNDEAD`, read by `BU_Apply_Specials` at
+  // 131:0x8F3DC), which a roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The
+  // Undead marker is a conversion after the first stage, admitted by its Ruling (CLAUDE.md,
+  // *Rulings*: a card that states an already-converted unit; `undead_marker`, `native/prepare.c`).
   { key: 'undead', label: 'Undead', kind: 'mutation', conversion: true, bits: UM_UNDEAD,
     tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
   { key: 'blackChannels', label: 'Black Channels', kind: 'request', conversion: true,

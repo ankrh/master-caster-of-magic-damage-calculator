@@ -29,7 +29,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 12 | **F959** | Stale line-number citations in the page sources. Category: documentation. |
 | 13 | **F960** | Unsourced engine claims in `Calculator/versions.js` and `control_tables.js`. Low priority. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
@@ -155,14 +154,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 one prompt cannot hold it.
 
 ## Structure and duplication
-
-### F959 — stale line-number citations
-
-Approved 2026-11-27 by the user in conversation. Category: **documentation**. Comments cite line
-numbers that no longer hold: `Calculator/abilities.js`:27, `card_state.js`:93–94 and :389,
-`control_tables.js`:107–112, :217–218, :355 and :376, `fields.js`:261 and
-`presets_ranged_and_haste.js`:1747. Re-derive each target and cite it by a stable anchor where
-`Reference docs/CAS citation grammar.md` gives one. Comments only.
 
 ### F960 — unsourced engine claims in the page sources
 

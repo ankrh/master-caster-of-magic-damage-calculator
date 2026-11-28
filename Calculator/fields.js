@@ -258,8 +258,9 @@ const CARD_FIELDS = Object.freeze([
     min: 0, max: 50 },
   { key: 'lightningBreath', record: 'modernAttacks', control: 'ModernLightningBreath',
     type: 'num', min: 0, max: 50 },
-  // The DOS unit type's one To hit (its To_Hit byte, UC:2308), which serves every attack. The
-  // byte counts 10% steps (`CMB_AttackRoll`, combat.c 131:0x98F84).
+  // The DOS unit type's one To hit (its To_Hit byte, read by `BU_Construct` at 131:0x8EE1F),
+  // which serves every attack. The byte counts 10% steps (`CMB_AttackRoll`, combat.c
+  // 131:0x98F84).
   { key: 'toHitMod', control: 'ToHitMod', type: 'num', min: -20, max: 70, step: 10 },
   // The modern record's common To hit (`Hit`). Its four channel modifiers have no control: the
   // `UNITS.INI` loader writes them 0 whatever a section states (`@Init@LoadUnitsINI`,

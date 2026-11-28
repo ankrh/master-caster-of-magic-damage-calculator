@@ -89,11 +89,11 @@ const SPECIAL_UNIT_DEFS = [
 
 // The unit-type id each special-unit key names in a version. Each row is a version prefix; a
 // version takes every matching row, more specific rows last. Ids and the engine sites that
-// compare them: Golem 81 (`Units.RecalculateUnits.pas:768`; CoM 1 `COM1_UT_GOLEM`,
-// `unitcalc.c`:183), Chosen 34 (`MODDING.INI` `ChosenUnitID=34`), Zombies 174 (`COM1_UT_ZOMBIES`
-// 0xAE, `unitcalc.c`:184), Catapult 37 (`COM1_UT_CATAPULT` 0x25, `unitcalc.c`:181; base CoM2
-// `spells.ini` `[12]` `SummonedUnit=37`), Night Goblins 356 (Warlord `UnitCalcPre.CAS`, the
-// `GetStat(U,STypeID,1)<>356` term).
+// compare them: Golem 81 (`RecalculateUnits`, `$00599E31..$00599E8C`; CoM 1 `COM1_UT_GOLEM`,
+// `BU_Construct` com1:0x8EE39), Chosen 34 (`MODDING.INI` `ChosenUnitID=34`), Zombies 174
+// (`COM1_UT_ZOMBIES` 0xAE, `BU_Construct` com1:0x8EE28), Catapult 37 (`COM1_UT_CATAPULT` 0x25,
+// `BU_Construct` com1:0x8EEA4; base CoM2 `spells.ini` `[12]` `SummonedUnit=37`), Night Goblins
+// 356 (Warlord `UnitCalcPre.CAS`, the `GetStat(U,STypeID,1)<>356` term).
 const UNITTYPE_IDS = [
   { prefix: 'com_6.08', ids: { golem: 81, zombies: 174, catapult: 37 } },
   { prefix: 'com2_', ids: { golem: 81, chosen: 34, catapult: 37 } },
@@ -386,7 +386,8 @@ function applyVersionGating(state, version) {
   if (state.hero !== undefined && !heroTalentControlsOffered(version)) {
     gated.hero = { ...state.hero, extraTalents: {} };
   }
-  // A DOS unit type has no To block (UC:2015, UC:2316 zero the record's `toblock`), so the
+  // A DOS unit type has no To block (`Load_Battle_Unit`, 131:0x8EB16, and `BU_Construct`,
+  // 131:0x8EE5B and com1:0x8EE0C, zero the record's `toblock`), so the
   // modern record's control is hidden there and states 0.
   if (isDOSVersion(version) && 'toBlkMod' in state) gated.toBlkMod = '0';
   return gated;

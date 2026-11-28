@@ -24,7 +24,7 @@ const ABILITY_DEFS = [
   ...twoColumnMajor([
     { key: 'armorPiercing', type: 'bool', match: 'ArmorPiercing', group: 'Abilities' },
     // The DOS rosters name the unit type's Caster bit, `USA_CASTER_20` or `USA_CASTER_40`
-    // (UC:78-79), as the Tweaker export spells it; the modern rosters state `Caster=<mana>`.
+    // (`dos_globals.h`), as the Tweaker export spells it; the modern rosters state `Caster=<mana>`.
     { key: 'caster', type: 'bool', match: 'Caster', rosterTokens: ['Caster 20 MP', 'Caster 40 MP'], group: 'Abilities' },
     { key: 'fear', type: 'bool', match: 'CauseFear', group: 'Abilities' },
     { key: 'charmed', type: 'bool', match: 'Charmed', group: 'Abilities' },
