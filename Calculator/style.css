@@ -2035,6 +2035,23 @@ select:disabled[data-tooltip] {
   /* A row too wide for a column (`abilityRowIsWide`, ui_abilities.js), sorted after the
      checkboxes, spans both below them. */
   .abil-checks > .abil-wide { column-span: all; }
+  /* The modern special values (`buildModernSpecialCard`, ui_card.js) and the rows of their
+     subgroup's grid flow as one two-column list: the subgroup holds the columns, and the blocks
+     between it and the rows generate no box. */
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) {
+    column-count: 2;
+    column-gap: 1rem;
+  }
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) > .abil-subgroup-header {
+    column-span: all;
+  }
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) > div:has(> .modern-special),
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) > div > .modern-special,
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) > div > .modern-special
+    > .special-checks,
+  .abil-subgroup:has(> div > .modern-special:not(.version-hidden)) > .abil-grid:not(.abil-hidden) {
+    display: contents;
+  }
 }
 /* A row whose unit has its fact at the attack though no control states it (`renderGrantedMarks`,
    ui.js): marked, at full strength, and shown while its panel hides inactive rows. */
