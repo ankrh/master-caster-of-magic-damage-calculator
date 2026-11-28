@@ -204,6 +204,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   of the city's replaced buildings marks City Walls present while Fortification stands
   (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
   so no city with Moats lacks walls. The reason names both controls.
+- In Warlord a Combat tile terrain of a node (Chaos, Nature or Sorcery Node) is refused unless the
+  Node aura is of that node's realm: with the shipped files a node land type stands only on a
+  node's centre, of that node's realm (`Reference docs/Caster binary/F971.evidence.md`,
+  *Verdict*), and `InitNodeAuraOn`, the only writer of `NodeAuraOn`, stores each node's `Nodetype`
+  on its tiles, its centre among them, reading no owner or warp (`$005D9C23..$005D9C72`,
+  `Reference docs/Caster binary/F459.11.evidence.md` T4). The reason names both controls (user,
+  2026-11-28).
 - In CoM2 a card's Frozen control states that the other side cast Ice Bolt (`spells.ini` [13]) on
   the unit in the combat and that it left the unit Frozen. It is a combat request, cast as the
   engine casts Ice Bolt: `CombatSpellEffect`'s SpellGroup 4 arm calls
