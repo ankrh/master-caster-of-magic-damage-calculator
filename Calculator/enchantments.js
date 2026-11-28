@@ -11,20 +11,34 @@ const WARLORD_PLAYABLE_RACES = Object.freeze(Object.entries(WARLORD_INI['races.i
   .filter(([, race]) => race.playable === '1').map(([id, race]) => Object.freeze([id, race.name])));
 
 // Warlord's terrain (CLAUDE.md, *Rulings*: the Warlord terrain Ruling), as select options
-// `[value, label]`, each value a MASTER.CAS id and the first option the default: the kinds of
-// square on the tactical map a card can state (`CT…`, all but `CTCenter`, which only a central
-// structure's square holds, and the trap kinds); the combat tile's land types (`LT…`); the
-// climates (`Cli…`); and the combat tile's minerals (`Ore…`, or none).
-const WARLORD_COMBAT_SQUARES = Object.freeze([['1', 'Grass'], ['2', 'Sea'], ['3', 'Forest'],
-  ['4', 'Ice'], ['5', 'Pine'], ['6', 'Rock'], ['7', 'Rock 2'], ['8', 'Mountain'], ['9', 'Desert'],
-  ['10', 'Swamp'], ['12', 'Floating']].map(Object.freeze));
-const WARLORD_LAND_TYPES = Object.freeze([['4', 'Grassland'], ['0', 'Ocean'], ['1', 'Shore'],
-  ['2', 'Lake'], ['3', 'River Mouth'], ['5', 'Hill'], ['6', 'Mountain'], ['7', 'Volcano'],
-  ['8', 'Desert'], ['9', 'Swamp'], ['10', 'Tundra'], ['11', 'River'], ['12', 'Forest'],
-  ['13', 'Chaos Node'], ['14', 'Nature Node'], ['15', 'Sorcery Node'], ['16', 'River Start']]
-  .map(Object.freeze));
-const WARLORD_CLIMATES = Object.freeze([['1', 'Normal'], ['2', 'Dry'], ['3', 'Wet'],
-  ['4', 'Volcanic'], ['5', 'Frozen']].map(Object.freeze));
+// `[value, label]`, the first option the default: the groups of the kinds of square on the
+// tactical map (`CT…`) a card's Combat square and its Earth Elemental summon square state, each by
+// the kind that stands for it; the combat tiles (CASTER_COMBAT_TILES, `caster_translate.js`); and
+// the combat tile's minerals (`Ore…`, or none). The square kinds' and the minerals' values are
+// MASTER.CAS ids.
+// A unit's own square is read only by kind groups: Forest and Pine (`TREE`), Rock 2 and Mountain
+// (`ROCKY`), Ice and Swamp (`WET`), before `UnitCalc.CAS!TACTICIANEFFECT!`; Ice, Swamp and
+// Floating, and Sea, by `UnitCalcPre.CAS!GODNOTPLAYDICE!`'s Water Elemental block; Sea, by the
+// Sailing stores before `UnitCalc.CAS!NOTSNEAKATTACK!` and `UnitCalc.CAS!NOTRAP!`; Sea and Floating,
+// by Cracks Call's target screen ($0053D120); and Sea and Mountain, by a summon's or a return's
+// placement screen ($0053CAAC, $0053CAEE). Grass, Rock and Desert are read by none. Each group is
+// stated by the kind of it that the most squares admit: the combat city's squares can hold Grass,
+// Ice, Rock or Desert (city_generation_kinds, native/caster/combat_start.c) and the placement
+// screen refuses Mountain.
+const WARLORD_COMBAT_SQUARE_GROUPS = Object.freeze([['1', 'Open ground (Grass, Rock, Desert)'],
+  ['3', 'Trees (Forest, Pine)'], ['7', 'Rocky (Rock 2, Mountain)'], ['4', 'Wet (Ice, Swamp)'],
+  ['12', 'Floating'], ['2', 'Sea']].map(Object.freeze));
+// The square an Earth Elemental's summon targeted is read by `COSpell.CAS!NOTBUDDING!` up to
+// `COSpell.CAS!NOTEARTHELEMENTAL!` (CoSpell_CAS, native/caster/scripts_warlord.c): Grass, Ice,
+// Swamp, Desert and Floating each alone, Forest and Pine together, and Rock, Rock 2 and Mountain
+// together. The placement screen refuses Sea to an Earth Elemental, which neither flies, sails,
+// walks on water nor is Non-Corporeal (`UNITS.INI` [187]), and Mountain ($0053CAAC, $0053CAEE), so
+// neither is offered and Rock stands for its group.
+const WARLORD_SUMMON_SQUARE_GROUPS = Object.freeze([['1', 'Grass'], ['4', 'Ice'], ['10', 'Swamp'],
+  ['9', 'Desert'], ['12', 'Floating'], ['6', 'Rocky (Rock, Rock 2, Mountain)'],
+  ['3', 'Trees (Forest, Pine)']].map(Object.freeze));
+const WARLORD_COMBAT_TILES = Object.freeze([['land', 'Land'], ['water', 'Water'],
+  ['sorceryNode', 'Sorcery Node']].map(Object.freeze));
 const WARLORD_MINERALS = Object.freeze([['0', 'None'], ['1', 'Wild Game'], ['2', 'Nightshade'],
   ['3', 'Adamantium'], ['4', 'Mithril'], ['5', 'Orihalcon'], ['6', 'Iron'], ['7', 'Coal'],
   ['8', 'Silver'], ['9', 'Gold'], ['10', 'Gems'], ['11', 'Crysx'], ['12', 'Quork']]
@@ -256,8 +270,9 @@ const ENCHANTMENT_DEFS = [
   { key: 'homeRace', type: 'select', options: WARLORD_PLAYABLE_RACES, group: 'Enchantments' },
   // Warlord: the kind of the unit's square on the tactical map, and of the square a Combat
   // Summoned Earth Elemental was summoned on.
-  { key: 'combatSquare', type: 'select', options: WARLORD_COMBAT_SQUARES, group: 'Enchantments' },
-  { key: 'earthElementalSquare', type: 'select', options: WARLORD_COMBAT_SQUARES,
+  { key: 'combatSquare', type: 'select', options: WARLORD_COMBAT_SQUARE_GROUPS,
+    group: 'Enchantments' },
+  { key: 'earthElementalSquare', type: 'select', options: WARLORD_SUMMON_SQUARE_GROUPS,
     group: 'Enchantments' },
   // Warlord: what `CreateUnit.CAS` reads of the owning wizard, and the city that built the unit
   // (WARLORD_CREATION_BUILDINGS, above): whether one did, its race (read for a

@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x45639D33u
+#define NATIVE_FINGERPRINT 0xF56221F0u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8116,6 +8116,8 @@ static const int32_t VAR_BUILDINGTABLE_REPLACES[100] = { 0, 0, 0, 0, 39, 5, 3, 0
 #define CAS_CTDESERT 9
 #define CAS_CTCENTER 11
 #define CAS_CLIWET 3
+#define CAS_CLINORMAL 1
+#define CAS_LTOCEAN 0
 #define CAS_LTGRASSLAND 4
 #define CAS_LTHILL 5
 #define CAS_LTDESERT 8
@@ -8789,10 +8791,7 @@ typedef struct {
   int8_t combat_city_race;               // combat_city_race
   uint8_t combat_city_building_count;    // combat_city_building_count
   uint8_t combat_city_buildings[100];    // combat_city_buildings
-  int8_t combat_terrain;                 // combat_terrain
-  uint8_t combat_corrupted;              // combat_corrupted
-  uint8_t climate;                       // climate
-  uint8_t sea_map;                       // sea_map
+  uint8_t combat_tile;                   // combat_tile
   uint8_t square_kind;                   // square_kind
   uint8_t combat_mineral;                // combat_mineral
   uint8_t summon_square_kind;            // summon_square_kind
@@ -8808,7 +8807,7 @@ typedef struct {
   uint8_t hurricane_holders;             // hurricane_holders
   uint8_t uphill_battle;                 // uphill_battle
 } CasterPreparation;
-_Static_assert(sizeof(CasterPreparation)==5108,"CasterPreparation size");
+_Static_assert(sizeof(CasterPreparation)==5104,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
 _Static_assert(__builtin_offsetof(CasterPreparation,units_ini)==4,"CasterPreparation.units_ini");
 _Static_assert(__builtin_offsetof(CasterPreparation,tiles)==388,"CasterPreparation.tiles");
@@ -8859,24 +8858,21 @@ _Static_assert(__builtin_offsetof(CasterPreparation,other_home_race)==4985,"Cast
 _Static_assert(__builtin_offsetof(CasterPreparation,combat_city_race)==4986,"CasterPreparation.combat_city_race");
 _Static_assert(__builtin_offsetof(CasterPreparation,combat_city_building_count)==4987,"CasterPreparation.combat_city_building_count");
 _Static_assert(__builtin_offsetof(CasterPreparation,combat_city_buildings)==4988,"CasterPreparation.combat_city_buildings");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_terrain)==5088,"CasterPreparation.combat_terrain");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_corrupted)==5089,"CasterPreparation.combat_corrupted");
-_Static_assert(__builtin_offsetof(CasterPreparation,climate)==5090,"CasterPreparation.climate");
-_Static_assert(__builtin_offsetof(CasterPreparation,sea_map)==5091,"CasterPreparation.sea_map");
-_Static_assert(__builtin_offsetof(CasterPreparation,square_kind)==5092,"CasterPreparation.square_kind");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_mineral)==5093,"CasterPreparation.combat_mineral");
-_Static_assert(__builtin_offsetof(CasterPreparation,summon_square_kind)==5094,"CasterPreparation.summon_square_kind");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_famine)==5095,"CasterPreparation.city_famine");
-_Static_assert(__builtin_offsetof(CasterPreparation,pillar_lucky)==5096,"CasterPreparation.pillar_lucky");
-_Static_assert(__builtin_offsetof(CasterPreparation,chaos_rift_warp)==5097,"CasterPreparation.chaos_rift_warp");
-_Static_assert(__builtin_offsetof(CasterPreparation,dice)==5098,"CasterPreparation.dice");
-_Static_assert(__builtin_offsetof(CasterPreparation,poxbearers)==5099,"CasterPreparation.poxbearers");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_lucky_star)==5101,"CasterPreparation.ally_lucky_star");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_goblins)==5102,"CasterPreparation.ally_goblins");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_warboss)==5103,"CasterPreparation.ally_warboss");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_engineer)==5104,"CasterPreparation.ally_engineer");
-_Static_assert(__builtin_offsetof(CasterPreparation,hurricane_holders)==5105,"CasterPreparation.hurricane_holders");
-_Static_assert(__builtin_offsetof(CasterPreparation,uphill_battle)==5106,"CasterPreparation.uphill_battle");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_tile)==5088,"CasterPreparation.combat_tile");
+_Static_assert(__builtin_offsetof(CasterPreparation,square_kind)==5089,"CasterPreparation.square_kind");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_mineral)==5090,"CasterPreparation.combat_mineral");
+_Static_assert(__builtin_offsetof(CasterPreparation,summon_square_kind)==5091,"CasterPreparation.summon_square_kind");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_famine)==5092,"CasterPreparation.city_famine");
+_Static_assert(__builtin_offsetof(CasterPreparation,pillar_lucky)==5093,"CasterPreparation.pillar_lucky");
+_Static_assert(__builtin_offsetof(CasterPreparation,chaos_rift_warp)==5094,"CasterPreparation.chaos_rift_warp");
+_Static_assert(__builtin_offsetof(CasterPreparation,dice)==5095,"CasterPreparation.dice");
+_Static_assert(__builtin_offsetof(CasterPreparation,poxbearers)==5096,"CasterPreparation.poxbearers");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_lucky_star)==5098,"CasterPreparation.ally_lucky_star");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_goblins)==5099,"CasterPreparation.ally_goblins");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_warboss)==5100,"CasterPreparation.ally_warboss");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_engineer)==5101,"CasterPreparation.ally_engineer");
+_Static_assert(__builtin_offsetof(CasterPreparation,hurricane_holders)==5102,"CasterPreparation.hurricane_holders");
+_Static_assert(__builtin_offsetof(CasterPreparation,uphill_battle)==5103,"CasterPreparation.uphill_battle");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -8909,6 +8905,7 @@ typedef struct {
   uint8_t summon_square_kind;            // the kind of the square the card's Earth Elemental summon targeted, 0 where none
   uint8_t placement_kind;                // the kind of the square the card's summon or return places its unit on, 0 outside its placement
   uint8_t terrain_refusal;               // the rewrite that leaves no square of the card's City position its stated kind
+  uint8_t aura_refusal;                  // whether a Sorcery Node's own aura would change the node aura's bonus to the unit
   uint8_t city_placed[2];                // whether a placement has stood each unit on a square of its card's City position
   uint8_t pillar_lucky;                  // whether the Pillar of Faith draw of the unit's creation made it Lucky
   uint8_t chaos_rift_warp;               // the warp the Chaos Rift draw of the unit's creation stored, 0 none
@@ -8953,18 +8950,19 @@ _Static_assert(__builtin_offsetof(CasterEngineState,square_kind)==47210,"CasterE
 _Static_assert(__builtin_offsetof(CasterEngineState,summon_square_kind)==47212,"CasterEngineState.summon_square_kind");
 _Static_assert(__builtin_offsetof(CasterEngineState,placement_kind)==47213,"CasterEngineState.placement_kind");
 _Static_assert(__builtin_offsetof(CasterEngineState,terrain_refusal)==47214,"CasterEngineState.terrain_refusal");
-_Static_assert(__builtin_offsetof(CasterEngineState,city_placed)==47215,"CasterEngineState.city_placed");
-_Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47217,"CasterEngineState.pillar_lucky");
-_Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47218,"CasterEngineState.chaos_rift_warp");
-_Static_assert(__builtin_offsetof(CasterEngineState,dice)==47219,"CasterEngineState.dice");
-_Static_assert(__builtin_offsetof(CasterEngineState,poxbearers)==47220,"CasterEngineState.poxbearers");
-_Static_assert(__builtin_offsetof(CasterEngineState,ally_lucky_star)==47222,"CasterEngineState.ally_lucky_star");
-_Static_assert(__builtin_offsetof(CasterEngineState,ally_goblins)==47223,"CasterEngineState.ally_goblins");
-_Static_assert(__builtin_offsetof(CasterEngineState,ally_warboss)==47224,"CasterEngineState.ally_warboss");
-_Static_assert(__builtin_offsetof(CasterEngineState,ally_engineer)==47225,"CasterEngineState.ally_engineer");
-_Static_assert(__builtin_offsetof(CasterEngineState,hurricane_holders)==47226,"CasterEngineState.hurricane_holders");
-_Static_assert(__builtin_offsetof(CasterEngineState,uphill_battle)==47227,"CasterEngineState.uphill_battle");
-_Static_assert(__builtin_offsetof(CasterEngineState,card)==47228,"CasterEngineState.card");
+_Static_assert(__builtin_offsetof(CasterEngineState,aura_refusal)==47215,"CasterEngineState.aura_refusal");
+_Static_assert(__builtin_offsetof(CasterEngineState,city_placed)==47216,"CasterEngineState.city_placed");
+_Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47218,"CasterEngineState.pillar_lucky");
+_Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47219,"CasterEngineState.chaos_rift_warp");
+_Static_assert(__builtin_offsetof(CasterEngineState,dice)==47220,"CasterEngineState.dice");
+_Static_assert(__builtin_offsetof(CasterEngineState,poxbearers)==47221,"CasterEngineState.poxbearers");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_lucky_star)==47223,"CasterEngineState.ally_lucky_star");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_goblins)==47224,"CasterEngineState.ally_goblins");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_warboss)==47225,"CasterEngineState.ally_warboss");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_engineer)==47226,"CasterEngineState.ally_engineer");
+_Static_assert(__builtin_offsetof(CasterEngineState,hurricane_holders)==47227,"CasterEngineState.hurricane_holders");
+_Static_assert(__builtin_offsetof(CasterEngineState,uphill_battle)==47228,"CasterEngineState.uphill_battle");
+_Static_assert(__builtin_offsetof(CasterEngineState,card)==47229,"CasterEngineState.card");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

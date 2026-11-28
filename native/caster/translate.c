@@ -375,31 +375,33 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   if(in->node_aura)PUT_STATED(&g->NodeAuraOn[0],value,in->node_aura,CAUSE_GLOBALS,
     "globals:Node aura");
 #if BUILD == WARLORD
-  // In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the
-  // combat tile's land type and corruption, the climate, whether the combat map is a sea map,
-  // whose squares (1, 11) and (1, 12) are then sea, and the kind of the card's unit's square,
-  // which the scripts read as its square at every recalculation (script_unit_square,
-  // native/caster/scripts_warlord.c). The rest of the combat map is not stated: no other square is
-  // read (GenerateCombatTerrain, native/caster/combat_start.c). The tile is water exactly where
-  // its land type is one of the four below Grassland (`LTGrassland`), as the translation states.
-  if(in->combat_terrain<0||in->combat_terrain>16)HALT("The preparation input names no land type.");
-  if(in->water!=(in->combat_terrain<CAS_LTGRASSLAND))
-    HALT("The preparation input's water disagrees with its combat tile's land type.");
-  PUT_STATED(&g->Map[0],LandType,in->combat_terrain,CAUSE_GLOBALS,"globals:Combat tile");
-  if(in->combat_corrupted)
-    PUT_STATED(&g->Map[0],Corruption,1,CAUSE_GLOBALS,"globals:Combat tile corrupted");
+  // In Warlord the combat tile is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): Land,
+  // Water or a Sorcery Node, with the kind of the card's unit's square, which the scripts read as
+  // its square at every recalculation (script_unit_square, native/caster/scripts_warlord.c). The
+  // reads that tell one land type from another, the climate and corruption change no number, so
+  // Land is stated as Grassland (`LTGrassland`) and Water as Ocean (`LTOCean`), under a Normal
+  // climate (`CliNormal`) on an uncorrupted tile; under Land the combat city's squares can hold
+  // any kind a land city tile's can (city_generation_kinds, native/caster/combat_start.c). On
+  // Water the combat map is a sea map: `GenerateCombatTerrain` fills every square of a tile of a
+  // land type below Grassland with sea ($0053FE65, F459.3.evidence.md), so squares (1, 11) and
+  // (1, 12), which the scripts read, are sea. The rest of the combat map is not stated: no other
+  // square is read (GenerateCombatTerrain, native/caster/combat_start.c).
+  static const int land_types[]={-1,CAS_LTGRASSLAND,CAS_LTOCEAN,CAS_LTSORCERYNODE};
+  if(in->combat_tile<1||in->combat_tile>3)HALT("The preparation input names no combat tile.");
+  if(in->water!=(in->combat_tile==2))
+    HALT("The preparation input's water disagrees with its combat tile.");
+  PUT_STATED(&g->Map[0],LandType,land_types[in->combat_tile],CAUSE_GLOBALS,"globals:Combat tile");
   // The ore on the combat tile's overland square (CLAUDE.md, *Rulings*: the Warlord mineral
   // Ruling), which `COSpell.CAS`'s Earth Elemental block reads
   // (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`, its `OreType`).
   if(in->combat_mineral>12)HALT("The preparation input names no ore.");
   if(in->combat_mineral)
     PUT_STATED(&g->Map[0],OreType,in->combat_mineral,CAUSE_GLOBALS,"globals:Combat tile mineral");
-  if(in->climate<1||in->climate>5)HALT("The preparation input names no climate.");
-  PUT_STATED(&g->GD,Climate,in->climate,CAUSE_GLOBALS,"globals:Climate");
-  if(in->sea_map){
+  PUT_STATED(&g->GD,Climate,CAS_CLINORMAL,CAUSE_RULING,"ruling:the climate changes no number");
+  if(in->combat_tile==2){
     // `CD.Terrain[x][y]` is element (x-1)*29 + (y-1) (terrain_index, combat_start.c).
-    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(11-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Sea map");
-    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(12-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Sea map");
+    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(11-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Combat tile");
+    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(12-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Combat tile");
   }
   if(in->square_kind<1||in->square_kind>12||in->square_kind==CAS_CTCENTER)
     HALT("The preparation input names no kind of square the card can state.");
@@ -418,6 +420,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // (city_generation_kinds, native/caster/combat_start.c).
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
+  g->aura_refusal=0;
   for(int k=0;k<2;k++)g->city_placed[k]=0;
   // The game is past its first turn: `GD.CurrentTurn`, which `BASETURN()` reads, is 1, the turn
   // the stated events began on (conventions).
@@ -471,7 +474,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
 #else
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
-  if(in->combat_terrain!=-1||in->combat_corrupted||in->climate||in->sea_map||in->square_kind
+  if(in->combat_tile||in->square_kind
      ||in->combat_mineral||in->summon_square_kind)
     HALT("The preparation input states Warlord's terrain, which no CoM2 control states.");
   for(int k=0;k<2;k++)g->square_kind[k]=0;
@@ -479,6 +482,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->placement_kind=0;
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
+  g->aura_refusal=0;
   for(int k=0;k<2;k++)g->city_placed[k]=0;
   if(in->city_famine||in->pillar_lucky||in->chaos_rift_warp)
     HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");

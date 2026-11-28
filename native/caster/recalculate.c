@@ -1012,11 +1012,25 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     if(u->flying)                                               // $005A2585
       RC_FLAG(u,scouting,Max(2,u->scouting),CAUSE_FLYING_SCOUTING,0x005A25E9);
     // The node aura of the unit's own overland square.
-    switch(NodeAuraType(g,b->plane,b->overlandx,b->overlandy)){  // $005A2671
-      case 1:if(u->race==RC_NATURE)applynodeaura(g,i);break;   // $005A26DC, $005A26E9
-      case 2:if(u->race==RC_SORCERY)applynodeaura(g,i);break;  // $005A2714, $005A2721
-      case 3:if(IsChaosUnit(g,i))applynodeaura(g,i);break;      // $005A272B, $005A2737
-      default:break;
+    {
+      const int64_t aura=NodeAuraType(g,b->plane,b->overlandx,b->overlandy);  // $005A2671
+      int applies=0;
+      switch(aura){
+        case 1:applies=u->race==RC_NATURE;break;                // $005A26DC
+        case 2:applies=u->race==RC_SORCERY;break;               // $005A2714
+        case 3:applies=IsChaosUnit(g,i);break;                  // $005A272B
+        default:break;
+      }
+#if BUILD == WARLORD
+      // On the Sorcery Node combat tile, a node's centre, whose aura is Sorcery, a stated aura that
+      // is not Sorcery is refused where this test of the unit would apply the bonus otherwise under
+      // the Sorcery aura (CLAUDE.md, *Rulings*: the Warlord terrain Ruling; aura_refusal, read by
+      // casterPreparationInvalid, Calculator/caster_prepare.js).
+      if(map_tile(g,b->plane,b->overlandx,b->overlandy)->LandType==CAS_LTSORCERYNODE&&aura!=2
+         &&applies!=(u->race==RC_SORCERY))
+        g->aura_refusal=1;
+#endif
+      if(applies)applynodeaura(g,i);                            // $005A26E9, $005A2721, $005A2737
     }
     // The random events: Bad Moon, Good Moon and Nature Conjunction (`GD.Events[5]`, `[4]` and
     // `[3]`, `CoM2 binary - unit recalculation.md`, *Global enchantments*).

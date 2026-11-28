@@ -63,8 +63,8 @@
 //     either card has Sailing (the Ruling that, with no stated city, either unit's Sailing states
 //     water), else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only
 //     its class. In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling;
-//     casterWarlordTerrain): the tile's land type, its corruption, the climate and the sea map are
-//     the globals', and the unit's square on the tactical map is the card's Combat square;
+//     casterWarlordTerrain): the combat tile is the globals', and the unit's square on the tactical
+//     map is the card's Combat square;
 //   - the strategic defender is card B's side unless the globals' Overland defender control
 //     states card A's (CLAUDE.md, *Rulings*), and the strategic attacker is the other card's side,
 //     whose unit moved onto the defender's square (casterStrategicDefender;
@@ -1586,48 +1586,25 @@ function casterContextFromFacts(factsA, factsB, globals) {
     }
     return globals[field];
   };
-  // In Warlord the combat tile's land type is stated (casterWarlordTerrain), and the square is
-  // water exactly where it is one of the four water types: a unit's Sailing does not state water,
-  // and `InitIncombatStatus`'s own test decides whether the unit takes part. A stated city on a
-  // water tile is an invalid matchup whose reason names the city settings (CLAUDE.md, *Rulings*:
-  // the Warlord terrain Ruling): both cards are prepared under them, and only the matchup is
-  // refused (user, 2026-11-23; casterPreparedStats, casterNativeMatrixCells).
+  // In Warlord the combat tile is stated (casterWarlordTerrain), and the square is water exactly
+  // where it is Water: a unit's Sailing does not state water, and `InitIncombatStatus`'s own test
+  // decides whether the unit takes part. A stated city on Water is an invalid matchup whose reason
+  // names the city settings (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): both cards are
+  // prepared under them, and only the matchup is refused (user, 2026-11-23; casterPreparedStats,
+  // casterNativeMatrixCells). The Sorcery Node beside an aura other than Sorcery is refused by the
+  // preparation, only where the aura changes a unit (aura_refusal, casterPreparationInvalid).
   const sails = factsA.sails || factsB.sails;
-  const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTerrain')
+  const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTile')
     ? globals : null);
   let water = !city && sails;
   const invalid = [];
-  if (terrain.combat_terrain >= 0) {
-    water = terrain.combat_terrain < CASTER_LAND_TYPE_GRASSLAND;
+  if (terrain.combat_tile) {
+    water = terrain.combat_tile === CASTER_COMBAT_TILES.indexOf('water');
     if (city && water) {
-      const tile = globalField('combatTerrain').options
-        .find(([value]) => Number(value) === terrain.combat_terrain)[1];
-      invalid.push({ reason: 'the city settings state a city on the Combat tile terrain '
-        + `${tile}, a water tile`, test: 'City settings', site: null,
+      invalid.push({ reason: 'the city settings state a city on the Combat tile Water',
+        test: 'City settings', site: null,
       detail: 'The Warlord terrain ruling (CLAUDE.md, *Rulings*): a stated city on a combat '
         + 'tile whose terrain class is water is an invalid matchup.' });
-    }
-  }
-  // A node land type stands only on a node's centre, of that node's realm (Reference docs/Caster
-  // binary/F971.evidence.md, *Verdict*: `GenerateNewGame` stores 14, 15, 13 with `Nodetype` 1, 2,
-  // 3, $005787CD, $005788B0, $00578993). `InitNodeAuraOn`, `NodeAuraOn`'s only writer, stores each
-  // node's `Nodetype` on every tile of the node, its centre among them, and reads no owner or warp
-  // ($005D9C23..$005D9C72, F459.11.evidence.md T4, F897.evidence.md); no other node's tiles reach
-  // a centre (F459.11.evidence.md T6, T7). So a node tile's aura is its own realm's, and a Combat
-  // tile terrain of a node beside a Node aura of another realm or none is an invalid matchup whose
-  // reason names both controls (user, 2026-11-28).
-  if (terrain.combat_terrain in CASTER_NODE_LAND_TYPE_AURAS) {
-    const aura = CASTER_NODE_LAND_TYPE_AURAS[terrain.combat_terrain];
-    if (globals.nodeAura !== aura) {
-      const label = field => globalField(field).options
-        .find(([value]) => value === globals[field])[1];
-      invalid.push({ reason: `the globals state the Combat tile terrain ${label('combatTerrain')} `
-        + `with Node aura ${label('nodeAura')}: a node's tile has its own realm's aura`,
-      test: 'Node aura', site: null,
-      detail: "A node land type stands only on a node's centre, of that node's realm "
-        + '(GenerateNewGame $005787CD, $005788B0, $00578993; F971.evidence.md), and '
-        + "InitNodeAuraOn, NodeAuraOn's only writer, stores the node's Nodetype on each of its "
-        + "tiles ($005D9C72; F459.11.evidence.md T4), so the tile's aura is that realm's." });
     }
   }
   // Moats with City walls None is an invalid matchup whose reason names both controls (user,
@@ -1743,41 +1720,26 @@ function casterPoxbearers(factsA, factsB, globals) {
     b: [offCard || (factsA.poxbearers ? 1 : 0), 0] };
 }
 
-// MASTER.CAS's `LTGrassland`, the first land type that is not water.
-const CASTER_LAND_TYPE_GRASSLAND = 4;
-
-// The node aura (CASTER_NODE_AURAS) of each node land type, by its MASTER.CAS id: `LTChaosNode` 13,
-// `LTNatureNode` 14 and `LTSorceryNode` 15 (`MASTER.CAS~":Overland Tiles:"`), which
-// `GenerateNewGame` stores with `Nodetype` 3, 1 and 2 (F971.evidence.md E1).
-const CASTER_NODE_LAND_TYPE_AURAS = Object.freeze({ 13: 'chaos', 14: 'nature', 15: 'sorcery' });
+// CasterPreparation's `combat_tile` codes, by their values: the Warlord combat tiles
+// (WARLORD_COMBAT_TILES, enchantments.js), from 1, and 0 none (native/caster/translate.c).
+const CASTER_COMBAT_TILES = Object.freeze(['none', 'land', 'water', 'sorceryNode']);
 
 // CasterPreparation's terrain members (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): none
 // where `globals` is null (CoM2, and a card before its globals join it), else the globals'
-// Combat tile terrain, whether the tile is corrupted, the Climate, whether the tactical map is
-// a sea map and the Combat tile mineral (CLAUDE.md, *Rulings*: the Warlord mineral Ruling), each
-// a MASTER.CAS id. The card's square is the card's (casterTranslateCard).
+// Combat tile (CASTER_COMBAT_TILES) and Combat tile mineral (CLAUDE.md, *Rulings*: the Warlord
+// mineral Ruling), a MASTER.CAS id. The card's square is the card's (casterTranslateCard).
 function casterWarlordTerrain(globals) {
-  if (!globals) {
-    return { combat_terrain: -1, combat_corrupted: false, climate: 0, sea_map: false,
-      combat_mineral: 0 };
-  }
+  if (!globals) return { combat_tile: 0, combat_mineral: 0 };
   const select = field => {
     const option = globalField(field).options.find(([value]) => value === globals[field]);
     if (!option) {
       throw new Error(`Preparation: global ${field} ${JSON.stringify(globals[field])} is none of `
         + 'the options its control offers.');
     }
-    return Number(option[0]);
+    return option[0];
   };
-  const flag = field => {
-    if (typeof globals[field] !== 'boolean') {
-      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
-        + 'boolean.');
-    }
-    return globals[field];
-  };
-  return { combat_terrain: select('combatTerrain'), combat_corrupted: flag('combatCorrupted'),
-    climate: select('climate'), sea_map: flag('seaMap'), combat_mineral: select('combatMineral') };
+  return { combat_tile: CASTER_COMBAT_TILES.indexOf(select('combatTile')),
+    combat_mineral: Number(select('combatMineral')) };
 }
 
 // MASTER.CAS's `SGodsPlayDices`, the game option whose hash stores the dice flags.

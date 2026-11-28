@@ -105,18 +105,14 @@
 //     Rulings). `GD.Difficulty`, which the port does not state, is 1 (as
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
-//     Grassland (the oracle's default). In Warlord the combat tile's land type is the globals'
-//     Combat tile terrain, `GD.Climate` their Climate, the city's buildings beside its walls their
-//     Moats, Hive Network, Baray and Hillfort (MASTER.CAS `B…` ids), and the combat map, after
-//     combat entry, holds the card's Combat square on both starting squares, (9, 12) and
-//     (15, 12), every square of the map for a summoned card or one marking a return, and sea (2)
-//     on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1), and the combat tile's
-//     `OreType` the globals'
-//     Combat tile mineral
-//     (the Warlord terrain Ruling; the oracle's "terrain"). A River or River Start combat tile
-//     has `Riverdirection` 1 (`RIVER_DIRECTION`), which `GenerateCombatTerrain` needs in 1..4
-//     (F946.evidence.md), and no river neighbour: one river walk crosses the combat map, whose
-//     squares the stated terrain then overwrites. In a stated city a unit whose starting
+//     Grassland (the oracle's default). In Warlord the combat tile's land type is the one the
+//     globals' Combat tile is stated with (COMBAT_TILE_LAND_TYPES), `GD.Climate` Normal, the
+//     city's buildings beside its walls their Moats, Hive Network, Baray and Hillfort (MASTER.CAS
+//     `B…` ids), and the combat map, after combat entry, holds the card's Combat square on both
+//     starting squares, (9, 12) and (15, 12), every square of the map for a summoned card or one
+//     marking a return, and sea (2) on (1, 11) and (1, 12) exactly on Water, else grass (1), and
+//     the combat tile's `OreType` the globals' Combat tile mineral (the Warlord terrain Ruling;
+//     the oracle's "terrain"). In a stated city a unit whose starting
 //     square is not of its card's City position's kind stands on the first square of that kind,
 //     by rows and then columns, that is not an intact wall's corner, holding the card's Combat
 //     square (`cityPositionSquare`; the City positions Ruling), and a summoned or returned unit is
@@ -271,9 +267,9 @@ const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
 const LEVELS = { normal: 1, regular: 2, veteran: 3, elite: 4 };
 const TILE = { plane: 1, x: 10, y: 10 };
-// `LTRiver` and `LTRiverStart`, and the `Riverdirection` such a combat tile is stated with.
-const RIVER_LAND_TYPES = [11, 16];
-const RIVER_DIRECTION = 1;
+// The land type each Warlord Combat tile is stated with in the game, as the port states it
+// (native/caster/translate.c): `LTGrassland`, `LTOCean` and `LTSorceryNode`.
+const COMBAT_TILE_LAND_TYPES = Object.freeze({ land: 4, water: 0, sorceryNode: 15 });
 
 // Each innate ability control's `UNITS.INI` key and how the loader reads it: `bool` by
 // `booleanload`, `int` by `ReadInteger` (F273.1e.reconstruction.md, the key tables).
@@ -346,6 +342,8 @@ const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort
 // the attacker's first unit (`CombatUnitStartingPosition`).
 const CT_GRASS = 1;
 const CT_SEA = 2;
+// MASTER.CAS's `CliNormal`, the climate the port states (native/caster/translate.c).
+const CLIMATE_NORMAL = 1;
 const STARTING_SQUARES = ['9,12', '15,12'];
 // Warlord's Earth Elemental summon (`MASTER.CAS~"SEarthElemental = 30;"`).
 const EARTH_ELEMENTAL_SUMMON = 30;
@@ -1041,14 +1039,11 @@ function specOf(state, side) {
     water = true;
   }
   if (VERSION === WARLORD) {
-    if (g.combatCorrupted) return { skip: 'a corrupted combat tile' };
-    spec.tiles = [{ ...TILE, land_type: Number(g.combatTerrain),
-      ...(Number(g.combatMineral) ? { ore_type: Number(g.combatMineral) } : {}),
-      ...(RIVER_LAND_TYPES.includes(Number(g.combatTerrain))
-        ? { river_direction: RIVER_DIRECTION } : {}) }];
-    water = Number(g.combatTerrain) < 4;
-    game.Climate = Number(g.climate);
-    const fixed = g.seaMap ? CT_SEA : CT_GRASS;
+    spec.tiles = [{ ...TILE, land_type: COMBAT_TILE_LAND_TYPES[g.combatTile],
+      ...(Number(g.combatMineral) ? { ore_type: Number(g.combatMineral) } : {}) }];
+    water = g.combatTile === 'water';
+    game.Climate = CLIMATE_NORMAL;
+    const fixed = water ? CT_SEA : CT_GRASS;
     const kind = Number(state[side].abilities.combatSquare);
     // A summoned or returned unit stands on its placement's square, which the port takes as the
     // card's Combat square at every recalculation: every square of the map but the two fixed ones

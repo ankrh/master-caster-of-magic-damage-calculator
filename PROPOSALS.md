@@ -1,1 +1,105 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- In Warlord a Combat tile terrain of a node (Chaos, Nature or Sorcery Node) is refused unless the
+  Node aura is of that node's realm: with the shipped files a node land type stands only on a
+  node's centre, of that node's realm (`Reference docs/Caster binary/F971.evidence.md`,
+  *Verdict*), and `InitNodeAuraOn`, the only writer of `NodeAuraOn`, stores each node's `Nodetype`
+  on its tiles, its centre among them, reading no owner or warp (`$005D9C23..$005D9C72`,
+  `Reference docs/Caster binary/F459.11.evidence.md` T4). The reason names both controls (user,
+  2026-11-28).
+
+Document: CLAUDE.md
+Section: Rulings (in place of the deleted node-terrain Ruling)
+Change: addition
+Text:
+- In Warlord the Sorcery Node Combat tile beside a Node aura other than Sorcery refuses a card
+  where that aura changes a number (user, 2026-11-28): with the shipped files a node land type
+  stands only on a node's centre, of that node's realm (`Reference docs/Caster binary/F971.evidence.md`,
+  *Verdict*), and `InitNodeAuraOn`, the only writer of `NodeAuraOn`, stores each node's `Nodetype`
+  on its tiles, its centre among them, reading no owner or warp (`$005D9C23..$005D9C72`,
+  `Reference docs/Caster binary/F459.11.evidence.md` T4), so the tile's aura is Sorcery. The card
+  is refused where `RecalculateUnits`' node-aura test of its unit (`$005A2671`) would apply its
+  bonus otherwise under the Sorcery aura. The reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- In Warlord the terrain is stated (user, 2026-11-20), and the city-context Ruling's sentence on
+  the combat square's terrain does not apply. The globals state the overland combat tile's terrain
+  class, whether it is corrupted, the climate, and whether the combat map is a sea map; each card
+  states the kind of its unit's square on the tactical map (`UnitCalc.CAS~"CT=GETTERRAIN(CBX,CBY,0);"`,
+  which reads `CD.Terrain[x, y]`, `Reference docs/Caster binary/F459.7.evidence.md` G2) at every
+  recalculation from combat entry to the click. The node-aura Ruling's combat tile is also the
+  unit's overland tile the scripts read (`OLT`). The squares a script reads at fixed positions,
+  (1, 11) and (1, 12), are sea exactly on a stated sea map, except where a deterministic store sets
+  them (`UnitCalcPre.CAS!NOTSANCTIFY!`, `UnitCalcPre.CAS!NOTMARINER!`,
+  `CombatEndTurn.CAS!NOTSORCERYNODE!`). The first-turn and city rewrites of the combat map
+  (`UnitCalc.CAS!NOTSNEAKATTACK!` up to `UnitCalc.CAS!NOTCORRUPTTILE!`, and `UnitCalc.CAS!NOTFIRSTTURN!`
+  up to `UnitCalc.CAS!NOBARAY!`) are taken to leave each card's square the stated kind, and no other
+  square is read. A card whose stated kind no rewrite can leave on any square of its stated City
+  position, such as a dry square inside a city whose Baray floods it, is refused with a reason.
+  A stated city on a combat tile whose terrain class is water is an invalid matchup, and the
+  reason names the city settings. With no stated city, a unit's Sailing does not state water: the
+  globals' terrain states the combat tile, and `InitIncombatStatus`'s own test decides whether the
+  unit takes part. A card's stated square kind is also refused where `GenerateCombatCity`, which
+  makes every wall and inner square the city tile's kind (Floating under Flying Fortress), and no
+  later rewrite can leave it on any square of its City position.
+
+Document: CLAUDE.md
+Section: Rulings (in place of the deleted Warlord terrain Ruling)
+Change: addition
+Text:
+- In Warlord the terrain is stated (user, 2026-11-20), and the city-context Ruling's sentence on
+  the combat square's terrain does not apply. The globals' Combat tile states the overland combat
+  tile (user, 2026-11-28): Land, a land tile that is no node's centre; Water, a tile of a land type
+  below Grassland; or the Sorcery Node, a Sorcery node's centre. Which land type, the climate and
+  the tile's corruption are not stated: they change no number but the kinds the combat city's
+  squares can hold. Land is stated as Grassland and Water as Ocean, under the Normal climate on an
+  uncorrupted tile. Each card states the group of kinds of its unit's square on the tactical map
+  that the reads tell apart (`UnitCalc.CAS~"CT=GETTERRAIN(CBX,CBY,0);"`, which reads
+  `CD.Terrain[x, y]`, `Reference docs/Caster binary/F459.7.evidence.md` G2), stated by the kind of
+  the group that the most squares admit, at every recalculation from combat entry to the click
+  (user, 2026-11-28). The node-aura Ruling's combat tile is also the unit's overland tile the
+  scripts read (`OLT`). The squares a script reads at fixed positions, (1, 11) and (1, 12), are
+  sea exactly on Water, whose combat map `GenerateCombatTerrain` fills with sea (`$0053FE65`,
+  `Reference docs/Caster binary/F459.3.evidence.md`), except where a deterministic store sets them
+  (`UnitCalcPre.CAS!NOTSANCTIFY!`, `UnitCalcPre.CAS!NOTMARINER!`,
+  `CombatEndTurn.CAS!NOTSORCERYNODE!`). The first-turn and city rewrites of the combat map
+  (`UnitCalc.CAS!NOTSNEAKATTACK!` up to `UnitCalc.CAS!NOTCORRUPTTILE!`, and `UnitCalc.CAS!NOTFIRSTTURN!`
+  up to `UnitCalc.CAS!NOBARAY!`) are taken to leave each card's square the stated kind, and no other
+  square is read. A card whose stated kind no rewrite can leave on any square of its stated City
+  position, such as a dry square inside a city whose Baray floods it, is refused with a reason.
+  A stated city on Water is an invalid matchup, and the reason names the city settings. With no
+  stated city, a unit's Sailing does not state water: the globals' Combat tile states the combat
+  tile, and `InitIncombatStatus`'s own test decides whether the unit takes part. A card's stated
+  square kind is also refused where `GenerateCombatCity`, which makes every wall and inner square
+  the city tile's kind (Floating under Flying Fortress), and no later rewrite can leave it on any
+  square of its City position. Under Land the city tile is any land type that is no node's centre,
+  so a square of that kind can hold Grass, Ice, Rock or Desert (`CityTile` `$0053F6D4`, and the
+  Frozen rewrites up to `UnitCalc.CAS!NOTWINTERFOREST!`).
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
+  (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
+  Earth Elemental's summon creates states the kind of the tactical square it was summoned on
+  (`SpellTargetX`, `SpellTargetY`), which may differ from its square at the click
+  (`COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`) (user, 2026-11-21).
+
+Document: CLAUDE.md
+Section: Rulings (in place of the deleted Warlord mineral Ruling)
+Change: addition
+Text:
+- In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
+  (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
+  Earth Elemental's summon creates states the group of kinds of the tactical square it was
+  summoned on that its block tells apart, of those the summon's placement admits (`SpellTargetX`,
+  `SpellTargetY`), which may differ from its square at the click (`COSpell.CAS!NOTBUDDING!` up to
+  `COSpell.CAS!NOTEARTHELEMENTAL!`) (user, 2026-11-21, 2026-11-28).

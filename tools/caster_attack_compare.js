@@ -56,8 +56,8 @@
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
 //     stated city (CLAUDE.md, Deliberate deviations), and in Warlord Moats with City walls None
-//     (CLAUDE.md, Rulings) and a node's Combat tile terrain beside a Node aura of another realm
-//     or none (user, 2026-11-28), at once; and, with a stated city, no pair
+//     (CLAUDE.md, Rulings) and the Sorcery Node Combat tile beside a Node aura that changes a
+//     unit's bonus (the preparations' `aura_refusal`; the Warlord terrain Ruling), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
 //   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
@@ -70,11 +70,11 @@
 //     `SpellEffect` and `UnitDies` run, is not reached: the attack routines call neither
 //     (Combat.PerformAttacks.pas, Combat.DamageHandling.pas). Another land type is skipped in CoM2;
 //   - in Warlord, whose terrain is stated (CLAUDE.md, Rulings: the Warlord terrain Ruling): the
-//     combat tile's land type and ore are the port's (`Map[0]`), water where the land type is one
-//     of the four below Grassland; `GD.Climate` and `GD.CurrentTurn` are the preparations';
+//     combat tile's land type and ore are the port's (`Map[0]`), water where the Combat tile is
+//     Water; `GD.Climate` and `GD.CurrentTurn` are the preparations';
 //     each card unit's starting square (`CombatUnitStartingPosition`'s first square of its side)
 //     and its click square hold the kind its card states (`square_kind`), and the fixed squares
-//     (1, 11) and (1, 12) sea on a stated sea map, else grass, as caster_records_compare.js
+//     (1, 11) and (1, 12) sea on Water, else grass, as caster_records_compare.js
 //     states them (a case whose two cards state different kinds for one square is skipped);
 //     wizard 0's and 1's research (`Spells`), `Custom` data and `StartingRace` are their card's
 //     preparation's; the master variable `ETERNALNIGHTCOUNT` is the preparations'; the script
@@ -279,7 +279,6 @@ function warlordSkip(state, sa, sb) {
   if (['a', 'b'].some(side => (state[side].abilities.godsPlayDicesFlag || 'none') !== 'none')) {
     return "Gods Play Dices' hash (not stated)";
   }
-  if (g.combatCorrupted) return 'a corrupted combat tile';
   const uphill = require('./caster_records_compare').uphillBattleSkip(g);
   if (uphill) return uphill;
   if (['a', 'b'].some(side => ALLY_CONTROLS.some(key => {
@@ -300,7 +299,7 @@ function warlordSkip(state, sa, sb) {
 function warlordTerrain(state, sa, sb, squares, summons) {
   const defender = sa.Vars.Defender;
   const terrain = {};
-  const fixed = state.globals.seaMap ? CT_SEA : CT_GRASS;
+  const fixed = state.globals.combatTile === 'water' ? CT_SEA : CT_GRASS;
   const put = (square, kind) => {
     const key = square.join(',');
     if (key in terrain && terrain[key] !== kind) return false;
@@ -483,15 +482,11 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, else 1.
 // The card's refusing test of a rule whose test is not named by the rule itself.
 const RULE_TESTS = Object.freeze({ 'Moats with City walls None': 'City settings',
-  'node terrain without its aura': 'Node aura' });
-
-// The node aura of each node land type the Combat tile terrain states (F971.evidence.md E1).
-const NODE_LAND_TYPE_AURAS = Object.freeze({ 13: 'chaos', 14: 'nature', 15: 'sorcery' });
+  'Sorcery Node without its aura': 'Node aura' });
 
 function ruleOf(state, prepared) {
-  if (VERSION === WARLORD && state.globals.combatTerrain in NODE_LAND_TYPE_AURAS
-    && state.globals.nodeAura !== NODE_LAND_TYPE_AURAS[state.globals.combatTerrain]) {
-    return 'node terrain without its aura';
+  if (VERSION === WARLORD && (prepared.a.state.aura_refusal || prepared.b.state.aura_refusal)) {
+    return 'Sorcery Node without its aura';
   }
   const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
   if (city.plane === 0) return null;

@@ -335,12 +335,19 @@ static void GenerateCombatCity(CasterEngineState *g){
 // The kind of square `GenerateCombatCity` leaves on each of the combat city's sixteen squares, the
 // city tile's kind (`CityTile`), Floating under Flying Fortress, or the central structure's: the
 // kinds the combat-map rewrites then map (`city_square_kinds`, native/caster/scripts_warlord.c;
-// CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
+// CLAUDE.md, *Rulings*: the Warlord terrain Ruling). The Land combat tile states any land tile that
+// is no node's centre, stated as Grassland (native/caster/translate.c), so a square the city tile's
+// kind fills can hold any kind `CityTile` returns for one of those land types or a first-turn
+// rewrite leaves on it: Grass, Ice, Rock and Desert ($0053F764..$0053F77F; the Frozen rewrites up to
+// `UnitCalc.CAS!NOTWINTERFOREST!`, which make Rock Ice or Grass and Grass Ice).
+#define LAND_CITY_KINDS (KIND(CAS_CTGRASS)|KIND(CAS_CTICE)|KIND(CAS_CTROCK)|KIND(CAS_CTDESERT))
 static void city_generation_kinds(CasterEngineState *g){
+  const int land=map_tile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)->LandType
+    ==CAS_LTGRASSLAND;
   for(int64_t x=6;x<=9;x++)for(int64_t y=10;y<=13;y++){
     const int32_t kind=g->CD.Terrain[terrain_index(x,y)];
     if(kind<1||kind>12)HALT("city_generation_kinds: GenerateCombatCity left a square no kind.");
-    g->city_square_kinds[city_square(x,y)]=KIND(kind);
+    g->city_square_kinds[city_square(x,y)]=land&&kind==CityTile(g)?LAND_CITY_KINDS:KIND(kind);
   }
 }
 #endif

@@ -384,7 +384,7 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_ACREATEUNDEAD: 42, CAS_ABLOODSUCKER: 43, CAS_ENCSHADOWSTRIKE: 78, CAS_ENCDESTINY: 57,
     CAS_ANOHEALING: 87, CAS_GEICEAGE: 51,
     CAS_CTGRASS: 1, CAS_CTROCK: 6, CAS_CTDESERT: 9, CAS_CTCENTER: 11, CAS_CLIWET: 3,
-    CAS_LTGRASSLAND: 4, CAS_LTHILL: 5, CAS_LTDESERT: 8, CAS_LTFOREST: 12, CAS_LTCHAOSNODE: 13,
+    CAS_CLINORMAL: 1, CAS_LTOCEAN: 0, CAS_LTGRASSLAND: 4, CAS_LTHILL: 5, CAS_LTDESERT: 8, CAS_LTFOREST: 12, CAS_LTCHAOSNODE: 13,
     CAS_LTNATURENODE: 14,
     CAS_CEASTRALGATE: 36, CAS_LTRIVERMOUTH: 3, CAS_AWINDWALKING: 7,
     CAS_SEOTHEALPERC: 93, CAS_STMAGITEKBEAMWEAPON: 398, CAS_AFDOOM: 64,
@@ -514,8 +514,7 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   holds, 0 where the side's wizard cast it: the Demon Lord's for the card's Lesser Demon control,
 //   and in Warlord the Mechaniacs' for Construct Catapult (CLAUDE.md, *Rulings*);
 // - water: whether the combat square is water: in CoM2 where no city is stated and either card
-//   has Sailing, in Warlord where the stated Combat tile terrain is a water type (CLAUDE.md,
-//   *Rulings*);
+//   has Sailing, in Warlord where the stated Combat tile is Water (CLAUDE.md, *Rulings*);
 // - city: whether the unit was built in a city, `Cities[1]`, through `Newunitfromcity`,
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
@@ -573,11 +572,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - combat_city_buildings: the buildings of the combat city the globals state beside its City
 //   Walls (combat_city_building_count of them), by MASTER.CAS `B…` id: Warlord's Moats, Hive
 //   Network, Baray and Hillfort.
-// - combat_terrain, combat_corrupted, climate, sea_map and square_kind: the terrain CLAUDE.md's
-//   Warlord terrain Ruling states. The combat tile's land type (`LT…`, 0..16) and whether it is
-//   corrupted, `GD.Climate` (`Cli…`, 1..5), whether the combat map is a sea map, and the kind of
-//   the card's unit's square on the tactical map (`CT…`, 1..12). CoM2 states none of them:
-//   combat_terrain -1, the others 0.
+// - combat_tile and square_kind: the terrain CLAUDE.md's Warlord terrain Ruling states. The combat
+//   tile (CASTER_COMBAT_TILES, `caster_translate.js`): 1 Land, 2 Water or 3 Sorcery Node; and the
+//   kind of the card's unit's square on the tactical map (`CT…`, 1..12). CoM2 states neither: both
+//   0.
 // - combat_mineral and summon_square_kind: in Warlord, the ore on the combat tile's overland
 //   square (`Ore…`, 0 none), and the kind of the tactical square (`CT…`) the card's Earth Elemental
 //   summon targeted, 0 on any other card (the Warlord terrain Ruling). CoM2 states neither.
@@ -634,7 +632,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
 // hold after `GenerateCombatCity` and the combat-map rewrites run so far, a bit per kind, and
 // `terrain_refusal`, 0, or the rewrite after which no square of the card's City position can hold
-// its stated kind, and `city_placed`, whether a placement (`CombatUnitStartingPosition`, a summon
+// its stated kind, and `aura_refusal`, whether on a Sorcery Node tile under a stated aura that is not
+// Sorcery the node aura's test of a unit would have applied its bonus otherwise under the Sorcery
+// aura the node's tile has (native/caster/recalculate.c), and `city_placed`, whether a placement (`CombatUnitStartingPosition`, a summon
 // or a return) has stood each unit on a square of its card's City position in a stated city (unit
 // u's at u-1; city_position_stand, native/caster/combat_start.c)
 // (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
@@ -739,8 +739,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('combat_city_building_count', 'uint8', { max: CASTER_CITY_BUILDINGS }),
     at('combat_city_buildings', 'uint8', { count: CASTER_CITY_BUILDINGS,
       max: CASTER_CITY_BUILDINGS }),
-    at('combat_terrain', 'int8', { min: -1, max: 16 }), flag('combat_corrupted'),
-    at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
+    at('combat_tile', 'uint8', { max: 3 }), at('square_kind', 'uint8', { max: 12 }),
     at('combat_mineral', 'uint8', { max: 12 }), at('summon_square_kind', 'uint8', { max: 12 }),
     flag('city_famine'), flag('pillar_lucky'),
     at('chaos_rift_warp', 'uint8', { max: 3 }), at('dice', 'uint8', { max: 4 }),
@@ -802,6 +801,9 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
     nativeField('terrain_refusal', 'uint8', {
       about: "the rewrite that leaves no square of the card's City position its stated kind" }),
+    nativeField('aura_refusal', 'uint8', {
+      about: "whether a Sorcery Node's own aura would change the node aura's bonus to the unit",
+      encode: 'flag' }),
     nativeField('city_placed', 'uint8', {
       about: "whether a placement has stood each unit on a square of its card's City position",
       encode: 'flag', count: 2 }),

@@ -2266,10 +2266,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     `BHiveNetwork` 48, `BBaray` 49, `BHillfort` 50), which `ISBUILT` reads
 //     (`UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`, `UnitCalc.CAS!NOTDEFENDER!`,
 //     `UnitCalc.CAS!NOTFIRSTTURN!` onward); and the terrain the Warlord terrain Ruling states
-//     (CLAUDE.md, *Rulings*): the combat tile's land type and corruption, the climate and the sea
-//     map (casterWarlordTerrain, caster_translate.js);
-//   - square, the kind of the unit's own square on the tactical map, `CT` of `UnitCalcPre.CAS`
-//     and `UnitCalc.CAS` (the same Ruling);
+//     (CLAUDE.md, *Rulings*): the combat tile, Land, Water or the Sorcery Node
+//     (casterWarlordTerrain, caster_translate.js);
+//   - square, the group of kinds of the unit's own square on the tactical map, `CT` of
+//     `UnitCalcPre.CAS` and `UnitCalc.CAS` (the same Ruling);
 //   - summon, Combat Summoned and its Lesser Demon sub-control, as CoM2's (CLAUDE.md, *Rulings*;
 //     casterCardSummon, caster_translate.js); global, the Combat tile mineral, and summonSquare,
 //     the kind of the square a card's Earth Elemental summon targeted, which `COSpell.CAS`'s Earth
@@ -2296,7 +2296,7 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     settings (native/caster/click.c);
 //   - global, the globals frame's node aura, the combat tile's `NodeAuraOn` (CLAUDE.md, *Rulings*:
 //     the node-aura Ruling), which only the compiled recalculation reads ($005A2671; no script
-//     reads a node aura, only the combat tile's land type, `combatTerrain`); the combat city's
+//     reads a node aura, only the combat tile's land type, `combatTile`); the combat city's
 //     Heavenly Light, `Enchantments[22]`, which only the compiled defenders' package reads
 //     ($0059DFF6; the click's scripts read `CEHeavenlyLight` only of the creation city, its own
 //     control, and of the caster's fortress in Air Support Doctrine's summon, not executed); and
@@ -2451,10 +2451,7 @@ const WARLORD_PORTED = Object.freeze({
     [key, { kind: 'creationCity', role, index }])),
   ...Object.fromEntries(WARLORD_CREATION_ORES.map(([key, , index]) =>
     [key, { kind: 'creationCity', role: 'ore', index }])),
-  combatTerrain: { kind: 'global' },
-  combatCorrupted: { kind: 'global' },
-  climate: { kind: 'global' },
-  seaMap: { kind: 'global' },
+  combatTile: { kind: 'global' },
   combatMineral: { kind: 'global' },
   combatSummoned: { kind: 'summon' },
   lesserDemon: { kind: 'summon' },
@@ -2596,8 +2593,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['natureConjunction', 'Nature Conjunction'], ['defenderBlur', 'Blur'],
     ['poxHost', 'Off-card Poxbearers in the combat'], ['blazingEyes', 'Chaos Embrace holders'],
     ['uphillBattle', 'Uphill Battle'],
-    ['combatTerrain', 'Combat tile terrain'], ['combatCorrupted', 'Combat tile corrupted'],
-    ['combatMineral', 'Combat tile mineral'], ['climate', 'Climate'], ['seaMap', 'Sea map'],
+    ['combatTile', 'Combat tile'], ['combatMineral', 'Combat tile mineral'],
     ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
     ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
@@ -2778,10 +2774,10 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'and\nRadio apply as to normal units (see their tooltips).' },
   // Lord of Storm, `Custom2`: the skip of the Hurricane block (`UnitCalc.CAS!NOHURRICANE!`).
   lordOfStorm: { tooltip: 'Blocks Hurricane.' },
-  // Mariner, `Custom1`: `UnitCalcPre.CAS!NOTMARINER!` block, on the squares the sea map states;
-  // its movement changes no click.
-  mariner: { tooltip: 'Mariner: on a sea map, grants Fire Immunity (see ability tooltip).\n'
-    + 'Echo of Abyss: on a sea map or a Sorcery Node tile, +10% To block; grants\n'
+  // Mariner, `Custom1`: `UnitCalcPre.CAS!NOTMARINER!` block, on the squares a Water combat tile's
+  // sea map makes sea; its movement changes no click.
+  mariner: { tooltip: 'Mariner: on Water, grants Fire Immunity (see ability tooltip).\n'
+    + 'Echo of Abyss: on Water or a Sorcery Node, +10% To block; grants\n'
     + 'Fire Immunity and Invisibility (see ability tooltips).' },
 
   // Hierophany [239], group 14: its script's roll against half the unit's resistance, a third for
@@ -2881,7 +2877,8 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   ironSkin: COM2_DESCRIPTIONS.ironSkin,
   lionheart: COM2_DESCRIPTIONS.lionheart,
   enchantment_invisibility: COM2_DESCRIPTIONS.enchantment_invisibility,
-  // Wraith Form: CoM2's grants, then for a Midget Submarine (type 361) off a sea map the block
+  // Wraith Form: CoM2's grants, then for a Midget Submarine (type 361) off a sea map (a combat tile
+  // other than Water) the block
   // before `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!`, which grants Fire and Weapon Immunity, Lightning
   // Resist, Missile Immunity and Invisibility, and the block before
   // `UnitCalc.CAS!NOTCOMBATSUBMARINE!`, whose Wraith Form arm clears Flying and Sailing and skips
@@ -2891,7 +2888,7 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // native/caster/click.c).
   wraithForm: { grants: ['nonCorporeal', 'weaponImmunity'],
     tooltipAfter: 'Gives magical weapons.\n'
-      + 'Midget Submarine, off a sea map: grants Fire Immunity, Lightning Resist,\n'
+      + 'Midget Submarine, off Water: grants Fire Immunity, Lightning Resist,\n'
       + 'Missile Immunity and Invisibility (see ability tooltips); its torpedo\n'
       + 'stays a ranged attack; the unit loses Flying.' },
   enchantment_fear: COM2_DESCRIPTIONS.enchantment_fear,
@@ -3646,41 +3643,40 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'army in the combat, the unit and the Warboss included, at most +20%.\n'
     + 'A Warboss gets them without one.' },
 
-  // The kind of the unit's own square, `CT` (script_unit_square), read by
-  // `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s block (types 158 and 285), the favored-terrain
-  // test before `UnitCalc.CAS!TACTICIANEFFECT!`, and the placement arm of `ValidCombatSpellTarget`
-  // for a summon or a return ($0053CAAC, $0053CAEE; combat_spells.c). Inside the city its kind is
-  // one the city's squares can hold (rewrite_refusal): `GenerateCombatCity`'s `CityTile`
-  // ($0053F6D4) or Floating ($0053FB2D), as the first turn's rewrites and Baray's flood map them
-  // (`UnitCalc.CAS!NOTSNEAKATTACK!` to `UnitCalc.CAS!NOBARAY!`).
+  // The kind of the unit's own square, `CT` (script_unit_square), by the group the reads tell apart
+  // (WARLORD_COMBAT_SQUARE_GROUPS, enchantments.js): `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s
+  // block (types 158 and 285), the favored-terrain test before `UnitCalc.CAS!TACTICIANEFFECT!`,
+  // Cracks Call's target screen ($0053D120) and the placement arm of `ValidCombatSpellTarget` for a
+  // summon or a return ($0053CAAC; combat_spells.c). Inside the city its kind is one the city's
+  // squares can hold (rewrite_refusal): under Land Grass, Ice, Rock or Desert, on the Sorcery Node
+  // Grass (city_generation_kinds, combat_start.c), Floating under Flying Fortress ($0053FB2D), as
+  // Baray's flood maps them (`UnitCalc.CAS!NOBARAY!`).
   combatSquare: { tooltip: "The kind of the unit's square on the combat map.\n"
-    + 'Water Elementals and Elementalists: on Ice, Swamp or Floating, +1 melee\n'
-    + 'and ranged strength; on Sea, +2 melee and ranged strength, and its thrown\n'
+    + 'Water Elementals and Elementalists: on Wet or Floating, +1 melee and\n'
+    + 'ranged strength; on Sea, +2 melee and ranged strength, and its thrown\n'
     + 'strength gains half its ranged strength, rounded down.\n'
-    + 'Forester units on Forest or Pine, Mountaineer units on Rock 2 or\n'
-    + 'Mountain and Water Walking units on Ice or Swamp: +5% To hit and +1\n'
-    + 'defense (see Tactician retort tooltip).\n'
+    + 'Forester units on Trees, Mountaineer units on Rocky and Water Walking\n'
+    + 'units on Wet: +5% To hit and +1 defense (see Tactician retort tooltip).\n'
+    + 'Buried: cannot be cast on a unit on Sea or Floating.\n'
     + 'A unit summoned or returned during the combat stood on such a square: a\n'
-    + 'summon or a return cannot be cast on Mountain, nor a summon on Sea unless\n'
-    + 'its unit flies, sails, walks on water or is Non-Corporeal.\n'
-    + "Inside the city, the square is one of the city's: Rock on a Mountain,\n"
-    + 'Volcano or Chaos Node tile, Ice on Tundra, Desert on Desert, else Grass\n'
-    + '(see Climate tooltip); Floating under Flying Fortress; Sea with Baray. A\n'
-    + 'unit inside the city on another kind is refused.' },
-  // `COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`, by the square its summon
-  // targeted (cospell_summon_square), whose placement the arm refuses on terrain 2 for a unit that
-  // neither flies, walks on water nor sails, and on terrain 8 ($0053CAAC, $0053CAEE). Custom
-  // attribute 3 is Tangling Root, whose `UnitCalc.CAS!NOTANGLINGROOT!` block halts as a support gap.
+    + 'summon cannot be cast on Sea unless its unit flies, sails, walks on water\n'
+    + 'or is Non-Corporeal.\n'
+    + "Inside the city, the square is one of the city's: Open ground or Wet,\n"
+    + 'Open ground alone on a Sorcery Node; Floating under Flying Fortress; Sea\n'
+    + 'with Baray. A unit inside the city on another kind is refused.' },
+  // `COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`, by the group of the square
+  // its summon targeted (cospell_summon_square; WARLORD_SUMMON_SQUARE_GROUPS, enchantments.js).
+  // Custom attribute 3 is Tangling Root, whose `UnitCalc.CAS!NOTANGLINGROOT!` block halts as a
+  // support gap.
   earthElementalSquare: { tooltip: 'Only for an Earth Elemental summoned during the combat (see '
     + 'Combat\nSummoned tooltip).\nThe kind of the square its summon targeted:\n'
     + 'Grass: +4 resistance.\n'
     + 'Floating: grants Lightning Resist (see ability tooltip).\n'
     + 'Ice: grants Cold Immunity (see ability tooltip).\n'
-    + 'Rock or Rock 2: +3 defense.\n'
+    + 'Rocky: +3 defense.\n'
     + 'Desert: grants Non-Corporeal (see ability tooltip).\n'
     + 'Swamp: −2 defense; grants Merging (see ability tooltip).\n'
-    + 'Sea or Mountain: the summon cannot be cast there.\n'
-    + `Forest or Pine: Tangling Root, not yet supported on ${WARLORD_VERSION_NAME}:\n`
+    + `Trees: Tangling Root, not yet supported on ${WARLORD_VERSION_NAME}:\n`
     + 'a card that states it shows no result.' },
   // `EnterCombat.CAS!GODSARENOTGAMBLERS!`'s flags, stated (enter_combat_dice), and the resistance
   // block before `UnitCalcPre.CAS!GODNOTPLAYDICE!`; a summoned unit is not on the combat tile at
@@ -3701,12 +3697,12 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Night Goblins of both armies: +10% To hit and +10% To block; does not\n'
     + 'stack with Eternal Night.' },
   warpReality: COM2_DESCRIPTIONS.warpReality,
-  // The compiled node aura ($005A2671), as CoM2's; no script reads it. Beside a node's Combat tile
-  // terrain of another realm, or None, it is an invalid matchup (casterContextFromFacts,
-  // caster_translate.js).
+  // The compiled node aura ($005A2671), as CoM2's; no script reads it. Beside the Sorcery Node
+  // combat tile, an aura other than Sorcery refuses a card whose bonus it changes (aura_refusal,
+  // native/caster/recalculate.c).
   nodeAura: { tooltip: `${COM2_DESCRIPTIONS.nodeAura.tooltip}\n`
-    + 'With a Chaos, Nature or Sorcery Node Combat tile terrain, the matchup is\n'
-    + "invalid unless it is the node's realm." },
+    + 'With Combat tile Sorcery Node, an aura other than Sorcery makes the\n'
+    + "matchup invalid where it changes a unit's numbers." },
   // `DamageSpell`'s Chaos Conjunction ($005C1141..$005C118D), as CoM2's: Warlord's `spells.ini`
   // keeps Immolation [99] at 10 and Wall of Fire [87], which the scaled set omits, at 12.
   chaosConjunction: COM2_DESCRIPTIONS.chaosConjunction,
@@ -3761,46 +3757,26 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + '−1 resistance.\n'
     + "Either card's unit being Poxbearers does the same; the two do not stack." },
 
-  // The terrain (CLAUDE.md, *Rulings*: the Warlord terrain and mineral Rulings). The combat tile's
-  // land type: water below Grassland (`IsNonlandTile`, $005DAB2C; casterCreatePreparationContext,
-  // caster_translate.js); `CityTile` ($0053F6D4); the Echo of the Deep test before
-  // `UnitCalcPre.CAS!NOTMARINER!`; and `EnterCombat.CAS!NOSNEAKATTACK!` to
-  // `EnterCombat.CAS!NOTTACTICALSIEGE!`'s map switches, whose rewrites of the city's squares
-  // (`UnitCalc.CAS!NOTSNEAKATTACK!` onward) the city's squares follow (rewrite_refusal).
-  combatTerrain: { tooltip: 'The terrain of the overland square the combat is fought on.\n'
-    + 'Ocean, Shore, Lake and River Mouth: the combat is a water combat; with a\n'
-    + 'city, the matchup is invalid.\n'
-    + "Sorcery Node: Echo of Abyss units get the sea map's bonus (see Sea map\n"
-    + 'tooltip).\n'
-    + "Chaos, Nature and Sorcery Node: the tile is the node's centre, so the\n"
-    + 'matchup is invalid unless Node aura is of the same realm.\n'
-    + "With a city, it decides the kind of the city's squares (see Combat square\n"
-    + 'and Climate tooltips).' },
-  // `CORRUPTTILECOMBAT`, read on the city's squares only by the green volcano's rewrite, before
-  // `UnitCalc.CAS!NOTGREENVOLCANO!`; the corrupted tile's own rewrites skip them.
-  combatCorrupted: { tooltip: "With Climate Frozen on a Volcano or Chaos Node tile, the city's "
-    + 'squares\nstay Rock (see Climate tooltip).' },
-  // `CLIMATE()` in `EnterCombat.CAS`'s map switches: of the rewrites reaching the city's squares,
-  // those before `UnitCalc.CAS!NOTICYMOUNTAIN!`, `UnitCalc.CAS!NOTGREENVOLCANO!` and
-  // `UnitCalc.CAS!NOTWINTERFOREST!` need Frozen (or Ice Age, which no control states); the
-  // others skip the city's squares.
-  climate: { tooltip: "Frozen: the city's squares change (see Combat square tooltip): on a\n"
-    + 'Mountain tile Rock becomes Ice; on a Volcano or Chaos Node tile Rock\n'
-    + 'becomes Grass, unless the tile is corrupted; on a Forest or Nature Node\n'
-    + 'tile Grass becomes Ice.\n'
-    + 'The other climates change no square a result reads.' },
-  // The squares (1, 11) and (1, 12) the scripts read: the Mariner and Echo of the Deep tests up to
+  // The combat tile (CLAUDE.md, *Rulings*: the Warlord terrain and mineral Rulings): Water, a land
+  // type below Grassland (`IsNonlandTile`, $005DAB2C; casterCreatePreparationContext,
+  // caster_translate.js), whose combat map is a sea map ($0053FE65), so that the squares (1, 11)
+  // and (1, 12) the scripts read are sea: the Mariner and Echo of the Deep tests up to
   // `UnitCalcPre.CAS!NOTMARINER!`, the Midget Submarine's (type 361) block up to
   // `UnitCalcPre.CAS!NOTCOMBATSUBMARINE!`, and its block after `UnitCalc.CAS!NOBEATOFSWIFTNESS!`,
-  // whose torpedo is ranged type 14.
-  seaMap: { tooltip: 'The combat map is a sea map.\n'
+  // whose torpedo is ranged type 14; and the Sorcery Node, which the Echo of the Deep test reads.
+  combatTile: { tooltip: 'The overland square the combat is fought on.\n'
+    + 'Water: the combat is a water combat on a sea map; with a city, the\n'
+    + 'matchup is invalid.\n'
     + 'Mariner units: grants Fire Immunity (see ability tooltip).\n'
-    + 'Echo of Abyss units, here or on a Sorcery Node tile: +10% To block;\n'
-    + 'grants Fire Immunity and Invisibility (see ability tooltips).\n'
+    + 'Echo of Abyss units: +10% To block; grants Fire Immunity and Invisibility\n'
+    + '(see ability tooltips).\n'
     + 'Midget Submarines: grants Fire Immunity, Lightning Resist, Weapon\n'
     + 'Immunity, Missile Immunity and Invisibility (see ability tooltips); the\n'
     + 'unit loses Flying.\n'
-    + 'Without a sea map, a Midget Submarine that is not Non-Corporeal, in\n'
+    + "Sorcery Node: the node's own square. Echo of Abyss units get the same\n"
+    + 'bonus as on Water. A Node aura other than Sorcery makes the matchup\n'
+    + "invalid where it changes a unit's numbers.\n"
+    + 'Land and Sorcery Node: a Midget Submarine that is not Non-Corporeal, in\n'
     + "Wraith Form or under its wizard's Ruler of Underworld: its ranged strength\n"
     + 'is added to its thrown strength, and becomes 0.' },
   // `COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`, by the overland square's

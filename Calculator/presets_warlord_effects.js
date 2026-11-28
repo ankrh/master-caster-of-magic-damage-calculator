@@ -1003,33 +1003,41 @@ definePresets({
 
   // --- Combat globals (Warlord): the node aura and the events, read only by the compiled code ---
   nodeAuraNatureWarlord: {
-    desc: 'Node aura (Warlord): a Nature node aura on the combat tile, which the compiled recalculation reads at the unit\'s own overland tile (`RecalculateUnits` $005A2671, arm 1 for calculated race 16, $005A26DC; CLAUDE.md, *Rulings*), on a Fantastic Nature unit: `applynodeaura` adds 2 to its positive melee, 2 to 4 at 100% vs def 0, 4.000 (without the aura, 2.000). The combat tile is Grassland: the aura, not the land type, is what the compiled code reads. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+    desc: 'Node aura (Warlord): a Nature node aura on the combat tile, which the compiled recalculation reads at the unit\'s own overland tile (`RecalculateUnits` $005A2671, arm 1 for calculated race 16, $005A26DC; CLAUDE.md, *Rulings*), on a Fantastic Nature unit: `applynodeaura` adds 2 to its positive melee, 2 to 4 at 100% vs def 0, 4.000 (without the aura, 2.000). The combat tile is Land: the aura, not the land type, is what the compiled code reads. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,
     nodeAura: 'nature',
     a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Nature' } },
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  nodeTerrainWithoutItsAuraRefusedWarlord: {
-    desc: 'A Chaos Node Combat tile terrain with Node aura None is an invalid matchup (user, 2026-11-28): a node land type stands only on a node\'s centre, of that node\'s realm (`GenerateNewGame` $00578993 stores 13 with `Nodetype` 3; Reference docs/Caster binary/F971.evidence.md, *Verdict*), and `InitNodeAuraOn`, `NodeAuraOn`\'s only writer, stores each node\'s `Nodetype` on its tiles, its centre among them ($005D9C72; F459.11.evidence.md T4), so the tile\'s aura is Chaos: zero damage to both sides. nodeTerrainWithItsAuraWarlord is the admitted pairing. The refusal is at no engine test, so the attack instrument (tools/caster_attack_compare.js) holds the card to the rule rather than comparing it with the game.',
+  sorceryNodeWithoutItsAuraRefusedWarlord: {
+    desc: 'The Sorcery Node Combat tile with Node aura None, on a Fantastic Sorcery unit, is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): a node\'s own square has its realm\'s aura (`InitNodeAuraOn` $005D9C72; Reference docs/Caster binary/F459.11.evidence.md T4), and under the Sorcery aura `RecalculateUnits`\' node-aura test (arm 2, calculated race 15, $005A2714) would give this unit `applynodeaura`\'s bonus, which None withholds: zero damage to both sides. sorceryNodeWithoutItsAuraAdmittedWarlord is the same tile on a unit the aura does not reach. The refusal is at no engine test, so the attack instrument (tools/caster_attack_compare.js) holds the card to the rule rather than comparing it with the game.',
     version: V_WARLORD,
-    combatTerrain: '13', nodeAura: 'none',
-    a: { atk:2, hitChance:70, hp:10 },
+    combatTile: 'sorceryNode', nodeAura: 'none',
+    a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Sorcery' } },
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  nodeTerrainWithItsAuraWarlord: {
-    desc: 'A Nature Node Combat tile terrain with Node aura Nature, the pairing a node\'s centre has (F971.evidence.md, *Verdict*; F459.11.evidence.md T4), is admitted: as nodeAuraNatureWarlord, `applynodeaura` adds 2 to the Fantastic Nature unit\'s melee ($005A26DC), 4 at 100% vs def 0, 4.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+  sorceryNodeWithoutItsAuraAdmittedWarlord: {
+    desc: 'The Sorcery Node Combat tile with Node aura None, on units of no realm: neither the stated aura nor the Sorcery aura the tile has would give either unit `applynodeaura`\'s bonus (`RecalculateUnits` $005A2671), so the aura changes no number and the matchup is admitted (CLAUDE.md, *Rulings*: the Warlord terrain Ruling). Melee 2 vs def 0, 2.000.',
     version: V_WARLORD,
-    combatTerrain: '14', nodeAura: 'nature',
-    a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Nature' } },
+    combatTile: 'sorceryNode', nodeAura: 'none',
+    a: { atk:2, hitChance:70, hp:10 },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
+  sorceryNodeWithItsAuraWarlord: {
+    desc: 'The Sorcery Node Combat tile with Node aura Sorcery, the aura a node\'s own square has (F459.11.evidence.md T4), is admitted: `applynodeaura` adds 2 to the Fantastic Sorcery unit\'s melee (arm 2, calculated race 15, $005A2714), 4 vs def 0, 4.000.',
+    version: V_WARLORD,
+    combatTile: 'sorceryNode', nodeAura: 'sorcery',
+    a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Sorcery' } },
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  nodeAuraOnForestWarlord: {
-    desc: 'A Chaos node aura on a Forest Combat tile terrain, one of a node\'s tiles other than its centre (F459.11.evidence.md T4, T7), is admitted: `applynodeaura` adds 2 to the Fantastic Chaos unit\'s melee (`IsChaosUnit`, calculated race 18, $0059501E), 4 at 100% vs def 0, 4.000. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
+  nodeAuraOnLandWarlord: {
+    desc: 'A Chaos node aura on the Land Combat tile, one of a node\'s tiles other than its centre (F459.11.evidence.md T4, T7), is admitted: `applynodeaura` adds 2 to the Fantastic Chaos unit\'s melee (`IsChaosUnit`, calculated race 18, $0059501E), 4 at 100% vs def 0, 4.000.',
     version: V_WARLORD,
-    combatTerrain: '12', nodeAura: 'chaos',
+    combatTile: 'land', nodeAura: 'chaos',
     a: { atk:2, hitChance:70, hp:10, identity: { baseFantastic:true, baseRace:'Chaos' } },
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -1751,24 +1759,6 @@ definePresets({
   },
   // Combat summons (CLAUDE.md, *Rulings*: a card marked Combat Summoned; the Warlord terrain
   // Ruling's Earth Elemental summon square).
-  earthElementalSummonedOnMountainRefusedWarlord: {
-    desc: 'An Earth Elemental whose card states its summon targeted a Mountain square: the placement arm of `ValidCombatSpellTarget` refuses every summon on terrain 8 (`$0053CAEE`, Reference docs/Caster binary/F856.2.evidence.md), so the summon cannot be cast on any square of its side and the matchup is invalid (CLAUDE.md, *Rulings*): 0 to both sides. With a Grass summon square the same card is admitted, and its records agree with the Caster.exe preparation oracle (tools/caster_records_compare.js).',
-    version: V_WARLORD,
-    aUnitName: 'Earth Elemental',
-    a: { abilities: { combatSummoned: true, earthElementalSquare: '8' } },
-    bUnitName: 'Barbarian Spearmen',
-    b: { abilities: { tactician: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
-  earthElementalSummonedOnSeaRefusedWarlord: {
-    desc: 'An Earth Elemental, which neither flies, walks on water, sails nor is Non-Corporeal, whose card states its summon targeted a Sea square: the placement arm refuses the summon on terrain 2 (`$0053CAAC`, F856.2.evidence.md), on every square of its side, and the matchup is invalid: 0 to both sides.',
-    version: V_WARLORD,
-    aUnitName: 'Earth Elemental',
-    a: { abilities: { combatSummoned: true, earthElementalSquare: '2' } },
-    bUnitName: 'Barbarian Spearmen',
-    b: { abilities: { tactician: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
   catapultSummonedOnSeaRefusedWarlord: {
     desc: 'A Catapult made by Construct Catapult [260], a `Disabled` summon cast by an off-card Mechaniacs unit of its side (CLAUDE.md, *Rulings*), whose card states a Sea Combat square: the placement arm of `ValidCombatSpellTarget` refuses the summon on terrain 2 (`$0053CAAC`, F856.2.evidence.md) on every square of its side, and the matchup is invalid: 0 to both sides. On a Grass square the summon is admitted, and its records agree with the Caster.exe preparation oracle (tools/caster_records_compare.js), on either card, inside a city and outside one.',
     version: V_WARLORD,

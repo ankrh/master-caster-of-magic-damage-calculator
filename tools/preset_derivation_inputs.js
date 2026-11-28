@@ -136,9 +136,8 @@ function syntheticFixtures(context, selectedVersions = null) {
     rtbType: fieldValues(cardField('rtbType')),
     modernRangedType: fieldValues(cardField('rangedType')),
     nodeAura: fieldValues(globalField('nodeAura')),
-    combatTerrain: fieldValues(globalField('combatTerrain')),
+    combatTile: fieldValues(globalField('combatTile')),
     combatMineral: fieldValues(globalField('combatMineral')),
-    climate: fieldValues(globalField('climate')),
     cityRace: fieldValues(globalField('cityRace')),
   })`);
   return runInContext(context, `((vocabularies, variantCount, selectedVersions) => {
@@ -248,12 +247,10 @@ function syntheticFixtures(context, selectedVersions = null) {
           rangedCheck: true,
           rangedDist: 1 + (variant % 5),
           // Warlord's terrain and combat-city globals, each on its own rotation.
-          combatTerrain: other(vocabularies.combatTerrain, variant),
+          combatTile: other(vocabularies.combatTile, variant),
           combatMineral: other(vocabularies.combatMineral, variant + 2),
-          climate: other(vocabularies.climate, variant + 1),
           cityRace: other(vocabularies.cityRace, variant + 3),
           cityUnrest: (variant % 3) - 1,
-          combatCorrupted: variant % 3 === 2,
           pestilence: variant % 4 === 2,
           a: side(0),
           b: side(1),

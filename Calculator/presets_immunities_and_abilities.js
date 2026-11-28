@@ -529,9 +529,9 @@ definePresets({
   },
   allyWindWalkingWaterAttackerWarlord: {
     summary: 'Another Wind Walking unit in the attacker\'s army lets Warlord Barbarian Spearmen into a water battle with a Trireme.',
-    desc: 'The globals state an Ocean combat tile, water (CLAUDE.md, *Rulings*: the Warlord terrain Ruling). Without the ally the Spearmen, which are not `Seaworthy`, take no part and the matchup is invalid at `CheckCombatEnd`. Ally has Wind Walking states another unit of the attacker\'s side on the combat tile (CLAUDE.md, *Rulings*): `InitIncombatStatus` reads its `windwalking` as a unit of that side, which gives the side an island ($00594906), and keeps the Spearmen ($00594BC5), so the click is made. The `UnitCalc.CAS` Wind Walking count (`UnitCalc.CAS!THEIRTURN!` onward) is not reached: neither card is Sailing.',
+    desc: 'The globals state a Water combat tile (CLAUDE.md, *Rulings*: the Warlord terrain Ruling). Without the ally the Spearmen, which are not `Seaworthy`, take no part and the matchup is invalid at `CheckCombatEnd`. Ally has Wind Walking states another unit of the attacker\'s side on the combat tile (CLAUDE.md, *Rulings*): `InitIncombatStatus` reads its `windwalking` as a unit of that side, which gives the side an island ($00594906), and keeps the Spearmen ($00594BC5), so the click is made. The `UnitCalc.CAS` Wind Walking count (`UnitCalc.CAS!THEIRTURN!` onward) is not reached: neither card is Sailing.',
     version: V_WARLORD,
-    combatTerrain: '0',
+    combatTile: 'water',
     aUnitName: 'Barbarian Spearmen',
     a: { abilities: { allyWindWalking: true } },
     bUnitName: 'Trireme',
@@ -539,9 +539,9 @@ definePresets({
   },
   allyWindWalkingWaterDefenderWarlord: {
     summary: 'Another Wind Walking unit in the defender\'s army lets Warlord Barbarian Spearmen into a water battle with a Trireme.',
-    desc: 'As allyWindWalkingWaterAttackerWarlord, for the defender: a Trireme attacks Barbarian Spearmen with Ally has Wind Walking on an Ocean combat tile. `InitIncombatStatus` reads the ally\'s `windwalking` as a unit of the defender\'s side, which gives that side an island ($00594894), and keeps the Spearmen ($00594B83): the click is made. The Trireme is Sailing, but its own `UnitCalc.CAS` run takes the in-combat path (`UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"`), past the Wind Walking count.',
+    desc: 'As allyWindWalkingWaterAttackerWarlord, for the defender: a Trireme attacks Barbarian Spearmen with Ally has Wind Walking on a Water combat tile. `InitIncombatStatus` reads the ally\'s `windwalking` as a unit of the defender\'s side, which gives that side an island ($00594894), and keeps the Spearmen ($00594B83): the click is made. The Trireme is Sailing, but its own `UnitCalc.CAS` run takes the in-combat path (`UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"`), past the Wind Walking count.',
     version: V_WARLORD,
-    combatTerrain: '0',
+    combatTile: 'water',
     aUnitName: 'Trireme',
     bUnitName: 'Barbarian Spearmen',
     b: { abilities: { allyWindWalking: true } },

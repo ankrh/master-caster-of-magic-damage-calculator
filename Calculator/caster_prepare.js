@@ -88,16 +88,28 @@ const CASTER_SUMMON_REFUSALS = Object.freeze({
 
 // The invalid matchup the preparation of the card on `side`, whose Damage Taken is `damage`,
 // leaves, from its engine state's `summonSite` (`summon_site`), `terrainRefusal`
-// (`terrain_refusal`) and its unit's `dead`: where the card's summon could not be cast on any
+// (`terrain_refusal`), `auraRefusal` (`aura_refusal`) and its unit's `dead`: where the card's
+// summon could not be cast on any
 // square of its side (combat_summon in native/caster/requests.c), its unit was never made
 // (CLAUDE.md, *Rulings*); where `GenerateCombatCity` or a combat-map rewrite left no square of the
 // card's City position the kind of square the card states (rewrite_refusal,
 // native/caster/scripts_warlord.c), the
-// card is refused (CLAUDE.md, *Rulings*: the Warlord terrain Ruling); where the Damage Taken
+// card is refused (CLAUDE.md, *Rulings*: the Warlord terrain Ruling); where on the Sorcery Node
+// combat tile an aura other than Sorcery changed the node aura's bonus to the unit (aura_refusal,
+// native/caster/recalculate.c), the card is refused (the same Ruling); where the Damage Taken
 // killed the unit (`dead`, which `Dealdamage` sets, apply_card_damage in
 // native/caster/prepare.c), it could not make or receive the click. Empty where none.
-function casterPreparationInvalid({ summonSite, terrainRefusal, dead }, side, damage) {
+function casterPreparationInvalid({ summonSite, terrainRefusal, auraRefusal, dead }, side,
+  damage) {
   const who = side === 'a' ? 'Attacker' : 'Defender';
+  if (auraRefusal) {
+    return [{ reason: `the globals state the Combat tile Sorcery Node with a Node aura other than `
+      + `Sorcery, which changes the node aura's bonus to the ${who}`, test: 'Node aura',
+    site: null,
+    detail: "The Warlord terrain ruling (CLAUDE.md, *Rulings*): a Sorcery Node's own square has the "
+      + 'Sorcery aura (InitNodeAuraOn $005D9C72; F459.11.evidence.md T4), and another aura is '
+      + "refused where RecalculateUnits' node-aura test ($005A2671) treats the unit otherwise." }];
+  }
   if (terrainRefusal) {
     const rewrite = CASTER_TERRAIN_REFUSALS[terrainRefusal - 1];
     if (!rewrite) {
@@ -160,8 +172,8 @@ function casterPrepareUnit(state, side, context, options = {}) {
   if (unsupported) return { supported: false, side, context, unsupported, invalid: [] };
   const k = CASTER_CARD_UNIT[side];
   const invalid = casterPreparationInvalid({ summonSite: run.state.summon_site,
-    terrainRefusal: run.state.terrain_refusal, dead: run.state.BaseUnits[k].dead }, side,
-  input.source.damage);
+    terrainRefusal: run.state.terrain_refusal, auraRefusal: run.state.aura_refusal,
+    dead: run.state.BaseUnits[k].dead }, side, input.source.damage);
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
     source: input.source, requests: run.state.summon_site ? []
       : casterRequestOutcomes(input.requests, run.state, side, context.globals.version),
@@ -181,7 +193,8 @@ function casterMatrixUnit(state, side, context) {
   const read = casterEngineStateReader(run.stateBytes);
   const summonSite = read('summon_site');
   const invalid = casterPreparationInvalid({ summonSite, terrainRefusal: read('terrain_refusal'),
-    dead: read('BaseUnits', k, 'dead') }, side, input.source.damage);
+    auraRefusal: read('aura_refusal'), dead: read('BaseUnits', k, 'dead') }, side,
+  input.source.damage);
   if (!summonSite) {
     casterRequestOutcomes(input.requests, { outcome: read('outcome'),
       outcome_caster: read('outcome_caster'), outcome_overland: read('outcome_overland'),

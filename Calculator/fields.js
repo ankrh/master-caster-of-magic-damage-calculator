@@ -185,13 +185,10 @@ const GLOBAL_FIELDS = Object.freeze([
   // human, or none where the option is off (CLAUDE.md, *Rulings*).
   { key: 'uphillBattle', type: 'select', frame: 'battlefield',
     options: [['none', 'None'], ['attacker', 'AI attacker'], ['defender', 'AI defender']] },
-  // Warlord: the combat tile's terrain, its corruption and mineral, the climate, and whether the
-  // tactical map is a sea map (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
-  { key: 'combatTerrain', type: 'select', frame: 'battlefield', options: WARLORD_LAND_TYPES },
-  { key: 'combatCorrupted', type: 'bool', frame: 'battlefield' },
+  // Warlord: the combat tile and its mineral (CLAUDE.md, *Rulings*: the Warlord terrain and
+  // mineral Rulings).
+  { key: 'combatTile', type: 'select', frame: 'battlefield', options: WARLORD_COMBAT_TILES },
   { key: 'combatMineral', type: 'select', frame: 'battlefield', options: WARLORD_MINERALS },
-  { key: 'climate', type: 'select', frame: 'battlefield', options: WARLORD_CLIMATES },
-  { key: 'seaMap', type: 'bool', frame: 'battlefield' },
   { key: 'cityWalls', type: 'select', frame: 'city',
     options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
   { key: 'wallOfFire', type: 'bool', frame: 'city', realm: 'chaos', city: true },
