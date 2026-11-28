@@ -100,6 +100,9 @@ fortress: on a click's path only the Archmage retort's block reads it
 (`CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block).
 The creation city's Chaos' Blessing is not offered: the Chaos Channel it gives the unit is stated
 by the Chaos Channels controls (user, 2026-11-24).
+The creation city's Alchemist's Guild, Sorcerer's Stone and Magic Perimeter are not offered: on a
+click's path only `CreateUnit.CAS`'s weapon grants read them, which the Weapon and Armor controls
+state (user, 2026-11-28).
 The combat city's Witches' Convent and Altar of the Moon are not offered (user, 2026-11-24): a
 curse one of them lays on a unit of the strategic attacker is stated by that curse's control.
 Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
@@ -538,6 +541,15 @@ Where the calculator cannot know what happened before the click, these rulings d
   refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
   a Fantastic, Werewolves or Combat Summoned card. Its Pillar of Faith and Chaos Rift controls also
   state the outcome of the `RND` draw each makes in `CreateUnit.CAS`.
+  In Warlord the card's Weapon and Armor controls state the weapons and Orihalcon that
+  `CreateUnit.CAS` granted the unit when it was built (user, 2026-11-28): Magic, Mithril and
+  Adamantium weapons and Orihalcon (`CreateUnit.CAS~"ORELEVEL=0;"` block, the Magic Perimeter
+  block, and the Alchemist and Artificer retorts' blocks). A card stating a grant states that its
+  unit was built in a city, and the translation completes the creation city with buildings, city
+  enchantments and ores in range that produce exactly the stated grant. The card is refused where
+  no completion does: on a unit built by no city or that Built in a city refuses, under Evil
+  Presence, or where its marked buildings, its required buildings and their prerequisites, its
+  marked ores in range or its retorts force a different grant. The reason names the controls.
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,

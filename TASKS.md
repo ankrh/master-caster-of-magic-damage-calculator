@@ -30,7 +30,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F966** | Warlord combat city: Dishearten Prophecy, once its owner is decided. Category: faithfulness. |
-| 9 | **F967** | Warlord Weapon and Armor controls: whether they are offered beside the creation city, which already states weapon quality and Orihalcon. Category: decision. |
+| 9 | **F967** | Warlord Weapon and Armor controls state the creation grant; Alchemist's Guild, Sorcerer's Stone and Magic Perimeter retired. Category: faithfulness. |
 | 11 | **F969** | CoM2 and Warlord card: the melee exchange as one native record. Category: other. |
 | 12 | **F971** | Caster.exe: where `GenerateNewGame` stores a node centre's land type. Category: binary reconstruction. |
 | 13 | **F972** | Warlord: refuse a node-type combat tile whose realm differs from the node aura (needs F971). Category: faithfulness. |
@@ -99,9 +99,12 @@ read of them on the click's path (`native/caster/scripts_warlord.c`), and their 
 state the holders, counts and city settings. A row may split where one prompt cannot hold it.
 - F966: Dishearten Prophecy (`UnitCalcPre.CAS!NOLUCKYSTAR!` block), which tests that the
   enchantment's owner is above player 0; which wizard holds it is not decided.
-- F967: the Weapon and Armor values the support table refuses. `CreateUnit.CAS` already grants
-  Magic, Mithril, Adamantium and Orihalcon from the creation city, and no Ruling states what
-  the card's Weapon and Armor controls state beside it.
+- F967: the Weapon and Armor controls as the city-build Ruling's Warlord sentence states them
+  (CLAUDE.md, user 2026-11-28): Warlord's support table offers Magic, Mithril, Adamantium and
+  Orihalcon; the translation completes the creation city that produces the stated grant and
+  refuses a card none does; the creation city's Alchemist's Guild, Sorcerer's Stone and Magic
+  Perimeter controls are retired (*Purpose and scope*). The Warlord weapon fixtures that state
+  their material through those controls (e257a44c) restate it by the Weapon control.
 
 ## CoM2 control set
 
