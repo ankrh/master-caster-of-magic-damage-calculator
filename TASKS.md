@@ -28,17 +28,20 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the hero-pending fixtures remain. Category: faithfulness. |
+| 6 | **F999** | Warlord: what stands on the creation city's tile when a city builds the card's unit. Category: decision. |
+| 7 | **F1000** | `tools/caster_attack_compare.js`: state the off-card ally units and the Gods Play Dices hash. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
 | 11 | **F985** | Warlord group-15 valid-targets line and Apotheosis. Category: documentation. |
 | 12 | **F984** | `tools/caster_attack_compare.js` `resolveCard`'s redundant Warlord branch. Category: other. |
-| 13 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 14 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 15 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 16 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 17 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
-| 18 | **F986** | CoM 1 `bloodLustNoDoubleVsFantasticCoM`'s prose cites the deleted JavaScript port. Low priority. Category: documentation. |
+| 13 | **F1001** | CoM2 `frozenAttackerRefusedCoM2`: the attack instrument's pre-click moves differ from the port's. Category: other. |
+| 14 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 15 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 16 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 17 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 18 | **F977** | CoM2: verify the next batch of apparent bugs before any is reported to Seravy. Category: other. |
+| 19 | **F986** | CoM 1 `bloodLustNoDoubleVsFantasticCoM`'s prose cites the deleted JavaScript port. Low priority. Category: documentation. |
 
 ### Later: heroes
 
@@ -100,6 +103,31 @@ line.
 Approved 2026-11-28 by the user in conversation. Category: **documentation**. Low priority.
 `bloodLustNoDoubleVsFantasticCoM` (`Calculator/presets_warlord_effects.js`) cites the deleted
 JavaScript port (`bloodLustMeleeAttack`, `combat_effects.js`). Cite the DOS port instead.
+
+### F999 — the creation city's tile
+
+Approved 2026-11-29 by the user in conversation. Category: **decision**. A card whose unit a city
+built is created on the city's tile, and `UnitCalcPre.CAS`'s Anti-Gravity Drive block reads that
+tile's unit list (`UnitCalcPre.CAS~"IF (NMAX<2) THEN { GOTO"`) for an Outlander owner who has
+researched Temporal Engineering. No Ruling states what stands there, so the card is unsupported
+(the `NofUnitsOn` support gap, `tile_unit_count`, native/caster/translate.c). Needs the user's
+Ruling on the tile's units.
+
+### F1000 — the attack instrument's unstated controls
+
+Approved 2026-11-29 by the user in conversation. Category: **other**. `tools/caster_attack_compare.js`
+skips a fixture or sweep case with an off-card ally control (Lucky Star ally, Ally Goblins, Ally
+Warboss present, Ally engineer present) or a Gods Play Dices flag; `tools/caster_records_compare.js`
+states both (its `ALLY_TYPES` units and `hashes`). State them in the attack instrument too, so the
+sweep no longer needs `--exclude` for them.
+
+### F1001 — CoM2 Frozen attacker's pre-click moves
+
+Approved 2026-11-29 by the user in conversation. Category: **other**.
+`node tools/caster_attack_compare.js --version com2_1.05.11 frozenAttackerRefusedCoM2` agrees on
+the refusal, but reports the attacker's `combatmovesleft` before the click record as 0 in the port
+and 1 in the game. Find whether the instrument's statement (no request is cast) or the port is
+wrong; the fixture says it was not compared with the game.
 
 ## CoM2 control set
 
