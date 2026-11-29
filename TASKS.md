@@ -28,7 +28,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the hero-pending fixtures remain. Category: faithfulness. |
-| 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
 | 10 | **F981** | WIZARDS.EXE: who stores the computer's actions `0x66` and `0x67`, and what `0x889E4` guards. Category: binary reconstruction. |
@@ -101,10 +100,6 @@ line.
 Approved 2026-11-28 by the user in conversation. Category: **documentation**. Low priority.
 `bloodLustNoDoubleVsFantasticCoM` (`Calculator/presets_warlord_effects.js`) cites the deleted
 JavaScript port (`bloodLustMeleeAttack`, `combat_effects.js`). Cite the DOS port instead.
-
-### F923 — Warlord sweep
-
-Category: **other**. The CoM2 sweep's comparison with Caster.exe (F861) for Warlord.
 
 ## CoM2 control set
 
