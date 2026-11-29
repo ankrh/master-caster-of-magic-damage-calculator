@@ -431,9 +431,12 @@ static void state_destroyed_web(CasterEngineState *g,int32_t cause){
 // combat_start.c), and its target screen and `destroywall` read that square. A cast that would
 // damage an intact wall segment there, where `CracksCallDestroyWall` is positive ($005CB724,
 // $005CB738), is refused: City walls states the walls at the click, and a segment the cast broke
-// is stated by City walls Damaged.
+// is stated by City walls Damaged. On a unit that takes no part in the combat
+// (`InitIncombatStatus`, native/caster/combat_start.c) the cast's square holds no unit to bury, so
+// the control is refused, as a Warlord statement on such a unit is (SITE_STATEMENT_NOT_IN_COMBAT).
 #define SP_CRACKS_CALL 11
 #define SITE_BURY_INTACT_WALL 0xCA500010u
+#define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
 
 #if BUILD == WARLORD
 // Warlord's Conjuring Pact, `spells.ini` [343], and its refusal on a Fantastic unit (user,
@@ -464,7 +467,6 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 // cause, and the units are recalculated, as `CombatEndTurn` ($005BBF62) and a cast's tail
 // ($005CBBDC) recalculate them after the draws they make.
 #define STATEMENT_FROZEN 1
-#define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
 #define SITE_FROZEN_COLD_IMMUNE 0xCA500005u
 #define SITE_FROZEN_NONCORPOREAL 0xCA500006u
 #define SITE_FROZEN_IMMOLATION 0xCA500007u
@@ -542,7 +544,10 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
     const int64_t u=request_target(in,rq);
     if(rq->spell==SP_CRACKS_CALL)city_position_stand(g,u);
     const int64_t x=base_unit(g,u)->cox,y=base_unit(g,u)->coy;
-    if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
+    if(screen.result&&rq->spell==SP_CRACKS_CALL
+       &&(!base_unit(g,u)->incombat||base_unit(g,u)->dead))
+      screen=(ScreenResult){-1,SITE_STATEMENT_NOT_IN_COMBAT};
+    else if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
     else screen.result=-1;
     if(screen.result>=0&&rq->spell==SP_CRACKS_CALL&&VAR_CRACKSCALLDESTROYWALL>0
        &&GetWallState(g,x,y)==1)

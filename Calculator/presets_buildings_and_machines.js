@@ -198,6 +198,15 @@ definePresets({
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.058, sdDmgToA: 1.181, dmgToB: 3.767, sdDmgToB: 1.736, regDmgToA: 2.058, sdRegDmgToA: 1.184 },
   },
+  seaHagsTerrainRequirementBuiltInCityWarlord: {
+    summary: 'Sea Hags can be built in a city: their required building 110 is a terrain code, not a building.',
+    desc: 'Sea Hags\' `UNITS.INI` row states `Building1=110` and `Building2=21`. A requirement above 100 is a terrain code, as Ship Yard\'s `Requirement1=110` in `buildings.ini` is, not a building, so the creation city needs only the Wizard\'s Guild (21) and its prerequisites (CLAUDE.md, *Rulings*: the city-build Ruling; casterCreationCity, caster_translate.js). The card\'s magic weapons are `CreateUnit.CAS`\'s Alchemist\'s Guild grant, which the translation completes the Lizardman city with: +10% To hit, 7.554 to the Barbarian Spearmen (7.108 with normal weapons and no city). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated), records included.',
+    version: V_WARLORD,
+    aUnitName: 'Sea Hags',
+    a: { weapon: 'magic', abilities: { creationCity: true } },
+    bUnitName: 'Barbarian Spearmen',
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.554, sdDmgToB: 0.847, regDmgToB: 8.614, sdRegDmgToB: 1.848 },
+  },
   nightshadeFullRangeNaturalSelectionWarlord: {
     summary: 'A creation city whose whole range, its own tile included, holds Nightshade raises a Natural Selection unit\'s resistance by 42.',
     desc: 'Nightshade in range 21 states Nightshade on all 21 squares `GetOreAtCity` visits, the city\'s own among them (`incityrange` admits (0, 0), $005F8184), each worked by no other city, so each adds 2 to `OREINRANGE`, 42 in all (native/caster/scripts.c). Under Natural Selection `CreateUnit.CAS` adds the count to the unit\'s base resistance ("SETSTAT U,SResist,ABase,RESIST+(1*(OREINRANGE(C,OreNightshade));"): 6 + 42 = 48. A melee click reads no resistance, so the damage is that of the pair with nothing marked. Check the records against tools/caster_records_compare.js and the click against tools/caster_attack_compare.js.',

@@ -1,4 +1,4 @@
-// INSTRUMENT: combination sweep (MoM 1.31, MoM CP 1.60, CoM 1, CoM2), seeded cases that mark many effects at once, each compared with the build's executable: a DOS build's by both DOS instruments, CoM2's by both Caster instruments. Read by whoever runs a sweep row (F792, F821, F861) and diagnoses its disagreements.
+// INSTRUMENT: combination sweep (MoM 1.31, MoM CP 1.60, CoM 1, CoM2, Warlord), seeded cases that mark many effects at once, each compared with the build's executable: a DOS build's by both DOS instruments, CoM2's and Warlord's by both Caster instruments. Read by whoever runs a sweep row (F792, F821, F861, F923) and diagnoses its disagreements.
 'use strict';
 
 // Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
@@ -7,7 +7,7 @@
 // tools/oracle_compare.js (`compareFixtures`), and its attack distributions and click verdict by tools/attack_compare.js
 // (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times
 // with --oracle-seed as its --seed, that tool's defaults where not given, save CoM2's samples).
-// A CoM2 case's records and admissions are compared by tools/caster_records_compare.js
+// A CoM2 or Warlord case's records and admissions are compared by tools/caster_records_compare.js
 // (`compareFixtures`), and its click by tools/caster_attack_compare.js (`compareFixture`, the same
 // options): the click stated to Caster.exe with the records the port's preparation leaves, and the
 // records the click leaves.
@@ -22,7 +22,9 @@
 // curses included, its mutation, wizard globals, retort, received bonuses, ally and summon rows,
 // and on a custom side its innate abilities and DOS special flags; in CoM2, whose panel rows are all
 // of one kind, a row the roster record states is a custom side's innate ability and the others are
-// the card's own, a select row (Discipline, Undead earlier) a mark per value; in the globals, the global
+// the card's own, a select row (Discipline, Undead earlier) a mark per value; Warlord's as CoM2's,
+// with its ally, home race, square, summon square, dice and creation-city rows read the same way
+// (a select a mark per value, a number its strength, NUM_ABILITIES); in the globals, the global
 // requests and settings, each select setting by value, each number setting NUM_GLOBALS names by
 // value, and each side's City position by value. A side is a non-hero roster unit or a custom
 // unit with random numbers, a Level the support table ports, Weapon and Damage Taken. A CoM2
@@ -47,8 +49,8 @@
 //
 // A case the applier refuses is reported as invalid, with its reason. The run stops starting new
 // cases once --hours has passed; a case in flight finishes. Cases, results and the summary are
-// written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>, for CoM2
-// ~/.cache/caster-combination-sweep/<version>/seed-<seed>); the attack
+// written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>, for CoM2 and
+// Warlord ~/.cache/caster-combination-sweep/<version>/seed-<seed>); the attack
 // oracle's cache (attack_compare.js) makes a rerun of the same seed resume.
 //
 // A sampled attack comparison flags any bin past its limit, so over many sampled cases a few
@@ -82,7 +84,8 @@
 // --plan generates the cases and prints the coverage after each tenth of them, without
 // running any; with --out, it also writes cases.json there.
 //
-// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00|com_6.08|com2_1.05.11
+// Usage: node tools/combination_sweep.js
+//          --version mom_1.31|mom_cp_1.60.00|com_6.08|com2_1.05.11|com2_warlord_1.5.12.9
 //          [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--oracle-seed S] [--roster-share X] [--ranged-share X]
 //          [--city-share X]
@@ -90,7 +93,7 @@
 //          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
 //          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan] [--matrix-only]
-// Requires python with unicorn on PATH (see tools/oracle.py), and for CoM2 numpy
+// Requires python with unicorn on PATH (see tools/oracle.py), and for CoM2 and Warlord numpy
 // (tools/caster_attack_oracle.py).
 
 const fs = require('fs');
@@ -155,6 +158,19 @@ const FOCUS_SETS = {
     'lionheart', 'exaltation', 'raiseDead', 'animated', 'bloodLust', 'cityWalls', 'wallOfFire',
     'invisibility', 'trueSight', 'lucky', 'destiny', 'charmOfLife', 'illusion', 'innateDarkForce',
     'supernatural']),
+  // Warlord's: `dynamicCom2`'s that Warlord offers (not Destiny), with Warlord's own that change a
+  // unit during the attack or gate it, and its conversions.
+  dynamicWarlord: new Set(['firstStrike', 'negateFirstStrike', 'immolation', 'fear', 'createUndead',
+    'armorPiercing', 'destruction', 'exorcise', 'doom', 'fireImmunity', 'stoningImmunity',
+    'deathImmunity', 'poisonImmunity', 'magicImmunity', 'weaponImmunity', 'missileImmunity',
+    'illusionImmunity', 'lifeSteal', 'poison', 'stoningTouch', 'deathTouch', 'deathGaze',
+    'stoningGaze', 'undeadEarlier', 'haste', 'enchantment_immolation', 'enchantment_fear', 'webbed',
+    'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm', 'terror',
+    'lionheart', 'exaltation', 'raiseDead', 'animated', 'bloodLust', 'cityWalls', 'wallOfFire',
+    'invisibility', 'trueSight', 'lucky', 'charmOfLife', 'illusion', 'innateDarkForce',
+    'supernatural', 'rage', 'zeal', 'berserkWarlord', 'hierophany', 'revenant', 'vampirism',
+    'shadowStrike', 'venom', 'rust', 'blazeOfGlory', 'fieryFury', 'soulFlay', 'divineProtection',
+    'luckyStar', 'apotheosis', 'spiritLink']),
 };
 // --anchor: named sets of control keys, any of which a covered combination must contain.
 // `newControls`: Eternal Night, Mass Invisibility, Flying Fortress, Wind Walking, Ally has Wind Walking.
@@ -171,12 +187,24 @@ const ANCHOR_SETS = {
     'natureConjunction', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos',
     'spellWardLife', 'spellWardDeath', 'strategicDefender']),
 };
+// --anchor: sets derived from the control tables. `warlordNew`: the controls Warlord offers and
+// CoM2 does not.
+const DERIVED_ANCHORS = {
+  warlordNew: core => {
+    const com2 = new Set(core.CONTROL_TABLES['com2_1.05.11'].map(row => row.key));
+    return new Set(core.CONTROL_TABLES[core.version].map(row => row.key).filter(k => !com2.has(k)));
+  },
+};
 // The number globals the sweep draws, each a mark per value: CoM 1's holder counts, Chaos Surge
 // 1..5 (CLAUDE.md, *Rulings*: "how many players hold Chaos Surge, 0 to 5") and Eternal Night's other
 // holders 1..3 (its field's range).
 // CoM2's, each 1..3 of its wider counts (CLAUDE.md, *Rulings*: 0 to 14, others 0 to 12).
 const NUM_GLOBALS_BY_VERSION = {
   'com2_1.05.11': { chaosSurge: [1, 3], blazingEyes: [1, 3], eternalNightOthers: [1, 3] },
+  // Warlord's: CoM2's, its Hurricane holders 1..2 (its field's range) and the combat city's unrest,
+  // which states Gospel of Evangelism where nonzero (`fields.js`), 1..5.
+  'com2_warlord_1.5.12.9': { chaosSurge: [1, 3], blazingEyes: [1, 3], eternalNightOthers: [1, 3],
+    hurricaneHolders: [1, 2], gospelOfEvangelism: [1, 5] },
 };
 const NUM_GLOBALS_DOS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
 // CoM2: a numeric ability's strength, by control type: a `numcheck` (the touches and gazes, Life
@@ -212,10 +240,12 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
-    // CoM2's ability, summon and request rows: an innate ability where the roster record states
-    // the row, the card's own otherwise; a select row's mark is one of its values, a numeric
-    // ability's carries its type.
-    if (core.modern && ['unitsIni', 'summon', 'request'].includes(row.kind)) {
+    // CoM2's ability, summon and request rows, and Warlord's besides them its ally, home race,
+    // square, summon square, dice and creation-city rows: an innate ability where the roster record
+    // states the row, the card's own otherwise; a select row's mark is one of its values, a numeric
+    // row's carries its type.
+    if (core.modern && (['unitsIni', 'summon', 'request'].includes(row.kind) || core.warlord
+      && ['ally', 'homeRace', 'square', 'summonSquare', 'dice', 'creationCity'].includes(row.kind))) {
       const def = core.abilityUiDefs().find(d => core.cardStateAbilityUiKey(d) === row.key);
       if (!def) throw new Error(`markUniverse: no ability control ${row.key}`);
       const customOnly = core.rosterRecordStatesAbility(def, core.version);
@@ -556,11 +586,13 @@ async function main() {
   const seconds = option(args, '--seconds', '120');
   const version = versionOption(args);
   const replayDir = option(args, '--replay', null);
-  const modern = version === 'com2_1.05.11';
+  const warlord = version === 'com2_warlord_1.5.12.9';
+  const modern = version === 'com2_1.05.11' || warlord;
   const out = option(args, '--out', replayDir ?? path.join(os.homedir(), '.cache',
     modern ? 'caster-combination-sweep' : 'dos-combination-sweep', version, `seed-${seed}`));
   const passed = ['--version', version, '--seconds', seconds];
-  // A CoM2 case that does not enumerate is sampled 250 000 times unless --samples says otherwise.
+  // A CoM2 or Warlord case that does not enumerate is sampled 250 000 times unless --samples says
+  // otherwise.
   const samples = option(args, '--samples', modern ? '250000' : undefined);
   if (samples !== undefined) passed.push('--samples', samples);
   const oracleSeed = option(args, '--oracle-seed', undefined);
@@ -572,8 +604,10 @@ async function main() {
   const prepared = prepareRealm(version);
   const { realm, context } = prepared;
   // The records instrument's realm.
-  if (modern) casterRecords.useRealm(prepared);
-  else useRealm(prepared, version);
+  if (modern) {
+    casterRecords.useRealm(prepared, version);
+    casterAttack.useVersion(version);
+  } else useRealm(prepared, version);
   const core = bindings(context, ['CONTROL_TABLES', 'VERSION_DATA', 'versionBaseRaces',
     'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES',
     'dosSupportTable', 'casterSupportTable', 'abilityUiDefs', 'cardStateAbilityUiKey',
@@ -581,6 +615,7 @@ async function main() {
   core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
   core.version = version;
   core.modern = modern;
+  core.warlord = warlord;
   core.supportTable = modern ? core.casterSupportTable : core.dosSupportTable;
   core.numGlobals = NUM_GLOBALS_BY_VERSION[version] || NUM_GLOBALS_DOS;
   core.roster = Object.values(core.VERSION_DATA[version]).filter(u => !u.isHero);
@@ -618,11 +653,15 @@ async function main() {
   const strength = Number(option(args, '--strength', '2'));
   if (strength !== 2 && strength !== 3) throw new Error(`--strength ${strength}`);
   const anchorName = option(args, '--anchor', null);
-  if (anchorName !== null && !ANCHOR_SETS[anchorName]) throw new Error(`--anchor ${anchorName}`);
+  if (anchorName !== null && !ANCHOR_SETS[anchorName] && !DERIVED_ANCHORS[anchorName]) {
+    throw new Error(`--anchor ${anchorName}`);
+  }
   // The anchor marks are those of the set's keys the version offers; a set none of whose keys it
   // offers is refused.
+  const anchorKeys = anchorName === null ? null
+    : ANCHOR_SETS[anchorName] || DERIVED_ANCHORS[anchorName](core);
   const anchor = anchorName === null ? null
-    : new Set(universe.filter(m => ANCHOR_SETS[anchorName].has(m.key)).map(m => m.id));
+    : new Set(universe.filter(m => anchorKeys.has(m.key)).map(m => m.id));
   if (anchor && !anchor.size) throw new Error(`--anchor ${anchorName}: no mark in ${version}`);
   const unitName = option(args, '--roster-unit', null);
   const rosterUnit = unitName === null ? null : core.roster.find(u => u.name === unitName);

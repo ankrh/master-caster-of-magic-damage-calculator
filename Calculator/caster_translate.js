@@ -1180,7 +1180,9 @@ function casterCreationCity(state, version, template, werewolf, summon, section,
   const forbidden = casterForbiddenBuildings(version, race);
   const blocked = b => [...casterBuildingClosure(version, b)].find(k => forbidden.has(k));
   const buildingName = b => casterVersionData(version).ini['buildings.ini'][b].name;
-  const required = Object.values(fields.rqbuilding || {}).map(Number).filter(b => b > 0);
+  // A required building above 100 is a terrain code, as in casterBuildingClosure (Sea Hags'
+  // `Building1=110`, Ship Yard's `Requirement1=110`), not a building.
+  const required = Object.values(fields.rqbuilding || {}).map(Number).filter(b => b >= 1 && b <= 100);
   for (const b of required) {
     const k = blocked(b);
     if (k === undefined) continue;
@@ -1313,13 +1315,17 @@ function warlordRecordGrant(version, record) {
   armor: flag(c.CAS_ENCORIHALCON) ? 'orihalcon' : 'normal' };
 }
 // The members of the persistent record `p` that differ from the record `q`'s, by name, each
-// element of an array member by its 1-based index, the grant's flags (warlordGrantFlag) left out.
+// element of an array member by its 1-based index, the grant's flags (warlordGrantFlag) left out
+// of both layers: `UnitCalcPre.CAS` copies base `EncTransmuteEquipment` to the overland layer in
+// its owner's turn (`UnitCalcPre.CAS!NOSPIRITLINK!` block), so every city with the grant stores
+// that alike too.
 function warlordRecordChanges(version, p, q) {
   const changes = [];
   for (const [name, v] of Object.entries(p)) {
     if (Array.isArray(v)) {
       v.forEach((e, k) => {
-        if (name === 'EnchantmentFlags' && warlordGrantFlag(version, k)) return;
+        if ((name === 'EnchantmentFlags' || name === 'OverlandEnchantmentFlags')
+          && warlordGrantFlag(version, k)) return;
         if (JSON.stringify(e) !== JSON.stringify(q[name][k])) changes.push(`${name}[${k + 1}]`);
       });
     } else if (JSON.stringify(v) !== JSON.stringify(q[name])) changes.push(name);

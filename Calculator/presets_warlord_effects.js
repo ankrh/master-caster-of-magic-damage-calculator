@@ -1860,6 +1860,14 @@ definePresets({
     b: { cityPosition: 'wall', abilities: { buried: true } },
     expected: { dmgToA: 0.844, sdDmgToA: 0.815, dmgToB: 5.573, sdDmgToB: 1.699, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.684, sdIrrDmgToB: 1.904 },
   },
+  buriedTransportNotInCombatWarlord: {
+    summary: 'A transport that takes no part in a land combat cannot be buried, and the matchup has no defender.',
+    desc: 'Warlord Buried on a custom defender with Transport on a land combat tile: `InitIncombatStatus` leaves a transport that neither flies nor is a Non-Corporeal ship out of the combat ($0059496E, $0059497A), so the square the Cracks Call targets holds no unit to bury, and the control is refused (CLAUDE.md, *Rulings*: the Warlord Buried control; run_combat_request, native/caster/requests.c). With no unit standing on the defender\'s side the combat ends at `CheckCombatEnd`: zero damage to both sides. The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree, the game ending the combat at the same test.',
+    version: V_WARLORD,
+    a: { atk:5, hp:10 },
+    b: { def:0, hp:10, abilities: { transport: true, buried: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   buriedNoDefenseRefusedWarlord: {
     desc: 'Warlord Buried is refused on a unit of defense below 1: the other side\'s Black Prayer leaves the High Men Engineers defense 0, and `SpellCracksCall.CAS` buries only where `RANDOMA`, `RND(101)`, 0..100 (F929.evidence.md), falls below four times the unit\'s calculated defense (`SpellCracksCall.CAS~"BURIED=(4*(GETSTAT(U,SDEFENSE,ACURR)));"`, `SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), which no face does. Their damage stays regular: 7.654 to B, none to A (buriedDefenseOneIrrecoverableWarlord is the same card without Black Prayer). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated), records included.',
     version: V_WARLORD,

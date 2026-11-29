@@ -1297,6 +1297,15 @@ definePresets({
     b: { def:0, toBlkMod:70, hp:50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 44.000, sdDmgToB: 0.000 },
   },
+  weaponAdamantiumOrihalconCompletionAttackerWarlord: {
+    summary: 'A unit built with Adamantium weapons and Orihalcon gets both on the attacker\'s side too.',
+    desc: 'Weapon Adamantium and Armor Orihalcon are grants of the city that built card A\'s Dwarf Swordsmen (CLAUDE.md, *Rulings*: the city-build Ruling). With both, `CreateUnit.CAS` stores base `EncTransmuteEquipment` (`CreateUnit.CAS~"IF GETENCHANTMENTFLAG(U,EncAdamant,ABase) %AND GETENCHANTMENTFLAG(U,EncOrihalcon,ABase) THEN"`), which `UnitCalcPre.CAS` copies to the overland layer in its owner\'s turn (`UnitCalcPre.CAS!NOSPIRITLINK!` block). Card A\'s side is the strategic attacker, whose turn it is (CLAUDE.md, *Rulings*: `OVERLANDACTIVEPLAYER`), so every city with the grant stores that copy alike, and it is part of the grant, not another change (warlordRecordChanges, caster_translate.js). Orihalcon\'s +1 resistance ($005A0F85) makes each of the counterattack\'s five Poison resistance rolls fail 4 times in 10 rather than 5: 2.000 Poison damage (2.500 without the Orihalcon). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',
+    version: V_WARLORD,
+    aUnitName: 'Dwarf Swordsmen',
+    a: { weapon:'adamantium', armor:'orihalcon', abilities: { creationCity: true } },
+    b: { figs:1, atk:0, def:0, hitChance:70, hp:40, abilities: { poison: 5 } },
+    expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 14.400, sdDmgToB: 2.939 },
+  },
   weaponMithrilOrihalconCompletionWarlord: {
     desc: 'Weapon Mithril and Armor Orihalcon are grants of the city that built the unit (CLAUDE.md, *Rulings*: the city-build Ruling), a High Men city, with one Orihalcon square in range and no other ore (a Barbarian city, a custom card\'s default, cannot have the Alchemist\'s Guild, and refuses the card). Magic Perimeter gives Magic weapons alone, and Sorcerer\'s Stone or the Alchemist\'s Guild alone Magic weapons with the Orihalcon in range (ore level 0), so the translation completes the city with both: their ore level is 1 (CreateUnit.CAS~"IF (ISBUILT(C,BAlchemistGuild)) %AND (CITYENCHANT(C,CESorcererStone)>-1) THEN { ORELEVEL=ORELEVEL+1; }"), which stores base `EncMithril`, and the Orihalcon in range base `EncOrihalcon`. Orihalcon\'s +2 to a magical ranged type ($005A0E6F) takes ranged 3 to 5, and the Mithril adds nothing to a magical ranged attack: 5 at 100% against defense 0 = 5.000 (3.000 without the Orihalcon). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree (enumerated).',
     version: V_WARLORD,

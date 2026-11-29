@@ -325,6 +325,11 @@ class PreparationOracle(co.Oracle):
             self.m.w32(cell, top)
 
     def make_units(self, units):
+        # Out of combat before the units are made, as the game is when it makes one (a city builds
+        # it overland): after startup the combat plane reads 0, which `Iscombat` takes as in combat
+        # (caster_oracle.py, step 5), so without this the recalculation `NewUnit` and
+        # `Newunitfromcity` run, and `CreateUnit.CAS`, would run the scripts' combat parts.
+        self.call('@Combat@SetOutsideCombat', eax=0)
         self.units_ini(self.spec.get('units_ini'))
         slots = []
         for k, u in enumerate(units):

@@ -470,7 +470,8 @@ function useRealm({ realm, context }, version = COM2) {
   const data = VERSION_DATA[version];
   const bound = bindings(context, [...Object.values(data), 'abilityUiDefs', 'cardStateAbilityUiKey',
     'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards',
-    'casterCombatCityRace', 'cityWallsCondition', 'cityWallsMoats', 'WARLORD_RACIAL_BUILDINGS']);
+    'casterCombatCityRace', 'cityWallsCondition', 'cityWallsMoats', 'WARLORD_RACIAL_BUILDINGS',
+    'CASTER_RETURN_KEPT_STORES', 'CASTER_RETURN_KEYS']);
   R = { realm, ...bound };
   for (const [key, name] of Object.entries(data)) R[key] = bound[name];
 }
@@ -615,7 +616,19 @@ function creationCityOf(card, side, fields) {
       if (r >= 1 && r <= 100) build(r);
     }
   };
-  for (const b of Object.values(fields.rqbuilding || {})) if (Number(b) > 0) build(Number(b));
+  // A required building above 100 is a terrain code (Sea Hags' `Building1=110`), as a
+  // prerequisite above 100 is.
+  for (const b of Object.values(fields.rqbuilding || {})) {
+    if (Number(b) >= 1 && Number(b) <= 100) build(Number(b));
+  }
+  // No city built the unit where none could have (the city-build Ruling): a unit of a race no
+  // player plays (`races.ini` `Playable`), or one that requires a building, or a prerequisite of
+  // one, forbidden to its race (`DisallowedBuilding…`).
+  const raceRow = R.INI['races.ini'][race] || {};
+  const barred = new Set(Object.entries(raceRow).filter(([key]) => /^disallowedbuilding\d+$/.test(key))
+    .map(([, v]) => Number(v)));
+  if ((fields.race || 0) !== RC_GENERIC && raceRow.playable !== '1') return { unbuilt: true };
+  if (Object.keys(buildings).some(b => barred.has(Number(b)))) return { unbuilt: true };
   const enchantments = {};
   const ores = [];
   const draws = [];
@@ -643,7 +656,9 @@ function creationCityOf(card, side, fields) {
   };
   for (const row of rows) {
     const v = a[row.key];
-    if (row.role === 'building' && v === true) build(row.index);
+    // A marked building the race forbids, or one of whose prerequisites it forbids, is refused
+    // (the city-build Ruling): the city is built without it.
+    if (row.role === 'building' && v === true) { if (allowed(row.index)) build(row.index); }
     else if (row.role === 'racial' && v === true) {
       R.WARLORD_RACIAL_BUILDINGS.filter(allowed).forEach(build);
     }
@@ -655,8 +670,11 @@ function creationCityOf(card, side, fields) {
       for (let k = 0; k < count; k++) ores.push({ ...range[ores.length], ore: row.index });
     }
   }
-  // The draws in the script's order: Pillar of Faith's, then Chaos Rift's.
-  if (a.creationPillarOfFaith && a.creationPillarOfFaith !== 'none') {
+  // The draws in the script's order: Pillar of Faith's, then Chaos Rift's. Under Evil Presence the
+  // script skips the Pillar of Faith block, draw included
+  // (`CreateUnit.CAS~"IF CITYENCHANT(C,CEEvilPresence)>-1 THEN { GOTO"` to `!HASEVILPRESENCE!`).
+  if (a.creationPillarOfFaith && a.creationPillarOfFaith !== 'none'
+      && enchantments[CE_EVIL_PRESENCE] === undefined) {
     draws.push(PILLAR_FACES[a.creationPillarOfFaith]);
   }
   if (a.creationChaosRift && a.creationChaosRift !== 'none') draws.push(RIFT_FACES[a.creationChaosRift]);
@@ -1168,9 +1186,15 @@ function creationTrials(m) {
   const { combat, city, difficulty, ...rest } = m.spec;
   const master = VERSION === WARLORD
     ? { master: { ...m.spec.master, OVERLANDACTIVEPLAYER: combat.attacker } } : {};
-  const trial = { ...rest, ...master, units: m.spec.units.map(u => ({ ...u, damage: 0 })),
-    requests: [] };
+  const trial = { ...rest, ...master, units: m.spec.units.map(overlandUnit), requests: [] };
   return [{ spec: trial, requests: [] }, { spec: unbuiltSpec(trial, m.slot), requests: [] }];
+}
+
+// A spec's unit `u` in a trial with no combat: undamaged, and without the square and click record
+// only a combat states (the oracle refuses them without one).
+function overlandUnit(u) {
+  const { square, click_record: click, ...rest } = u;
+  return { ...rest, damage: 0 };
 }
 
 // The spec `spec` with its unit `slot` built by no city.
@@ -1180,14 +1204,16 @@ function unbuiltSpec(spec, slot) {
 }
 
 // The members of the game's persistent records `p` and `q` (the oracle's "base") that differ,
-// but the grant's flags: base `EncMagic`, `EncMithril`, `EncAdamant`, `EncOrihalcon` (1..4) and
-// `EncTransmuteEquipment` (69), which `CreateUnit.CAS` stores from the last two alone.
+// but the grant's flags on either layer: base `EncMagic`, `EncMithril`, `EncAdamant`,
+// `EncOrihalcon` (1..4) and `EncTransmuteEquipment` (69), which `CreateUnit.CAS` stores from the
+// last two alone and `UnitCalcPre.CAS` copies to the overland layer in its owner's turn.
 function creationChanges(p, q) {
-  const flags = record => Object.fromEntries(Object.entries(record.EnchantmentFlags || {})
+  const layers = ['EnchantmentFlags', 'OverlandEnchantmentFlags'];
+  const flags = (record, layer) => Object.fromEntries(Object.entries(record[layer] || {})
     .filter(([k]) => ![1, 2, 3, 4, 69].includes(Number(k))));
   const names = new Set([...Object.keys(p), ...Object.keys(q)]);
-  return [...names].filter(name => (name === 'EnchantmentFlags'
-    ? JSON.stringify(flags(p)) !== JSON.stringify(flags(q))
+  return [...names].filter(name => (layers.includes(name)
+    ? JSON.stringify(flags(p, name)) !== JSON.stringify(flags(q, name))
     : JSON.stringify(p[name]) !== JSON.stringify(q[name])));
 }
 
@@ -1208,7 +1234,7 @@ function raisingTrials(spec, entries, target) {
     // which a spec without "combat" states.
     const master = VERSION === WARLORD
       ? { master: { ...spec.master, OVERLANDACTIVEPLAYER: combat.attacker } } : {};
-    trials.push({ at: k, spec: { ...rest, ...master, units: spec.units.map(u => ({ ...u, damage: 0 })),
+    trials.push({ at: k, spec: { ...rest, ...master, units: spec.units.map(overlandUnit),
       requests: before.map(e => e.request) }, requests: before, target });
   });
   return trials;
@@ -1290,8 +1316,14 @@ function compareCasts(portRequests, requests, casts, dropped) {
     // A conversion ruled out on a summoned unit is refused by the port's own admission, which
     // names a summoned unit (CLAUDE.md, Rulings: the Undead marker and Animated earlier, which
     // Undead earlier states).
+    // A request a stored return cleared, which cannot be cast in combat, is ruled out by the port
+    // while the game's records keep the permanent changes its cast made, which the card names
+    // (CASTER_RETURN_KEPT_STORES, Calculator/caster_prepare.js); the records are compared apart.
+    const kept = !!port && !!port.ruledOut && !!stored
+      && (R.CASTER_RETURN_KEPT_STORES[VERSION] || []).includes(r.key)
+      && portRequests.some(q => q.side === r.side && R.CASTER_RETURN_KEYS.includes(q.key) && q.stored);
     const ok = !!port && (why === RULED_OUT ? !!port.ruledOut || (!!r.conversion && !port.stored)
-      : !!port.stored === !!stored);
+      : kept || !!port.stored === !!stored);
     return { what: `request ${r.key}${r.side ? ` on ${r.side}` : ' (global)'}`, port: portText,
       engine, ok };
   });
@@ -1458,8 +1490,12 @@ function compareFixtures(realm, names, bare = []) {
       if (res.error) { error = `${side}: ${res.error}`; return; }
       const engine = res.units[m.slot];
       const p = job.prepared[side];
-      sides[side] = [...compareRecord('BaseUnits', p.state.BaseUnits[k], engine.base),
-        ...compareRecord('Units', p.state.Units[k], engine.calculated)];
+      // A unit that takes part in the combat in neither record stands on no square any read
+      // takes: the game's starting positions place none, so its square is not compared.
+      const out = !p.state.BaseUnits[k].incombat && !engine.base.incombat;
+      sides[side] = [...compareRecord('BaseUnits', p.state.BaseUnits[k], engine.base)
+        .filter(row => !out || !['BaseUnits.cox', 'BaseUnits.coy'].includes(row.what)),
+      ...compareRecord('Units', p.state.Units[k], engine.calculated)];
       const casts = compareCasts(p.requests, m.requests, res.casts, m.dropped);
       if (casts.length) sides[`${side} casts`] = casts;
     });

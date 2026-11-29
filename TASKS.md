@@ -75,8 +75,8 @@ Category: **faithfulness**. Each computed Warlord fixture is to agree with
 `tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or be one those skip
 (off-card allies; Gods Play Dices; Uphill Battle naming card A's side). The computed corpus agrees
 with both (2026-11-29; `node tools/caster_attack_compare.js --version com2_warlord_1.5.12.9 --all
---parallel 5`, about 20 min, and `node tools/caster_records_compare.js --version
-com2_warlord_1.5.12.9`, about 1.5 min).
+--parallel 4`, about 40 min with a cold cache, and `node tools/caster_records_compare.js --version
+com2_warlord_1.5.12.9`, about 15 min).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 

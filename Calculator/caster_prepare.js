@@ -146,13 +146,15 @@ function casterPreparationInvalid({ summonSite, terrainRefusal, auraRefusal, dea
 // The preparation input of the card `state` on `side` under `context` and the module run of it
 // (casterNativeRun, with `options`), as `{ input, run }`; or, where the card is not prepared,
 // `{ unsupported }`: the input's unsupported reasons, or a support gap the module reaches
-// (combatSupportGap), after its side. An invalid matchup the fixed settings state
-// (`context.invalid`, casterCreatePreparationContext) does not stop the preparation: it refuses
-// only the matchup (casterPreparedStats, casterNativeMatrixLoad; CLAUDE.md, *Architecture*).
+// (combatSupportGap), after its side, whether the module run reaches it or the translation's own
+// module call does (the creation-city completion's casterNativeCreatedUnit). An invalid matchup
+// the fixed settings state (`context.invalid`, casterCreatePreparationContext) does not stop the
+// preparation: it refuses only the matchup (casterPreparedStats, casterNativeMatrixLoad;
+// CLAUDE.md, *Architecture*).
 function casterPreparationRun(state, side, context, options) {
-  const input = casterPreparationInput(state, side, context);
-  if (!input.supported) return { unsupported: input.unsupported };
   try {
+    const input = casterPreparationInput(state, side, context);
+    if (!input.supported) return { unsupported: input.unsupported };
     return { input, run: casterNativeRun(input.source, context.globals.version, options) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
@@ -488,7 +490,8 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0xCA500003: name => `${name} on a Fantastic unit binds it to the other side, which the cards `
     + 'state by where the unit is placed',
   // Warlord's statements, refused where the draw's own tests skip the unit (run_statement,
-  // native/caster/requests.c); Buried's Cracks Call, refused where `SpellCracksCall.CAS` leaves
+  // native/caster/requests.c), and on a unit that takes no part in the combat, as Buried's Cracks
+  // Call is (run_combat_request); Buried's Cracks Call, refused where `SpellCracksCall.CAS` leaves
   // the unit unburied (SpellCracksCall_CAS, native/caster/scripts_com2.c and scripts_warlord.c),
   // and its target screen.
   0xCA500004: name => `${name} states a state left on a unit in the combat, and this unit takes `
