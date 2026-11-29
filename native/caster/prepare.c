@@ -199,10 +199,12 @@ static void create_card_unit(CasterEngineState *g,const CasterPreparation *in,in
   if(!in->werewolf)state_card_experience(g,in,u);
 }
 
-// The card's unit as its creation leaves it (create_card_unit), with no stage after it: the
-// record the translation reads to choose the creation city's completion for a stated Weapon or
-// Armor (casterCreationCompletion, Calculator/caster_translate.js; CLAUDE.md, *Rulings*: the
-// city-build Ruling).
+// The card's unit as its creation leaves it (create_card_unit), and in Warlord the owner-turn
+// stores native_prepare_unit makes next, with no stage after them: the record the translation
+// reads to choose the creation city's completion for a stated Weapon or Armor
+// (casterCreationCompletion, Calculator/caster_translate.js; CLAUDE.md, *Rulings*: the city-build
+// Ruling). `CreateUnit.CAS` makes those stores on a city-built unit (`CreateUnit.CAS!NOTGENERIC!`
+// block), so without them a unit no city built would differ from one a city did in them alone.
 __attribute__((export_name("native_create_unit")))
 void native_create_unit(int32_t traced){
   trace_begin(traced);
@@ -210,7 +212,11 @@ void native_create_unit(int32_t traced){
   const CasterPreparation *in=&prep_input;
   prepare_engine_state(g,in);
   if(card_summoned_in_combat(in))HALT("native_create_unit: the summon creates the card's unit.");
-  create_card_unit(g,in,(int64_t)in->card+1);
+  const int64_t u=(int64_t)in->card+1;
+  create_card_unit(g,in,u);
+#if BUILD == WARLORD
+  UnitCalcPre_CAS_owner_turn(g,u);
+#endif
   trace_end();
 }
 

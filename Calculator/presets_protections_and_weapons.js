@@ -1297,6 +1297,15 @@ definePresets({
     b: { def:0, toBlkMod:70, hp:50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 44.000, sdDmgToB: 0.000 },
   },
+  weaponCompletionSquiresCaravanWarlord: {
+    summary: 'Squires with Magic weapons were built in a city, though a city also gives them Caravan Logistics.',
+    desc: 'Weapon Magic on the Squires with no creation control marked: the translation completes a city that built them (CLAUDE.md, *Rulings*: the city-build Ruling). `CreateUnit.CAS` gives a city-built Squires Caravan Logistics and 4 overland moves (`CreateUnit.CAS!NOTGENERIC!` block), which every Squires card gets anyway, as made in an earlier turn of its owner (`UnitCalcPre.CAS!NOTHOLYMOTHER!` up to `UnitCalcPre.CAS!NOTSQUIRE!`; CLAUDE.md, *Rulings*), so they are no other change the city makes (native_create_unit, native/caster/prepare.c). The magic weapons\' +10% To hit: 7.709 to the Barbarian Spearmen (6.666 with normal weapons). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',
+    version: V_WARLORD,
+    aUnitName: 'Squires',
+    a: { weapon:'magic' },
+    bUnitName: 'Barbarian Spearmen',
+    expected: { dmgToA: 1.491, sdDmgToA: 1.215, dmgToB: 7.709, sdDmgToB: 0.748, regDmgToB: 9.894, sdRegDmgToB: 2.508 },
+  },
   weaponAdamantiumOrihalconCompletionAttackerWarlord: {
     summary: 'A unit built with Adamantium weapons and Orihalcon gets both on the attacker\'s side too.',
     desc: 'Weapon Adamantium and Armor Orihalcon are grants of the city that built card A\'s Dwarf Swordsmen (CLAUDE.md, *Rulings*: the city-build Ruling). With both, `CreateUnit.CAS` stores base `EncTransmuteEquipment` (`CreateUnit.CAS~"IF GETENCHANTMENTFLAG(U,EncAdamant,ABase) %AND GETENCHANTMENTFLAG(U,EncOrihalcon,ABase) THEN"`), which `UnitCalcPre.CAS` copies to the overland layer in its owner\'s turn (`UnitCalcPre.CAS!NOSPIRITLINK!` block). Card A\'s side is the strategic attacker, whose turn it is (CLAUDE.md, *Rulings*: `OVERLANDACTIVEPLAYER`), so every city with the grant stores that copy alike, and it is part of the grant, not another change (warlordRecordChanges, caster_translate.js). Orihalcon\'s +1 resistance ($005A0F85) makes each of the counterattack\'s five Poison resistance rolls fail 4 times in 10 rather than 5: 2.000 Poison damage (2.500 without the Orihalcon). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',

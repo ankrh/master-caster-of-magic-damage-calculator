@@ -1361,8 +1361,9 @@ const RULED_OUT = 'ruled out (no overland existence)';
 // holds it already (a `CreateUnit.CAS` grant, outside its owner's turn, when
 // `UnitCalcPre.CAS!NOSPIRITLINK!`'s block leaves the overland flag clear): the cast's overland
 // store is cleared again by `OLSpell.CAS!NOTCHAOSCHANNELS!`'s block, whose base stores find each
-// flag set.
-const ADMISSION_STORES = new Set(['exaltation', 'transmuteEquipment']);
+// flag set. Warlord's Revenant on a unit already Undead (the Undead marker or Animated earlier):
+// its one store, base `EncUndead` (`COSpell.CAS~"IF (SP=SRevenant) THEN {"`), finds the flag set.
+const ADMISSION_STORES = new Set(['exaltation', 'transmuteEquipment', 'revenant']);
 
 // Persistent fields a cast changes only through `RecalculateUnits`, never as its own store:
 // `combatmovesleft` moves by the change in `combatmaxmoves` (`Units.RecalculateUnits.pas`:2646–2650),

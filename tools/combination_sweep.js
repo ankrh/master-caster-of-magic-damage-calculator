@@ -70,6 +70,9 @@
 // are those of the focus marks with an anchor among them. The summary then reports anchored
 // combinations.
 //
+// --exclude KEY,KEY... leaves those control keys out of the marks altogether (Warlord's Gods Play
+// Dices flag and ally controls, say, which the attack instrument skips).
+//
 // --roster-unit NAME deals that non-hero roster unit on the share --roster-unit-share (default 0.5)
 // of sides, drawn per case before the other unit draws; an attacker making a ranged click it cannot
 // make is drawn as usual. The summary reports how many sides it was dealt on. Without it, no draw is
@@ -91,7 +94,7 @@
 //          [--city-share X]
 //          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
 //          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
-//          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
+//          [--roster-unit NAME [--roster-unit-share X]] [--exclude KEY,...] [--replay DIR] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan] [--matrix-only]
 // Requires python with unicorn on PATH (see tools/oracle.py), and for CoM2 and Warlord numpy
 // (tools/caster_attack_oracle.py).
@@ -620,7 +623,12 @@ async function main() {
   core.numGlobals = NUM_GLOBALS_BY_VERSION[version] || NUM_GLOBALS_DOS;
   core.roster = Object.values(core.VERSION_DATA[version]).filter(u => !u.isHero);
   core.rangedRoster = core.roster.filter(u => u.ranged > 0 && CLICK_RANGED.test(u.ranged_type || ''));
-  const universe = markUniverse(core);
+  const excluded = new Set((option(args, '--exclude', '') || '').split(',').filter(Boolean));
+  const offered = markUniverse(core);
+  for (const key of excluded) {
+    if (!offered.some(m => m.key === key)) throw new Error(`--exclude ${key}: no mark ${key}`);
+  }
+  const universe = offered.filter(m => !excluded.has(m.key));
   for (const m of universe) {
     if ((m.kind === 'innate' || (m.kind === 'panel' && m.customOnly))
       && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);

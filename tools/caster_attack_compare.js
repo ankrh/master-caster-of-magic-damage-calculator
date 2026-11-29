@@ -55,7 +55,8 @@
 //     since the admission reads the port's (`preClick`);
 //   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
 //     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
-//     stated city (CLAUDE.md, Deliberate deviations), and in Warlord the Sorcery Node Combat tile beside a Node aura that changes a
+//     stated city (CLAUDE.md, Deliberate deviations), and in Warlord a stated city on the Combat
+//     tile Water (the Warlord terrain Ruling) and the Sorcery Node Combat tile beside a Node aura that changes a
 //     unit's bonus (the preparations' `aura_refusal`; the Warlord terrain Ruling), at once; and, with a stated city, no pair
 //     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
 //     City positions), unless the game refuses first, at a test that reads no square;
@@ -483,7 +484,8 @@ function specOf(context, state, prepared, ranged, squared = true) {
 // Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, whose 3
 // states any distance up to 3 (`click_squares`, native/caster/click.c), else 1.
 // The card's refusing test of a rule whose test is not named by the rule itself.
-const RULE_TESTS = Object.freeze({ 'Sorcery Node without its aura': 'Node aura' });
+const RULE_TESTS = Object.freeze({ 'Sorcery Node without its aura': 'Node aura',
+  'a stated city on the Combat tile Water': 'City settings' });
 
 function ruleOf(state, prepared) {
   if (VERSION === WARLORD && (prepared.a.state.aura_refusal || prepared.b.state.aura_refusal)) {
@@ -491,6 +493,9 @@ function ruleOf(state, prepared) {
   }
   const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
   if (city.plane === 0) return null;
+  if (VERSION === WARLORD && state.globals.combatTile === 'water') {
+    return 'a stated city on the Combat tile Water';
+  }
   if (prepared.a.state.BaseUnits[0].Sailing || prepared.b.state.BaseUnits[1].Sailing) {
     return 'Sailing with a stated city';
   }
@@ -672,7 +677,8 @@ async function compareFixture(realm, context, name, args) {
     agree: card.verdict === 'ruling' && card.test === (RULE_TESTS[rule] || rule) && zero,
     recordsAgree: true, totalsCompared: true });
   const rule = ruleOf(state, prepared);
-  if (rule === 'Sailing with a stated city' || rule === 'Sorcery Node without its aura') {
+  if (rule === 'Sailing with a stated city' || rule === 'Sorcery Node without its aura'
+    || rule === 'a stated city on the Combat tile Water') {
     return ruled(rule);
   }
   const made = specOf(context, state, prepared, ranged, !rule);
