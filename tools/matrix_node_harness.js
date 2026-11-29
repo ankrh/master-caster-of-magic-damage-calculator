@@ -30,7 +30,8 @@ const {
 // A workload is the matrix property rows it marks, `{ key, value }` per box (`a`, `b`, `global`),
 // keyed as `matrixPropertyDef` (`Calculator/ui_matrix_properties.js`) keys them. The core
 // workloads are the default run of both tools; `tools/matrix_profile.js` measures them in Chrome.
-// RANGED_DISTANCE is the distance the ranged matrix shoots at where a workload states none.
+// The ranged matrix shoots at RANGED_DISTANCE, or the nearest distance the version offers
+// (rangedDistance), where a workload states none.
 const mark = (key, value = true) => Object.freeze({ key, value });
 const workload = ({ a = [], b = [], global = [], modes = ['melee', 'ranged'] }) =>
   Object.freeze({ a: Object.freeze(a), b: Object.freeze(b), global: Object.freeze(global),
@@ -43,6 +44,13 @@ const MATRIX_WORKLOADS = Object.freeze({
   blur: workload({ a: [mark('blur')], b: [mark('blur')] }),
 });
 const RANGED_DISTANCE = 2;
+// The distance the ranged matrix of `version` shoots at where a workload states none:
+// RANGED_DISTANCE where the version's control offers it, else the nearest distance it offers
+// (CoM2 and Warlord offer 3 to 9). Reads the page sources this realm loads.
+function rangedDistance(version) {
+  const { min, max } = fieldNumberRange(globalField('rangedDist'), version);
+  return Math.min(Math.max(RANGED_DISTANCE, min), max);
+}
 
 // The value classes the sweep states for each number control, which no control definition
 // carries, from the control's definition and the page's constants. A number control the version
@@ -55,7 +63,7 @@ const RANGED_DISTANCE = 2;
 //   and the first -2, which Long Range caps at -1 (6; `native/attack_calls.c`); the last
 //   open-square distance, which lies on the other axis (21), and the first no square pair
 //   realizes (22; `open_square_pair`, `native/click_admission.c`). RANGED_DISTANCE is the
-//   default.
+//   default. These are the DOS versions' distances; the sweep halts for the modern versions.
 const SWEEP_NUMBER_VALUES = Object.freeze({
   damageTaken: () => [1, 5, 20],
   enchantment_resistanceToAll: ({ def }) => [def.min, -1, 1, def.max],
@@ -95,12 +103,36 @@ const TRACE_HOOK = `
     const raw = instance(module, version);
     return raw.native_click_matrix_cells ? casterExports(raw) : dosExports(raw);
   };
-  // The trace entry of a batch cell, named by its attacker and defender pointers.
+  // The trace entry of a batch cell, named by its attacker and defender units: the indexes of its
+  // pointers among the loaded units. A row has one unit per class of the other side, and rows of
+  // equal state share their units (matrixPrepareRows, Calculator/ui_matrix.js), so the units do
+  // not name the cell; the reply names it (cellIndexes).
   const cellEntry = cell => {
     const attacker = nativeTransport.unitPointers.a.indexOf(cell.attacker);
     const defender = nativeTransport.unitPointers.b.indexOf(cell.defender);
     if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
-    return { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
+    return { cell: null, units: [attacker, defender] };
+  };
+  // Names each entry of \`entries\`, traced for the cells reply of \`start\` and \`count\`, by its
+  // cell. The handler runs each pair of units' cells in increasing cell order (\`self.onmessage\`,
+  // Calculator/ui_matrix_worker.js), so an entry is the first cell of its pair not yet named.
+  const cellIndexes = (entries, start, count) => {
+    const queues = new Map();
+    for (let cell = start; cell < start + count; cell++) {
+      const attackerRow = matrixRows.a[Math.floor(cell / opts.totalDefenders)];
+      const defenderRow = matrixRows.b[cell % opts.totalDefenders - opts.defenderOffset];
+      const key = attackerRow.units[defenderRow.contextClass] + ':'
+        + defenderRow.units[attackerRow.contextClass];
+      if (!queues.has(key)) queues.set(key, []);
+      queues.get(key).push(cell);
+    }
+    for (const entry of entries) {
+      const queue = queues.get(entry.units.join(':'));
+      if (!queue || !queue.length) throw new Error('Harness trace: a traced cell is not in the reply');
+      entry.cell = queue.shift();
+      delete entry.units;
+    }
+    return entries;
   };
   // The DOS module's cells (dosNativeMatrixCells, Calculator/dos_card.js), read from the batch
   // area each native_plan_matrix_cells call leaves (MatrixCell): for each cell whose pair call
@@ -198,7 +230,9 @@ const TRACE_HOOK = `
   };
   const post = self.postMessage;
   self.postMessage = message => {
-    if (message && message.ratios) message.harnessTrace = trace.splice(0);
+    if (message && message.ratios) {
+      message.harnessTrace = cellIndexes(trace.splice(0), message.start, message.count);
+    }
     post(message);
   };
 })();
@@ -447,7 +481,7 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     for (const { key, value } of marked[box]) state[box].push({ key, enabled: true, value });
   }
   if (mode === 'ranged' && !state.global.some(row => row.key === 'rangedDist')) {
-    state.global.push({ key: 'rangedDist', enabled: true, value: RANGED_DISTANCE });
+    state.global.push({ key: 'rangedDist', enabled: true, value: rangedDistance(version) });
   }
   assertMatrixValuesOffered(state, `Matrix harness workload ${settings}`);
   setters.setPropertyState(state);

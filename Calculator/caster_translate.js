@@ -457,9 +457,9 @@ function casterCustomSection(state, version) {
 // executes nothing (engineRoutines, `engines.js`), and only headless callers prepare its cards.
 // `creationCity`: the city that built the unit is the one the card's creation-city controls state
 // (casterCreationCity), not the city-build Ruling's (casterCityBuild).
-// Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
-// (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
-// it executes custom cards, as CoM2's, with Warlord's slot keys (CASTER_CUSTOM_SLOT_KEYS), a
+// Warlord's module creates a roster card's unit as CoM2's does, and runs Warlord's scripts on that
+// path (native/caster/scripts_warlord.c), whose spans for heroes halt NOT_PORTED. It executes
+// custom cards, as CoM2's, with Warlord's slot keys (CASTER_CUSTOM_SLOT_KEYS), a
 // Werewolves card, as CoM2's (`werewolves`), each weapon and armor the card offers, which state the
 // creation city's grants (casterCreationCity), and the four levels of experience; the click, on
 // the shared routines, whose closing `RecalculateUnits` runs Warlord's `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through

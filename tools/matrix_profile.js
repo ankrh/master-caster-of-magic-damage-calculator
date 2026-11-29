@@ -38,7 +38,7 @@
 // MATRIX_PROFILE_VALUES=1 retains every cell's ratio, reason, note and sampled flag for parity checks.
 // MATRIX_PROFILE_DEADLINE_MS overrides the matrix deadline; "exact" disables the fallback.
 // Workloads and the ranged distance are MATRIX_WORKLOADS and RANGED_DISTANCE in
-// tools/matrix_node_harness.js.
+// tools/matrix_node_harness.js, the distance held to the version's range as rangedDistance holds it.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -223,8 +223,12 @@ async function main() {
       select.value = version;
       select.dispatchEvent(new Event('change'));
       if (pageState.version !== version) throw new Error(`The page did not select ${version}`);
+      // RANGED_DISTANCE, or the nearest distance the version offers (rangedDistance,
+      // tools/matrix_node_harness.js).
+      const range = fieldNumberRange(globalField('rangedDist'), version);
+      const distance = Math.min(Math.max(rangedDistance, range.min), range.max);
       const marked = mode === 'ranged' && !effects.global.some(row => row.key === 'rangedDist')
-        ? { ...effects, global: [...effects.global, { key: 'rangedDist', value: rangedDistance }] } : effects;
+        ? { ...effects, global: [...effects.global, { key: 'rangedDist', value: distance }] } : effects;
       for (const box of ['a', 'b', 'global']) for (const { key, value } of marked[box]) {
         if (!matrixPropertyDef(box, key)) throw new Error(`No matrix property ${box} ${key}`);
         pageState.matrix[box] = pageState.matrix[box].filter(row => row.key !== key);

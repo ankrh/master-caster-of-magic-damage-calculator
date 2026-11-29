@@ -1359,7 +1359,7 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
   }
 }
 
-// CoM2's table, the control set the user decided (2026-10-25; `TASKS.md`, *CoM2 control set*).
+// CoM2's table, the control set the user decided (2026-10-25; `Reference docs/CoM2 control set.md`).
 // Each row's kind is what the Caster translation reads it as (`casterTranslateCard`,
 // caster_translate.js), which refuses a marked control its support table does not execute:
 //   - unitsIni, an ability, from a roster card's template row or a custom card's `UNITS.INI`

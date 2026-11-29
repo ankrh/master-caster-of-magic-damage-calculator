@@ -1,7 +1,7 @@
 # Warlord control set
 
 Reference tier: evidence for F919, the user's decision on Warlord 1.5.12.9's controls, as F850 was
-CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
+CoM2's (`Reference docs/CoM2 control set.md`). Not binding. `WARLORD_CONTROLS`
 (`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
 the inputs only a ported script defines (D1's creation city and the neutral options' drawn
 outcomes) are added by the rows that port those scripts (user, 2026-11-21); D1's creation

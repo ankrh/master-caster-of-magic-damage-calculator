@@ -1,5 +1,5 @@
-// INSTRUMENT: digest of the MoM 1.31 and CoM2 matrices' native per-cell output over the matrix workloads; read by whoever restructures a native matrix path and must show its output unchanged.
-// Run: node tools/matrix_native_digest.js [--version mom_1.31|com2_1.05.11] [--out <file.jsonl.gz>]
+// INSTRUMENT: digest of the MoM 1.31, CoM2 and Warlord matrices' native per-cell output over the matrix workloads; read by whoever restructures a native matrix path and must show its output unchanged.
+// Run: node tools/matrix_native_digest.js [--version mom_1.31|com2_1.05.11|com2_warlord_1.5.12.9] [--out <file.jsonl.gz>]
 //   [--compare <baseline file> [--tolerance <relative>]] [--deadline <ms>|exact]
 //   [--sweep | --workloads melee:default,...]
 // Runs the shipped matrix headlessly (tools/matrix_node_harness.js) and records, per cell, the page's
@@ -8,7 +8,7 @@
 // - MoM 1.31 (the default version): the pair status, its 17 admission words, the ranged flag, the
 //   two caps, the solve status and the two terminal means as exact doubles, and for a sampled cell
 //   the sample count, seed and sampled means;
-// - CoM2: the plan status, the refusal site of a refused click and the ranged flag of an admitted
+// - CoM2 and Warlord: the plan status, the refusal site of a refused click and the ranged flag of an admitted
 //   one, the solve status, the two means and the two start-HP caps as exact doubles, and for a
 //   sampled cell the sample count, seed, sample and means statuses and sampled means.
 // The default deadline is `exact`, so no cell is sampled and the output does not depend on timing.
@@ -37,7 +37,7 @@ const { spawnSync } = require('child_process');
 const { matrixWorkloadRuns, runMatrixWorkload, closeMatrixRealm } = require('./matrix_node_harness');
 const { repoRoot } = require('./calculator_sources');
 
-const VERSIONS = Object.freeze(['mom_1.31', 'com2_1.05.11']);
+const VERSIONS = Object.freeze(['mom_1.31', 'com2_1.05.11', 'com2_warlord_1.5.12.9']);
 
 function argument(name) {
   const index = process.argv.indexOf(name);

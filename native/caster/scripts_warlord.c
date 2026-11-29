@@ -1,9 +1,7 @@
 // The Warlord 1.5.12.9 scripts the shared routines run (`Reference docs/Script source/Warlord
 // 1.5.12.9/`), each ported by hand into C control flow (scripts.c), calling the interpreter's
-// arms. A script on a bare card's preparation is ported only in part, or is an empty function
-// until its labels are ported: its effects are missing, so no Warlord preparation is published
-// (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js). A script only a request reaches halts
-// NOT_PORTED.
+// arms. A script's span for a hero, and a block that no control or request reaches, halts
+// NOT_PORTED where it is reached.
 // Part of the Caster engine module; included by native/caster/engine.c for BUILD WARLORD.
 
 // The interpreter's numbers a hand-ported expression is written with (scripts.c): a function's or
