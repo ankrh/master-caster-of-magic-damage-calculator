@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the long confirmation runs and the hero-pending fixtures remain. Category: faithfulness. |
+| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles: the hero-pending fixtures remain. Category: faithfulness. |
 | 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F979** | Caster.exe: the computer's melee reach, `CombatGetMoveMatrix` and `CProcesstile`. Category: binary reconstruction. |
 | 9 | **F980** | WIZARDS.EXE: the computer's path to a melee target, `Combat_Move_Path_Find` and `0x8A6F6`. Category: binary reconstruction. |
@@ -73,11 +73,10 @@ answers, cited below as control-set D1–D10.
 
 Category: **faithfulness**. Each computed Warlord fixture is to agree with
 `tools/caster_records_compare.js` and `tools/caster_attack_compare.js`, or be one those skip
-(off-card allies; Gods Play Dices). Ask before a run longer than a few minutes.
-- Not yet confirmed under the oracles' current sources: the corpus through both tools, `node
-  tools/caster_attack_compare.js --version com2_warlord_1.5.12.9 --all --parallel 6` (about
-  1.3 s a fixture, so about 10 min) and `node tools/caster_records_compare.js --version
-  com2_warlord_1.5.12.9` (about 2.5 s a fixture, so about 20 min).
+(off-card allies; Gods Play Dices; Uphill Battle naming card A's side). The computed corpus agrees
+with both (2026-11-29; `node tools/caster_attack_compare.js --version com2_warlord_1.5.12.9 --all
+--parallel 5`, about 20 min, and `node tools/caster_records_compare.js --version
+com2_warlord_1.5.12.9`, about 1.5 min).
 - The pending fixtures wait on an unported input: heroes.
   `levelThrownGateHeroCalculatedWarlord` states Champion, which an Outlander wizard cannot reach (user, 2026-11-04).
 

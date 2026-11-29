@@ -139,8 +139,10 @@
 //     on the combat tile (CLAUDE.md, Rulings: a Warlord script's loop over the units on the combat
 //     tile; `ALLY_TYPES`): Barbarian Spearmen (type 82) with a base `EncLuckyStar` (93) for Ally
 //     has Lucky Star, a Goblin Bowmen (348) for each Ally Goblin, a Goblin Warboss (350) for Ally
-//     Warboss present and Barbarian Engineers (52) for Ally engineer present. The game runs every
-//     routine on them, as on the Poxbearers units;
+//     Warboss present and Barbarian Engineers (52) for Ally engineer present. On card a's side the
+//     globals' off-card Poxbearers is one of its Ally Goblins (the Goblin Pox Ruling), so that card
+//     states one Goblin Bowmen fewer. The game runs every routine on them, as on the Poxbearers
+//     units;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
@@ -969,7 +971,9 @@ function specOf(state, side) {
     if (!theirs.skip && theirs.unit.type === POXBEARERS) units.push(bearer(PLAYER[otherSide]));
     for (const [key, ally] of Object.entries(ALLY_TYPES)) {
       const value = state[side].abilities[key];
-      const count = typeof value === 'boolean' ? Number(value) : Number(value || 0);
+      let count = typeof value === 'boolean' ? Number(value) : Number(value || 0);
+      // The globals' Poxbearers is one of card a's Ally Goblins (the Goblin Pox Ruling).
+      if (key === 'allyGoblins' && side === 'a' && g.poxHost) count = Math.max(0, count - 1);
       for (let k = 0; k < count; k++) units.push({ ...JSON.parse(JSON.stringify(ally)), owner: PLAYER[side], ...TILE });
     }
   }
