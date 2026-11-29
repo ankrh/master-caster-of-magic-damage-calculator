@@ -1289,11 +1289,12 @@ function compareRecord(which, port, engine) {
 }
 
 // Each request's outcome, the port's beside the game's (see the header).
-function compareCasts(portRequests, requests, casts, dropped) {
+function compareCasts(portRequests, requests, casts, dropped, outSide = null) {
   const sameTarget = c => casts.filter(x => x.target === c.target);
   const byKey = new Map();
   requests.forEach((r, k) => {
     if (r.noCompare) return;
+    if (outSide && r.side === outSide && r.request.stage === 'combat' && !r.untargeted) return;
     const id = `${r.key} ${r.side}`;
     if (!byKey.has(id)) byKey.set(id, { r, runs: [] });
     const cast = casts.find(c => c.request === k);
@@ -1492,12 +1493,18 @@ function compareFixtures(realm, names, bare = []) {
       const engine = res.units[m.slot];
       const p = job.prepared[side];
       // A unit that takes part in the combat in neither record stands on no square any read
-      // takes: the game's starting positions place none, so its square is not compared.
+      // takes: the game's starting positions place none, so its square is not compared. Nor is a
+      // targeted combat cast on it, or the combat layer such casts write: the oracle names the
+      // card's slot as the cast's target, while `ValidCombatSpellTarget` reads the unit on the
+      // square, none or another (an ally stated on the same starting square), so the game run's
+      // admission is not the click a player could make on the card's unit.
       const out = !p.state.BaseUnits[k].incombat && !engine.base.incombat;
-      sides[side] = [...compareRecord('BaseUnits', p.state.BaseUnits[k], engine.base)
-        .filter(row => !out || !['BaseUnits.cox', 'BaseUnits.coy'].includes(row.what)),
-      ...compareRecord('Units', p.state.Units[k], engine.calculated)];
-      const casts = compareCasts(p.requests, m.requests, res.casts, m.dropped);
+      const outRows = ['BaseUnits.cox', 'BaseUnits.coy', 'BaseUnits.CombatEnchantmentFlags',
+        'Units.CombatEnchantmentFlags'];
+      sides[side] = [...compareRecord('BaseUnits', p.state.BaseUnits[k], engine.base),
+        ...compareRecord('Units', p.state.Units[k], engine.calculated)]
+        .filter(row => !out || !outRows.includes(row.what));
+      const casts = compareCasts(p.requests, m.requests, res.casts, m.dropped, out ? side : null);
       if (casts.length) sides[`${side} casts`] = casts;
     });
     if (error) { report.push({ name: job.name, error }); continue; }

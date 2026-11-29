@@ -624,10 +624,12 @@ const CASTER_RETURN_KEYS = Object.freeze(['raiseDead', 'animated']);
 // on the unit's persistent record that the return leaves: in Warlord, the `OLSpell.CAS` blocks of
 // Spirit Link (`OLSpell.CAS!NOTAIRSUPPORT!` to `OLSpell.CAS!NOTSENTIENTGRANTING!`: resistance,
 // and a Fantastic unit's Fantastic and level), Rebuild (to `OLSpell.CAS!NOTREBUILD!`: attack,
-// defense, Armor Piercing, Illusion and Death Immunity) and Transmute Equipment (to
-// `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!`: the magic, Adamantium and Orihalcon weapon flags).
+// defense, Armor Piercing, Illusion and Death Immunity), Transmute Equipment (to
+// `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!`: the magic, Adamantium and Orihalcon weapon flags) and
+// Vampirism (to `OLSpell.CAS!NOTVAMPIRISM!`: base `EncUndead`).
 const CASTER_RETURN_KEPT_STORES = Object.freeze({
-  'com2_warlord_1.5.12.9': Object.freeze(['spiritLink', 'rebuild', 'transmuteEquipment']),
+  'com2_warlord_1.5.12.9': Object.freeze(['spiritLink', 'rebuild', 'transmuteEquipment',
+    'vampirism']),
 });
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.
