@@ -39,7 +39,7 @@ below and implements its effects. CoM2's stat scripts do not run (`UnitCalc.CAS`
   strategic defender's Darkness, Black Prayer, Terror and Mana Leak.
 - Mithril, Adamantium and Orihalcon: the weapon controls and the city-build Ruling state them, as
   in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
-- Not offered: Stone Skin (not defined in CoM2: `MASTER.CAS`:466 is a comment); Sanctify,
+- Not offered: Stone Skin (not defined in CoM2: `CoM2 1.05.11 base/MASTER.CAS~"EncStoneSkin = 63"` is a comment); Sanctify,
   Clairvoyance, Ruler of Heaven, Darkest Hour, Evil Omens, Call the Wild, Roots of Genesis and
   Sorcery Conjunction (no click read); Entangle (movement); Confusion, Possession and Creature
   Binding (change sides); Stasis (stops the unit acting); Counter Magic, Mana Leak, Call
